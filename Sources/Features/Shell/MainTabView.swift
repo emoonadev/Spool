@@ -20,6 +20,7 @@ struct MainTabView: View {
         }
         .fullScreenCover(isPresented: Bindable(self.environment).isVideoPresented) {
             NavigationStack { YouTubeWatchView() }
+                .presentationBackground(.clear)
         }
         .onChange(of: source, initial: true) { _, source in
             if source == .youtube { self.hasShownYouTube = true }

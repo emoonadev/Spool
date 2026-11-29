@@ -150,4 +150,19 @@ enum Platform {
         false
         #endif
     }
+
+    /// Video full screen: landscape on iPhone (the watch screen goes edge to edge there), the
+    /// window's full screen on the Mac.
+    @MainActor
+    static func setVideoFullScreen(_ on: Bool) {
+        #if os(iOS)
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: on ? .landscape : .portrait)) { _ in }
+        #else
+        guard let window = NSApp.keyWindow ?? NSApp.mainWindow,
+              window.styleMask.contains(.fullScreen) != on
+        else { return }
+        window.toggleFullScreen(nil)
+        #endif
+    }
 }

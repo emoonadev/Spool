@@ -14,6 +14,16 @@
         }
       }
     },
+    "%@ / %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
     "%@ %@ %@" : {
       "localizations" : {
         "en" : {
@@ -222,6 +232,16 @@
         }
       }
     },
+    "Ad" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pub"
+          }
+        }
+      }
+    },
     "Add artists from the suggestions or search for them." : {
       "localizations" : {
         "fr" : {
@@ -380,126 +400,6 @@
         }
       }
     },
-    "Fashion & Beauty" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mode et beauté"
-          }
-        }
-      }
-    },
-    "Hide" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Masquer"
-          }
-        }
-      }
-    },
-    "Hide the video; it keeps playing" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Masquer la vidéo, elle continue de jouer"
-          }
-        }
-      }
-    },
-    "LIVE" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EN DIRECT"
-          }
-        }
-      }
-    },
-    "Learning" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apprentissage"
-          }
-        }
-      }
-    },
-    "Live" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En direct"
-          }
-        }
-      }
-    },
-    "News" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actualités"
-          }
-        }
-      }
-    },
-    "No videos yet." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune vidéo pour l’instant."
-          }
-        }
-      }
-    },
-    "Skip back 10 seconds" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reculer de 10 secondes"
-          }
-        }
-      }
-    },
-    "Skip forward 10 seconds" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avancer de 10 secondes"
-          }
-        }
-      }
-    },
-    "Sports" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sport"
-          }
-        }
-      }
-    },
-    "Stop the video" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrêter la vidéo"
-          }
-        }
-      }
-    },
     "and %lld more" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -565,6 +465,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auto"
+          }
+        }
+      }
+    },
+    "Autoplay" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture automatique"
           }
         }
       }
@@ -650,6 +560,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer"
+          }
+        }
+      }
+    },
+    "Close Video" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer la vidéo"
           }
         }
       }
@@ -957,6 +877,16 @@
         }
       }
     },
+    "Exit Full Screen" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter le plein écran"
+          }
+        }
+      }
+    },
     "Explore" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -975,6 +905,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les fans aiment aussi"
+          }
+        }
+      }
+    },
+    "Fashion & Beauty" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode et beauté"
           }
         }
       }
@@ -1033,6 +973,16 @@
         }
       }
     },
+    "Full Screen" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plein écran"
+          }
+        }
+      }
+    },
     "General" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1071,6 +1021,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retour haptique"
+          }
+        }
+      }
+    },
+    "Hide" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer"
+          }
+        }
+      }
+    },
+    "Hide the video; it keeps playing" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la vidéo, elle continue de jouer"
           }
         }
       }
@@ -1160,6 +1131,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Type"
+          }
+        }
+      }
+    },
+    "Learning" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apprentissage"
           }
         }
       }
@@ -1289,6 +1270,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Récap d’écoute"
+          }
+        }
+      }
+    },
+    "Live" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En direct"
+          }
+        }
+      }
+    },
+    "LIVE" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EN DIRECT"
           }
         }
       }
@@ -1597,6 +1598,16 @@
         }
       }
     },
+    "News" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualités"
+          }
+        }
+      }
+    },
     "Next" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1688,6 +1699,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun titre écouté sur cette période."
+          }
+        }
+      }
+    },
+    "No videos yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune vidéo pour l’instant."
           }
         }
       }
@@ -2098,6 +2119,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Podcasts"
+          }
+        }
+      }
+    },
+    "Position" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
           }
         }
       }
@@ -2715,6 +2746,26 @@
         }
       }
     },
+    "Skip back 10 seconds" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reculer de 10 secondes"
+          }
+        }
+      }
+    },
+    "Skip forward 10 seconds" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avancer de 10 secondes"
+          }
+        }
+      }
+    },
     "Skip recently played" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2821,6 +2872,16 @@
         }
       }
     },
+    "Sports" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        }
+      }
+    },
     "Start a radio from ${query}" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2861,6 +2922,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêter la synchro"
+          }
+        }
+      }
+    },
+    "Stop the video" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la vidéo"
           }
         }
       }
@@ -3037,7 +3109,6 @@
       }
     },
     "Up Next" : {
-      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {

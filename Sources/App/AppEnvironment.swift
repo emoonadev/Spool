@@ -17,6 +17,8 @@ final class AppEnvironment {
     let youtube: YouTubeClient
     /// YouTube home, loaded once and kept across source switches.
     let youtubeHome: YouTubeHomeModel
+    /// Details and Up Next of the playing video.
+    let youtubeWatch: YouTubeWatchModel
     let player: WebPlayer
     /// The video engine (YouTube source). Never plays at the same time as `player`.
     let youtubePlayer: YouTubePlayer
@@ -136,6 +138,7 @@ final class AppEnvironment {
         self.client = YTMusicClient(auth: auth)
         self.youtube = YouTubeClient(auth: auth)
         self.youtubeHome = YouTubeHomeModel(client: self.youtube)
+        self.youtubeWatch = YouTubeWatchModel(client: self.youtube)
         self.player = WebPlayer(dataStore: { accounts.activeDataStore })
         self.youtubePlayer = YouTubePlayer(dataStore: { accounts.activeDataStore })
         self.client.brandIdProvider = { accounts.active?.brandId }
@@ -158,9 +161,39 @@ final class AppEnvironment {
     /// Plays a YouTube video: music pauses, the video takes the system controls.
     func playVideo(_ video: YouTubeVideo, opensWatchScreen: Bool = true) {
         if self.player.state.isPlaying { self.player.pause() }
+        if self.youtubePlayer.state.videoId != video.videoId {
+            self.youtubeWatch.leaving(self.currentVideo)
+        }
         self.activeMedia = .video
         self.youtubePlayer.play(video)
         if opensWatchScreen { self.isVideoPresented = true }
+    }
+
+    /// The playing video, with the details the page or the watch page know.
+    var currentVideo: YouTubeVideo? {
+        let state = self.youtubePlayer.state
+        guard let id = state.videoId else { return nil }
+        return state.video ?? YouTubeVideo(
+            videoId: id, title: state.title ?? "", channelName: state.channelName,
+            thumbnailURL: state.thumbnailURL, isLive: state.isLive
+        )
+    }
+
+    /// The first Up Next video (next button, lock screen, autoplay).
+    func playNextVideo() {
+        guard let next = self.youtubeWatch.nextVideo else { return }
+        self.playVideo(next, opensWatchScreen: false)
+    }
+
+    /// Back to the start past the first seconds, else the video watched before.
+    func playPreviousVideo() {
+        if self.youtubePlayer.state.position(at: Date()) > 3 || self.youtubeWatch.history.isEmpty {
+            self.youtubePlayer.seek(to: 0)
+            return
+        }
+        guard let previous = self.youtubeWatch.popPrevious() else { return }
+        self.activeMedia = .video
+        self.youtubePlayer.play(previous)
     }
 
     /// A tap on a video: plays it, or only reopens the watch screen when it is already loaded.
@@ -176,6 +209,7 @@ final class AppEnvironment {
     func stopVideo() {
         self.isVideoPresented = false
         self.youtubePlayer.stop()
+        self.youtubeWatch.reset()
         self.activeMedia = .music
     }
 
@@ -194,12 +228,34 @@ final class AppEnvironment {
         }
         self.youtubePlayer.onStateChange = { [weak self] state in
             guard let self else { return }
+            if state.videoId != self.watchedVideoId {
+                self.watchedVideoId = state.videoId
+                Task { await self.youtubeWatch.videoChanged(to: state.videoId) }
+            }
+            if state.hasEnded, !self.videoHadEnded, self.youtubeWatch.autoplay, !state.isAd {
+                self.playNextVideo()
+            }
+            self.videoHadEnded = state.hasEnded
             defer { self.videoWasPlaying = state.isPlaying }
             guard state.isPlaying, !self.videoWasPlaying else { return }
             if self.player.state.isPlaying { self.player.pause() }
             self.activeMedia = .video
         }
+        // While the video owns the system controls, the music player forwards them here.
+        self.player.forwardRemoteCommand = { [weak self] command in
+            guard let self else { return }
+            switch command {
+            case "next": self.playNextVideo()
+            case "previous": self.playPreviousVideo()
+            case "play": self.youtubePlayer.resume()
+            case "pause": self.youtubePlayer.pause()
+            default: self.youtubePlayer.togglePlayPause()
+            }
+        }
     }
+
+    @ObservationIgnored private var watchedVideoId: String?
+    @ObservationIgnored private var videoHadEnded = false
 
     @ObservationIgnored private var musicWasPlaying = false
     @ObservationIgnored private var videoWasPlaying = false
@@ -269,6 +325,7 @@ final class AppEnvironment {
     /// Another account: the video page is rebuilt on its data store, nothing keeps playing.
     private func resetVideo() {
         self.isVideoPresented = false
+        self.youtubeWatch.reset()
         self.youtubePlayer.reload()
         self.activeMedia = .music
     }

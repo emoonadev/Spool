@@ -49,6 +49,9 @@ final class YouTubePlayer: NSObject {
     @ObservationIgnored private let proxy = YouTubeMessageProxy()
     @ObservationIgnored private let dataStore: @MainActor () -> WKWebsiteDataStore
     @ObservationIgnored private let nowPlaying = NowPlayingPublisher()
+    /// The video just asked for, until the page reports it.
+    @ObservationIgnored private var expectedVideoId: String?
+    @ObservationIgnored private var expectedSince = Date.distantPast
     @ObservationIgnored private var remoteTargets: [(MPRemoteCommand, Any)] = []
     #if os(iOS)
     @ObservationIgnored private var playingWhenBackgrounded = false
@@ -134,6 +137,8 @@ final class YouTubePlayer: NSObject {
 
     /// Loads a video. Its known details show right away; the page fills in the rest.
     func play(_ video: YouTubeVideo, at position: TimeInterval? = nil) {
+        self.expectedVideoId = video.videoId
+        self.expectedSince = Date()
         self.state = .loading(video)
         self.publishNowPlaying()
         var components = URLComponents(string: "https://www.youtube.com/watch")!
@@ -177,6 +182,7 @@ final class YouTubePlayer: NSObject {
         Task { [webView] in await webView.pauseAllMediaPlayback() }
         self.webView.stopLoading()
         self.webView.load(URLRequest(url: URL(string: "about:blank")!))
+        self.expectedVideoId = nil
         self.state = YouTubePlaybackState()
         self.onStateChange?(self.state)
         if self.ownsSystemControls { self.nowPlaying.clear() }
@@ -201,6 +207,13 @@ final class YouTubePlayer: NSObject {
         guard let kind = message["kind"] as? String else { return }
         switch kind {
         case "state":
+            // The old page can still report after a new video was asked for: wait for the new one.
+            // A page that never reports it (a redirect) is accepted after a while.
+            if let expected = self.expectedVideoId {
+                let waited = Date().timeIntervalSince(self.expectedSince)
+                guard message["videoId"] as? String == expected || waited > 15 else { return }
+                self.expectedVideoId = nil
+            }
             let previous = self.state
             self.state = self.state.applying(message)
             if self.state.videoId != previous.videoId {
@@ -239,43 +252,23 @@ final class YouTubePlayer: NSObject {
         self.nowPlaying.update(from: self.state.nowPlaying)
     }
 
-    /// A video has no queue yet: the lock screen offers ±10 s skips and scrubbing instead of
-    /// next / previous. The music player's next / previous stay registered but disabled meanwhile.
+    /// Scrubbing from the lock screen is this player's own command. Next / previous and the Mac
+    /// media keys stay registered by `WebPlayer`, which forwards them here while it yields
+    /// (one handler per command, so a press never acts twice).
     private func configureRemoteCommands() {
         let center = MPRemoteCommandCenter.shared()
         for (command, target) in self.remoteTargets { command.removeTarget(target) }
         self.remoteTargets = []
-        center.nextTrackCommand.isEnabled = !self.ownsSystemControls
-        center.previousTrackCommand.isEnabled = !self.ownsSystemControls
-        center.skipForwardCommand.isEnabled = self.ownsSystemControls
-        center.skipBackwardCommand.isEnabled = self.ownsSystemControls
         center.changePlaybackPositionCommand.isEnabled = self.ownsSystemControls
         guard self.ownsSystemControls else { return }
-
-        center.skipForwardCommand.preferredIntervals = [NSNumber(value: Self.skipInterval)]
-        center.skipBackwardCommand.preferredIntervals = [NSNumber(value: Self.skipInterval)]
-        self.addTarget(center.skipForwardCommand) { $0.skip(by: Self.skipInterval) }
-        self.addTarget(center.skipBackwardCommand) { $0.skip(by: -Self.skipInterval) }
-        self.remoteTargets.append((center.changePlaybackPositionCommand, center.changePlaybackPositionCommand.addTarget { [weak self] event in
-            guard let self, let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+        let target = center.changePlaybackPositionCommand.addTarget { [weak self] event in
+            guard let self, self.ownsSystemControls, !self.state.isLive,
+                  let event = event as? MPChangePlaybackPositionCommandEvent
+            else { return .commandFailed }
             self.seek(to: event.positionTime)
             return .success
-        }))
-        #if os(macOS)
-        // macOS sends the media keys to the app publishing Now Playing (see `WebPlayer`).
-        self.addTarget(center.togglePlayPauseCommand) { $0.togglePlayPause() }
-        self.addTarget(center.playCommand) { $0.resume() }
-        self.addTarget(center.pauseCommand) { $0.pause() }
-        #endif
-    }
-
-    private func addTarget(_ command: MPRemoteCommand, _ action: @escaping (YouTubePlayer) -> Void) {
-        let target = command.addTarget { [weak self] _ in
-            guard let self, self.ownsSystemControls else { return .commandFailed }
-            action(self)
-            return .success
         }
-        self.remoteTargets.append((command, target))
+        self.remoteTargets.append((center.changePlaybackPositionCommand, target))
     }
 
     #if os(iOS)

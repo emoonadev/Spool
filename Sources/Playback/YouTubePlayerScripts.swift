@@ -160,6 +160,12 @@ enum YouTubePlayerScripts {
           setInterval(skipAdIfNeeded, 500);
           document.addEventListener('playing', skipAdIfNeeded, true);
 
+          // The app plays Up Next itself (with its own autoplay setting): turn YouTube's off.
+          setInterval(() => {
+            const toggle = document.querySelector('.ytp-autonav-toggle-button[aria-checked="true"]');
+            if (toggle) { toggle.click(); }
+          }, 2000);
+
           window.__spool = {
             state: () => state('poll'),
             play: () => {
