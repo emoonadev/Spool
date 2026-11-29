@@ -13,6 +13,8 @@ final class AppEnvironment {
     let accounts: AccountRegistry
     let auth: AuthStore
     let client: YTMusicClient
+    /// Regular YouTube (the YouTube source), signed with the same Google session.
+    let youtube: YouTubeClient
     let player: WebPlayer
     let mixes = ArtistMixLibrary()
     let newReleases = NewReleaseWatcher()
@@ -112,8 +114,10 @@ final class AppEnvironment {
         let auth = AuthStore(vault: accounts.activeVault, dataStore: accounts.activeDataStore)
         self.auth = auth
         self.client = YTMusicClient(auth: auth)
+        self.youtube = YouTubeClient(auth: auth)
         self.player = WebPlayer(dataStore: { accounts.activeDataStore })
         self.client.brandIdProvider = { accounts.active?.brandId }
+        self.youtube.brandIdProvider = { accounts.active?.brandId }
         let listening = self.listening
         #if os(macOS)
         let trackNotifier = self.trackNotifier
@@ -164,6 +168,7 @@ final class AppEnvironment {
         await self.accountSwitcher.switchSession(to: account, in: self.accounts.activeDataStore)
         self.accounts.update(id) { $0.brandId = account.brandId }
         self.client.resetSessionState()
+        self.youtube.resetSessionState()
         self.player.reload()
         self.accountRevision += 1
         await self.refreshAccount()
@@ -177,6 +182,7 @@ final class AppEnvironment {
         self.accounts.setActive(id)
         await self.auth.activate(dataStore: self.accounts.activeDataStore, vault: self.accounts.activeVault)
         self.client.resetSessionState()
+        self.youtube.resetSessionState()
         URLCache.shared.removeAllCachedResponses()
         self.player.reload(clearingSession: true)
         self.libraryRevision += 1

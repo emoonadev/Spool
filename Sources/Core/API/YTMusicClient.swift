@@ -293,7 +293,7 @@ final class YTMusicClient {
         for (key, value) in headers { request.setValue(value, forHTTPHeaderField: key) }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        switch try await Self.send(request, session: self.session) {
+        switch await InnerTubeSupport.send(request, session: self.session) {
         case let .success(data):
             guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
                 throw YTMusicError.parseError(message: "Response is not a JSON object")
@@ -309,27 +309,6 @@ final class YTMusicClient {
         case let .networkError(error):
             if let urlError = error as? URLError, urlError.code == .cancelled { throw CancellationError() }
             throw YTMusicError.networkError(underlying: error)
-        }
-    }
-
-    private enum NetworkResult {
-        case success(Data)
-        case authError(statusCode: Int)
-        case httpError(statusCode: Int)
-        case networkError(Error)
-    }
-
-    nonisolated private static func send(_ request: URLRequest, session: URLSession) async throws -> NetworkResult {
-        do {
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else {
-                return .networkError(URLError(.badServerResponse))
-            }
-            if http.statusCode == 401 || http.statusCode == 403 { return .authError(statusCode: http.statusCode) }
-            guard (200 ... 299).contains(http.statusCode) else { return .httpError(statusCode: http.statusCode) }
-            return .success(data)
-        } catch {
-            return .networkError(error)
         }
     }
 }
