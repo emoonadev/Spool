@@ -218,6 +218,7 @@ struct RecapSettingsSection: View {
                 LabeledContent("Sync folder", value: folder)
                 Button {
                     Task { await listening.sync() }
+                    Task { await self.environment.youtubeSearch.sync() }
                 } label: {
                     LabeledContent("Sync now") {
                         if listening.isSyncing {
@@ -243,15 +244,21 @@ struct RecapSettingsSection: View {
         } header: {
             Text("Listening recap")
         } footer: {
-            if let email = listening.accountEmail {
-                Text("Plays are recorded on this device once a song has played for 30 seconds, separately for each account. To share them between devices, pick the same iCloud Drive folder on each one: the app keeps a file named “\(ListeningHistory.syncFileName(for: email))” in it for this account.")
-            } else {
-                Text("Plays are recorded on this device once a song has played for 30 seconds, separately for each account, while you are signed in. To share them between devices, pick the same iCloud Drive folder on each one.")
+            VStack(alignment: .leading, spacing: 6) {
+                if let email = listening.accountEmail {
+                    Text("Plays are recorded on this device once a song has played for 30 seconds, separately for each account. To share them between devices, pick the same iCloud Drive folder on each one: the app keeps a file named “\(ListeningHistory.syncFileName(for: email))” in it for this account.")
+                } else {
+                    Text("Plays are recorded on this device once a song has played for 30 seconds, separately for each account, while you are signed in. To share them between devices, pick the same iCloud Drive folder on each one.")
+                }
+                Text("Your recent YouTube searches are shared through the same folder.")
             }
         }
         .fileImporter(isPresented: self.$isPickingSyncFolder, allowedContentTypes: [.folder]) { result in
             guard case let .success(folder) = result else { return }
-            Task { await listening.setSyncFolder(folder) }
+            Task {
+                await listening.setSyncFolder(folder)
+                await self.environment.youtubeSearch.sync()
+            }
         }
     }
 }

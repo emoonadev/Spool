@@ -19,6 +19,8 @@ final class AppEnvironment {
     let youtubeHome: YouTubeHomeModel
     /// Details and Up Next of the playing video.
     let youtubeWatch: YouTubeWatchModel
+    /// YouTube search, kept across source switches.
+    let youtubeSearch: YouTubeSearchModel
     let player: WebPlayer
     /// The video engine (YouTube source). Never plays at the same time as `player`.
     let youtubePlayer: YouTubePlayer
@@ -179,6 +181,7 @@ final class AppEnvironment {
         self.youtube = YouTubeClient(auth: auth)
         self.youtubeHome = YouTubeHomeModel(client: self.youtube)
         self.youtubeWatch = YouTubeWatchModel(client: self.youtube)
+        self.youtubeSearch = YouTubeSearchModel(client: self.youtube)
         self.player = WebPlayer(dataStore: { accounts.activeDataStore })
         self.youtubePlayer = YouTubePlayer(dataStore: { accounts.activeDataStore })
         self.client.brandIdProvider = { accounts.active?.brandId }
@@ -396,7 +399,10 @@ final class AppEnvironment {
     }
 
     func refreshAccount() async {
-        defer { self.listening.use(accountID: self.accounts.activeID, email: self.accounts.active?.email) }
+        defer {
+            self.listening.use(accountID: self.accounts.activeID, email: self.accounts.active?.email)
+            self.youtubeSearch.use(historyScope: self.accounts.activeID?.uuidString ?? "guest", email: self.accounts.active?.email)
+        }
         guard self.auth.state == .signedIn, let id = self.accounts.activeID else {
             self.accountAvatarURL = nil
             self.accountName = nil

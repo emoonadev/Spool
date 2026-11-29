@@ -706,7 +706,7 @@ struct YouTubeUpNextList: View {
                         Button {
                             self.environment.playVideo(video, opensWatchScreen: false)
                         } label: {
-                            UpNextRow(video: video)
+                            YouTubeVideoRow(video: video)
                         }
                         .buttonStyle(.plain)
                         .task { await watch.loadMoreIfNeeded(after: video) }
@@ -717,50 +717,6 @@ struct YouTubeUpNextList: View {
                 }
             }
         }
-    }
-}
-
-/// A compact Up Next entry: thumbnail with its badge, then title, channel and counts.
-private struct UpNextRow: View {
-    let video: YouTubeVideo
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            ArtworkView(url: self.video.thumbnailURL)
-                .aspectRatio(16 / 9, contentMode: .fill)
-                .frame(width: 168, height: 94.5)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(alignment: .bottomTrailing) {
-                    if self.video.isLive {
-                        VideoBadge(text: Text("LIVE"), background: .red)
-                    } else if let length = self.video.lengthText {
-                        VideoBadge(text: Text(verbatim: length), background: .black.opacity(0.75))
-                    }
-                }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(self.video.title)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                if let channel = self.video.channelName {
-                    Text(channel)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                let stats = [self.video.viewCountText, self.video.publishedText].compactMap(\.self).joined(separator: " · ")
-                if !stats.isEmpty {
-                    Text(stats)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, AdaptiveLayout.horizontalPadding)
-        .padding(.vertical, 6)
-        .contentShape(Rectangle())
     }
 }
 

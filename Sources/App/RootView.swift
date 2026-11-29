@@ -55,6 +55,7 @@ struct RootView: View {
             switch phase {
             case .active:
                 Task { await environment.listening.sync() }
+                Task { await environment.youtubeSearch.sync() }
                 guard environment.auth.state == .signedIn else { return }
                 Task { await environment.newReleases.checkIfDue(client: environment.client, auth: environment.auth) }
             case .background:

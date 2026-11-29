@@ -27,6 +27,8 @@ final class YouTubeClient {
 
     private let auth: AuthStore
     private let session: URLSession
+    /// The same session, for the few calls that are not InnerTube requests (suggestions).
+    var plainSession: URLSession { self.session }
     private let material: () async -> AuthMaterial?
     let cache: APICache
     let logger = DiagnosticsLogger.api

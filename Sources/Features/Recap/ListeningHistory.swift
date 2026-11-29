@@ -224,6 +224,12 @@ final class ListeningHistory {
     }
 
     private func resolveSyncFolder() -> URL? {
+        Self.sharedSyncFolder()
+    }
+
+    /// The folder picked in Settings for syncing, `nil` when syncing is off. Other synced data
+    /// (the YouTube search history) keeps its own file there.
+    static func sharedSyncFolder() -> URL? {
         guard let data = UserDefaults.standard.data(forKey: Self.bookmarkKey) else { return nil }
         var isStale = false
         guard let url = try? URL(resolvingBookmarkData: data, bookmarkDataIsStale: &isStale) else { return nil }

@@ -19,6 +19,8 @@ struct YouTubeSectionView: View {
             }
         } else if self.section == .home {
             YouTubeHomeView(model: self.environment.youtubeHome)
+        } else if self.section == .search {
+            YouTubeSearchView(model: self.environment.youtubeSearch)
         } else {
             ContentUnavailableView {
                 Label(self.section.title, systemImage: self.section.systemImage)

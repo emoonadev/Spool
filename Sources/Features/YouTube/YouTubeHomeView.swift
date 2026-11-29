@@ -57,19 +57,9 @@ struct YouTubeHomeView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(self.model.chips) { chip in
-                    let isSelected = chip == self.model.selectedChip
-                    Button {
+                    FilterChip(title: chip.title, isSelected: chip == self.model.selectedChip) {
                         Task { await self.model.select(chip) }
-                    } label: {
-                        Text(chip.title)
-                            .font(.subheadline.weight(.medium))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .background(isSelected ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.quaternary), in: Capsule())
-                            .foregroundStyle(isSelected ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
             .padding(.horizontal, AdaptiveLayout.horizontalPadding)

@@ -390,6 +390,16 @@
         }
       }
     },
+    "Your recent YouTube searches are shared through the same folder." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes recherches YouTube récentes sont partagées par le même dossier."
+          }
+        }
+      }
+    },
     "and %lld more" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -506,6 +516,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Change la langue des titres et des sections renvoyés par YouTube Music."
+          }
+        }
+      }
+    },
+    "Channels" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaînes"
           }
         }
       }
@@ -2035,7 +2055,6 @@
       }
     },
     "Playlist" : {
-      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -2484,6 +2503,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherchez les artistes que vous voulez dans ce mix."
+          }
+        }
+      }
+    },
+    "Search YouTube" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher sur YouTube"
           }
         }
       }
@@ -3148,6 +3177,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vidéos"
+          }
+        }
+      }
+    },
+    "Videos, channels and playlists." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vidéos, chaînes et playlists."
           }
         }
       }
