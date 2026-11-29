@@ -7,6 +7,15 @@ enum MacSidebarItem: Hashable {
     case explore, charts, moodsAndGenres, newReleases, podcasts
     case library, likedMusic, history, recap
     case playlist(id: String, title: String)
+    case youtube(YouTubeSection)
+
+    /// Where each source opens.
+    static func root(of source: AppSource) -> MacSidebarItem {
+        switch source {
+        case .music: .home
+        case .youtube: .youtube(.home)
+        }
+    }
 
     var title: LocalizedStringKey {
         switch self {
@@ -22,6 +31,7 @@ enum MacSidebarItem: Hashable {
         case .history: "History"
         case .recap: "Recap"
         case let .playlist(_, title): LocalizedStringKey(title)
+        case let .youtube(section): section.title
         }
     }
 
@@ -39,6 +49,7 @@ enum MacSidebarItem: Hashable {
         case .history: "clock"
         case .recap: "chart.bar.xaxis"
         case .playlist: "music.note.list"
+        case let .youtube(section): section.systemImage
         }
     }
 
@@ -54,9 +65,14 @@ enum MacSidebarItem: Hashable {
         }
     }
 
+    var isYouTube: Bool {
+        if case .youtube = self { true } else { false }
+    }
+
     var requiresSignIn: Bool {
         switch self {
         case .library, .likedMusic, .history, .recap, .playlist: true
+        case let .youtube(section): section.requiresSignIn
         default: false
         }
     }
@@ -75,7 +91,18 @@ final class MacShell {
     /// The main window's shell, for the menu bar commands.
     static var current: MacShell?
 
-    var selection: MacSidebarItem? = .home
+    /// The selected item of each source, so switching source returns to where you were.
+    private var selections: [AppSource: MacSidebarItem] = [:]
+
+    /// The selected item of the source on screen.
+    var selection: MacSidebarItem? {
+        get {
+            let source = AppEnvironment.shared.source
+            return self.selections[source] ?? .root(of: source)
+        }
+        set { self.selections[AppEnvironment.shared.source] = newValue }
+    }
+
     var sidePanel: MacSidePanel?
     /// One navigation stack per sidebar item, so switching items keeps where you were.
     var paths: [MacSidebarItem: NavigationPath] = [:]
@@ -201,14 +228,16 @@ final class MacShell {
             playlist.id != "LM" && playlist.id != "VLLM" && playlist.id != Playlist.uploadedSongsBrowseID
         }
         // A deleted playlist leaves the sidebar: do not keep showing it.
-        if case let .playlist(id, _) = self.selection, !self.playlists.contains(where: { $0.id == id }) {
-            self.selection = .library
+        if case let .playlist(id, _) = self.selections[.music], !self.playlists.contains(where: { $0.id == id }) {
+            self.selections[.music] = .library
         }
     }
 
     /// Back to Home after sign-out, so a personal page does not stay on screen.
     func resetForSignOut() {
         self.paths = [:]
-        if self.selection?.requiresSignIn == true { self.selection = .home }
+        for (source, item) in self.selections where item.requiresSignIn {
+            self.selections[source] = .root(of: source)
+        }
     }
 }

@@ -6,6 +6,8 @@ struct MiniPlayerView: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 
     let namespace: Namespace.ID
+    /// Zoom source of Now Playing: one per tab bar, since each source has its own accessory.
+    var transitionID: AppSource = .music
     let onTap: () -> Void
 
     var body: some View {
@@ -61,6 +63,6 @@ struct MiniPlayerView: View {
             .accessibilityLabel("Next")
         }
         .padding(.horizontal, 12)
-        .matchedTransitionSource(id: "miniPlayer", in: self.namespace)
+        .matchedTransitionSource(id: self.transitionID, in: self.namespace)
     }
 }

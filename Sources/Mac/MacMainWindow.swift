@@ -99,13 +99,17 @@ private struct MacMainContent: View {
         .onChange(of: self.environment.likedFromOutside) { _, videoId in
             if let videoId { self.shell.nowPlaying.likedElsewhere(videoId: videoId) }
         }
-        .onChange(of: NotificationRouter.shared.homeRequest) { self.shell.select(.home) }
+        .onChange(of: NotificationRouter.shared.homeRequest) {
+            self.environment.source = .music
+            self.shell.select(.home)
+        }
         .onChange(of: NotificationRouter.shared.pendingEntity, initial: true) { _, entity in
             guard let entity else { return }
             NotificationRouter.shared.pendingEntity = nil
             if entity.isPlayableItem {
                 self.environment.playEntity(entity, opensNowPlaying: false)
             } else {
+                self.environment.source = .music
                 self.shell.selection = .home
                 self.shell.paths[.home] = NavigationPath([entity])
             }
@@ -146,7 +150,7 @@ private struct MacDetailView: View {
 
     @ViewBuilder
     private var root: some View {
-        if self.item.requiresSignIn, self.environment.auth.state != .signedIn {
+        if self.item.requiresSignIn, !self.item.isYouTube, self.environment.auth.state != .signedIn {
             ContentUnavailableView {
                 Label("Sign in to use \(Text(self.item.title))", systemImage: "person.crop.circle")
             } description: {
@@ -188,6 +192,8 @@ private struct MacDetailView: View {
                 RecapView()
             case let .playlist(id, title):
                 PlaylistDetailView(id: id, fallbackTitle: title)
+            case let .youtube(section):
+                YouTubeSectionView(section: section)
             }
         }
     }

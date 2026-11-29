@@ -255,7 +255,6 @@
       }
     },
     "Add to Playlist" : {
-      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -915,6 +914,7 @@
       }
     },
     "General" : {
+      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1138,6 +1138,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titres likés"
+          }
+        }
+      }
+    },
+    "Liked Videos" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vidéos « J’aime »"
           }
         }
       }
@@ -1767,6 +1777,16 @@
         }
       }
     },
+    "Play %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire %@"
+          }
+        }
+      }
+    },
     "Play ${playlist}" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1774,16 +1794,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lancer ${playlist}"
-          }
-        }
-      }
-    },
-    "Play %@" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lire %@"
           }
         }
       }
@@ -2463,6 +2473,26 @@
         }
       }
     },
+    "Sign in to see your subscriptions, library and history." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecte-toi pour voir tes abonnements, ta bibliothèque et ton historique."
+          }
+        }
+      }
+    },
+    "Sign in to use %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecte-toi pour utiliser %@"
+          }
+        }
+      }
+    },
     "Sign in to YouTube Music" : {
 
     },
@@ -2577,6 +2607,7 @@
       }
     },
     "Skipping ads is an opt-in and may go against YouTube's terms of service." : {
+      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -2650,6 +2681,16 @@
         }
       }
     },
+    "Source" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source"
+          }
+        }
+      }
+    },
     "Source: %@" : {
       "localizations" : {
         "fr" : {
@@ -2700,6 +2741,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêter la synchro"
+          }
+        }
+      }
+    },
+    "Subscriptions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnements"
           }
         }
       }
@@ -2788,6 +2839,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette action est irréversible."
+          }
+        }
+      }
+    },
+    "This page is coming soon." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette page arrive bientôt."
           }
         }
       }
@@ -2887,6 +2948,16 @@
         }
       }
     },
+    "Watch Later" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À regarder plus tard"
+          }
+        }
+      }
+    },
     "Week" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2970,6 +3041,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos podcasts"
+          }
+        }
+      }
+    },
+    "YouTube" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YouTube"
           }
         }
       }

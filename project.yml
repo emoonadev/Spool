@@ -61,6 +61,7 @@ targets:
           - Info.plist
           - Features/Shell/MainTabView.swift
           - Features/Shell/MiniPlayerView.swift
+          - Features/YouTube/YouTubeTabView.swift
           - Features/NowPlaying/NowPlayingView.swift
           - Features/NowPlaying/QueueView.swift
           - Mac/KasetMacIcon.icon
