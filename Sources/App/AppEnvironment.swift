@@ -15,6 +15,8 @@ final class AppEnvironment {
     let client: YTMusicClient
     /// Regular YouTube (the YouTube source), signed with the same Google session.
     let youtube: YouTubeClient
+    /// YouTube home, loaded once and kept across source switches.
+    let youtubeHome: YouTubeHomeModel
     let player: WebPlayer
     let mixes = ArtistMixLibrary()
     let newReleases = NewReleaseWatcher()
@@ -115,6 +117,7 @@ final class AppEnvironment {
         self.auth = auth
         self.client = YTMusicClient(auth: auth)
         self.youtube = YouTubeClient(auth: auth)
+        self.youtubeHome = YouTubeHomeModel(client: self.youtube)
         self.player = WebPlayer(dataStore: { accounts.activeDataStore })
         self.client.brandIdProvider = { accounts.active?.brandId }
         self.youtube.brandIdProvider = { accounts.active?.brandId }

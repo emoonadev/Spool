@@ -17,6 +17,8 @@ struct YouTubeSectionView: View {
                 Button("Sign in") { self.environment.isLoginPresented = true }
                     .buttonStyle(.borderedProminent)
             }
+        } else if self.section == .home {
+            YouTubeHomeView(model: self.environment.youtubeHome)
         } else {
             ContentUnavailableView {
                 Label(self.section.title, systemImage: self.section.systemImage)

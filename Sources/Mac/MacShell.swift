@@ -193,6 +193,10 @@ final class MacShell {
             self.load(type, force: true)
         }
         if self.selection == .podcasts { self.loadPodcasts(force: true) }
+        if self.selection == .youtube(.home) {
+            let environment = AppEnvironment.shared
+            Task { await environment.youtubeHome.load(scope: environment.contentScope, force: true) }
+        }
         if self.selection == .library { AppEnvironment.shared.libraryRevision += 1 }
         self.refreshGeneration += 1
         Task { await self.loadPlaylists(signedIn: AppEnvironment.shared.auth.state == .signedIn) }
