@@ -47,7 +47,17 @@ private struct MacMainContent: View {
             NavigationSplitView(columnVisibility: self.$columnVisibility) {
                 MacSidebar()
             } detail: {
-                MacDetailView(item: self.shell.selection ?? .home)
+                ZStack {
+                    MacDetailView(item: self.shell.selection ?? .home)
+                    // The video watch screen covers the content column; the sidebar stays.
+                    if self.environment.isVideoPresented {
+                        YouTubeWatchView()
+                            .background(.background)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                            .zIndex(1)
+                    }
+                }
+                .animation(.easeInOut(duration: 0.25), value: self.environment.isVideoPresented)
                     // Fill the column: an empty state (ContentUnavailableView) is only as big
                     // as its text, and the player bar is laid out from this measured frame.
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -86,6 +96,8 @@ private struct MacMainContent: View {
                 ? self.detailFrame.offsetBy(dx: -self.containerFrame.minX, dy: -self.containerFrame.minY)
                 : CGRect(origin: .zero, size: self.containerFrame.size)
             MacPlayerBar()
+                .opacity(self.environment.isVideoFullScreen ? 0 : 1)
+                .allowsHitTesting(!self.environment.isVideoFullScreen)
                 .frame(width: detail.width > 0 ? detail.width : nil)
                 .padding(.leading, max(0, detail.minX))
                 .padding(.bottom, max(0, self.containerFrame.height - detail.maxY))
@@ -117,9 +129,16 @@ private struct MacMainContent: View {
         .onChange(of: self.environment.auth.state) { _, newState in
             if newState == .signedOut { self.shell.resetForSignOut() }
         }
-        .sheet(isPresented: Bindable(self.environment).isVideoPresented) {
-            NavigationStack { YouTubeWatchView() }
-                .frame(minWidth: 820, minHeight: 640)
+        // Video full screen: the content column alone, as in a video player.
+        .onChange(of: self.environment.isVideoFullScreen) { _, full in
+            withAnimation(.easeInOut(duration: 0.25)) { self.columnVisibility = full ? .detailOnly : .all }
+            if full { self.environment.isVideoPresented = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { _ in
+            self.environment.isVideoFullScreen = false
+        }
+        .onChange(of: self.environment.isVideoPresented) { _, presented in
+            if !presented, self.environment.isVideoFullScreen { Platform.setVideoFullScreen(false) }
         }
     }
 }

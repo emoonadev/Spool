@@ -46,6 +46,8 @@ struct SourceToolbarItem: ToolbarContent {
             ToolbarItem(placement: .leadingBar) {
                 SourcePicker()
             }
+            // The segmented control draws its own track: no glass capsule around it.
+            .sharedBackgroundVisibility(.hidden)
         }
     }
 }

@@ -26,7 +26,7 @@ enum YouTubePlayerScripts {
       if (window.__spoolExtraction) { return; }
       window.__spoolExtraction = true;
       const css = `
-        html, body, * { visibility: hidden !important; }
+        html, body, * { visibility: hidden !important; pointer-events: none !important; }
         .spool-visible {
           visibility: visible !important; opacity: 1 !important;
           padding: 0 !important; margin: 0 !important; background: #000 !important;

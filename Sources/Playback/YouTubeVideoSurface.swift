@@ -42,6 +42,8 @@ private struct VideoContainer: UIViewRepresentable {
         let container = UIView()
         container.backgroundColor = .black
         container.clipsToBounds = true
+        // The page is only a picture: touches go to the native controls drawn over it.
+        container.isUserInteractionEnabled = false
         self.adopt(into: container)
         return container
     }
@@ -85,7 +87,7 @@ private struct VideoContainer: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(onRelease: self.onRelease, isHiddenHost: self.isHiddenHost) }
 
     func makeNSView(context _: Context) -> NSView {
-        let container = NSView()
+        let container = PassthroughView()
         container.wantsLayer = true
         container.layer?.backgroundColor = NSColor.black.cgColor
         self.adopt(into: container)
@@ -119,5 +121,11 @@ private struct VideoContainer: NSViewRepresentable {
             self.isHiddenHost = isHiddenHost
         }
     }
+}
+
+/// Lets every click through to the SwiftUI controls drawn over the video: the page must never
+/// receive one (a click on YouTube's player toggles play / pause).
+private final class PassthroughView: NSView {
+    override func hitTest(_: NSPoint) -> NSView? { nil }
 }
 #endif

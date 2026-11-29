@@ -3,6 +3,7 @@ import SwiftUI
 /// Right-hand glass panel: lyrics or queue, like Kaset for macOS.
 struct MacSidePanelView: View {
     @Environment(MacShell.self) private var shell
+    @Environment(AppEnvironment.self) private var environment
 
     let panel: MacSidePanel
 
@@ -12,7 +13,7 @@ struct MacSidePanelView: View {
                 Text(self.panel == .lyrics ? "Lyrics" : "Up Next")
                     .font(.headline)
                 Spacer()
-                if self.panel == .queue { MacQueueModeButtons() }
+                if self.panel == .queue, !self.environment.isVideoActive { MacQueueModeButtons() }
                 Button {
                     self.shell.toggle(self.panel)
                 } label: {
@@ -32,7 +33,12 @@ struct MacSidePanelView: View {
 
             switch self.panel {
             case .lyrics: MacLyricsPanel()
-            case .queue: MacQueuePanel()
+            case .queue:
+                if self.environment.isVideoActive {
+                    ScrollView { YouTubeUpNextList().padding(.vertical, 12) }
+                } else {
+                    MacQueuePanel()
+                }
             }
         }
         .frame(width: 340)

@@ -87,6 +87,8 @@ struct YouTubePlaybackState: Equatable, Sendable {
         state.isPlaying = self.isPlaying
         state.position = self.position
         state.duration = self.isLive ? 0 : self.duration
+        state.isAd = self.isAd
+        state.updatedAt = self.updatedAt
         return state
     }
 }

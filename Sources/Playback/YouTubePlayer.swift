@@ -173,8 +173,12 @@ final class YouTubePlayer: NSObject {
         self.seek(to: self.state.position(at: Date()) + seconds)
     }
 
+    /// Page volume (0…1), shared with the music player on macOS; 1 on iOS (system volume).
+    private(set) var volume: Double = UserDefaults.standard.object(forKey: WebPlayer.volumeKey) as? Double ?? 1
+
     func setVolume(_ value: Double) {
-        self.command("setVolume", argument: String(min(max(value, 0), 1)))
+        self.volume = min(max(value, 0), 1)
+        self.command("setVolume", argument: String(self.volume))
     }
 
     /// Stops the video and blanks the page (closing it, account switch).
@@ -225,6 +229,11 @@ final class YouTubePlayer: NSObject {
             }
             #if os(iOS)
             if message["ev"] as? String == "pause" { self.resumeIfPausedByBackgrounding() }
+            #else
+            // Each new media element starts at YouTube's volume: apply the app's.
+            if message["ev"] as? String == "loadedmetadata", self.volume < 1 {
+                self.command("setVolume", argument: String(self.volume))
+            }
             #endif
             self.onStateChange?(self.state)
             self.publishNowPlaying()

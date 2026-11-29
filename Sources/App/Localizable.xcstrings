@@ -14,16 +14,6 @@
         }
       }
     },
-    "%@ / %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ / %2$@"
-          }
-        }
-      }
-    },
     "%@ %@ %@" : {
       "localizations" : {
         "en" : {
@@ -592,6 +582,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langue du contenu"
+          }
+        }
+      }
+    },
+    "Copy Link" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier le lien"
           }
         }
       }
@@ -2562,6 +2563,17 @@
         }
       }
     },
+    "Show Video" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la vidéo"
+          }
+        }
+      }
+    },
     "Shows a notification with the title and artist each time the song changes, when you skip or when the next one starts." : {
       "localizations" : {
         "fr" : {
@@ -3114,6 +3126,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "À suivre"
+          }
+        }
+      }
+    },
+    "Video Full Screen" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vidéo en plein écran"
           }
         }
       }

@@ -62,6 +62,46 @@ final class AppEnvironment {
     /// The video watch screen.
     var isVideoPresented = false
 
+    /// The video fills the window (macOS: window full screen, sidebar and player bar hidden).
+    var isVideoFullScreen = false
+
+    /// A video is what plays (or is paused): the shared transport acts on it.
+    var isVideoActive: Bool {
+        self.activeMedia == .video && self.youtubePlayer.state.videoId != nil
+    }
+
+    // MARK: - Transport of the active engine (menu bar, space bar, player bar)
+
+    func togglePlayback() {
+        if self.isVideoActive { self.youtubePlayer.togglePlayPause() } else { self.player.togglePlayPause() }
+    }
+
+    func skipToNext() {
+        if self.isVideoActive { self.playNextVideo() } else { self.player.next() }
+    }
+
+    func skipToPrevious() {
+        if self.isVideoActive { self.playPreviousVideo() } else { self.player.previous() }
+    }
+
+    func seek(by seconds: TimeInterval) {
+        if self.isVideoActive {
+            self.youtubePlayer.skip(by: seconds)
+        } else {
+            self.player.seek(to: max(0, self.player.state.position() + seconds))
+        }
+    }
+
+    func seek(to seconds: TimeInterval) {
+        if self.isVideoActive { self.youtubePlayer.seek(to: seconds) } else { self.player.seek(to: seconds) }
+    }
+
+    /// One volume for both engines (macOS; iOS uses the system volume).
+    func setVolume(_ value: Double) {
+        self.player.setVolume(value)
+        self.youtubePlayer.setVolume(self.player.volume)
+    }
+
     /// Full-screen Now Playing. Lives here so any screen can open it (e.g. cover quick-play).
     var isNowPlayingPresented = false
 
