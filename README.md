@@ -166,7 +166,9 @@ iOS, with a desktop layout:
 
 - The **web view is the single source of truth** for playback and the queue. The native UI never
   keeps its own player state: taps send commands to the page, and what is drawn is the
-  `PlaybackState` mirrored from the page's events and heartbeat.
+  `PlaybackState` mirrored from the page's events and heartbeat. YouTube videos play the same
+  way in a second web view (`YouTubePlayer`, on `www.youtube.com`, cropped to the picture);
+  only one of the two plays at a time.
 - **Everything else goes through the InnerTube API** (Home, Search, browse pages, library, ratings),
   authenticated like the web client: Google cookies archived in the Keychain and `SAPISIDHASH`
   request signing.

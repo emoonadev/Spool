@@ -145,9 +145,12 @@ Include:
 ## Project conventions
 
 - **Swift 6** with strict concurrency, SwiftUI first, iOS 26 / macOS 26 deployment targets.
-- **The hidden web view is the single source of truth for playback and the queue.** Native UI
-  sends commands to `WebPlayer` and draws the mirrored `PlaybackState`; never keep a parallel
-  player state.
+- **Each playback web view is the single source of truth for what it plays.** Music plays in
+  `WebPlayer` (`music.youtube.com`) and YouTube videos in `YouTubePlayer` (`www.youtube.com`).
+  Native UI sends commands to the player and draws its mirrored state (`PlaybackState`,
+  `YouTubePlaybackState`); never keep a parallel player state. Only one of the two plays at a
+  time: `AppEnvironment` pauses the other one and gives Now Playing, the lock screen and the
+  media keys to the engine that played last.
 - **Everything else goes through the InnerTube API.** Verify an endpoint against the real
   service (or Kaset's `api-explorer`) before writing a parser, and add a parser test with a
   sanitized fixture under `Tests/KasetiOSTests/Fixtures`.

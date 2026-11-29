@@ -35,6 +35,14 @@ struct RootView: View {
                 .opacity(0)
                 .allowsHitTesting(false)
         }
+        .background(alignment: .topLeading) {
+            // The video page while no watch screen shows it, so audio keeps playing.
+            YouTubeVideoSurface(player: environment.youtubePlayer, isHiddenHost: true)
+                .frame(width: 640, height: 360)
+                .opacity(0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .task { await environment.start() }
         .task(id: environment.auth.state) {
             guard environment.auth.state == .signedIn else { return }

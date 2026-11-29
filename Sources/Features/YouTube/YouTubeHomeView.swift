@@ -83,7 +83,8 @@ struct YouTubeHomeView: View {
             spacing: 24
         ) {
             ForEach(videos) { video in
-                VideoCard(video: video)
+                Button { self.environment.openVideo(video) } label: { VideoCard(video: video) }
+                    .buttonStyle(.plain)
                     .task { await self.model.loadMoreIfNeeded(after: video) }
             }
         }
@@ -98,7 +99,8 @@ struct YouTubeHomeView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: AdaptiveLayout.cardSpacing) {
                     ForEach(videos) { video in
-                        VideoCard(video: video)
+                        Button { self.environment.openVideo(video) } label: { VideoCard(video: video) }
+                            .buttonStyle(.plain)
                             .frame(width: Self.shelfCardWidth)
                     }
                 }

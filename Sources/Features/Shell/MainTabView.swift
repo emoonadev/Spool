@@ -18,6 +18,9 @@ struct MainTabView: View {
                     .sourceLayer(isActive: source == .youtube)
             }
         }
+        .fullScreenCover(isPresented: Bindable(self.environment).isVideoPresented) {
+            NavigationStack { YouTubeWatchView() }
+        }
         .onChange(of: source, initial: true) { _, source in
             if source == .youtube { self.hasShownYouTube = true }
         }

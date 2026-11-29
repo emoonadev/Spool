@@ -117,6 +117,10 @@ private struct MacMainContent: View {
         .onChange(of: self.environment.auth.state) { _, newState in
             if newState == .signedOut { self.shell.resetForSignOut() }
         }
+        .sheet(isPresented: Bindable(self.environment).isVideoPresented) {
+            NavigationStack { YouTubeWatchView() }
+                .frame(minWidth: 820, minHeight: 640)
+        }
     }
 }
 

@@ -1,0 +1,349 @@
+#if os(iOS)
+import UIKit
+#endif
+import MediaPlayer
+import Observation
+import WebKit
+
+@MainActor
+private final class YouTubeMessageProxy: NSObject, WKScriptMessageHandler {
+    weak var target: YouTubePlayer?
+
+    func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any] else { return }
+        self.target?.handle(body)
+    }
+}
+
+/// The video engine: a `www.youtube.com/watch` web view, sibling of `WebPlayer`.
+///
+/// Same contract as the music player: commands go to the page, `state` only changes when the
+/// page reports back. The page is cropped to the video (`YouTubePlayerScripts.extraction`) so the
+/// watch screen can show the web view itself; otherwise it stays attached hidden, and audio
+/// keeps playing in the background and on the lock screen. `AppEnvironment` makes sure music and
+/// video never play at the same time.
+@MainActor
+@Observable
+final class YouTubePlayer: NSObject {
+    private(set) var webView: WKWebView
+    private(set) var state = YouTubePlaybackState()
+    /// Bumped when the web view is rebuilt (account switch), so hosts re-attach it.
+    private(set) var generation = 0
+    /// Bumped when a visible surface (the watch screen) lets the web view go, so the hidden host
+    /// takes it back (`YouTubeVideoSurface`).
+    private(set) var surfaceEpoch = 0
+    /// Called with every state the page reports (the arbiter listens).
+    @ObservationIgnored var onStateChange: ((YouTubePlaybackState) -> Void)?
+
+    /// Whether this player publishes Now Playing and answers the remote commands. Set by the
+    /// arbiter: only the engine that played last owns the system controls.
+    var ownsSystemControls = false {
+        didSet {
+            guard self.ownsSystemControls != oldValue else { return }
+            self.configureRemoteCommands()
+            self.publishNowPlaying()
+        }
+    }
+
+    @ObservationIgnored private let log = SpikeLog.shared
+    @ObservationIgnored private let proxy = YouTubeMessageProxy()
+    @ObservationIgnored private let dataStore: @MainActor () -> WKWebsiteDataStore
+    @ObservationIgnored private let nowPlaying = NowPlayingPublisher()
+    @ObservationIgnored private var remoteTargets: [(MPRemoteCommand, Any)] = []
+    #if os(iOS)
+    @ObservationIgnored private var playingWhenBackgrounded = false
+    @ObservationIgnored private var backgroundedAt = Date.distantPast
+    #endif
+
+    static let skipInterval: TimeInterval = 10
+
+    init(dataStore: @escaping @MainActor () -> WKWebsiteDataStore = { .default() }) {
+        self.dataStore = dataStore
+        self.webView = Self.makeWebView(proxy: self.proxy, dataStore: dataStore())
+        super.init()
+        self.proxy.target = self
+        self.attach(self.webView)
+        #if os(iOS)
+        self.observeLifecycle()
+        #endif
+    }
+
+    // MARK: - Web view
+
+    private static func makeWebView(proxy: YouTubeMessageProxy, dataStore: WKWebsiteDataStore) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = dataStore
+        #if os(iOS)
+        // Inline, or iOS promotes the video to its own full-screen player.
+        configuration.allowsInlineMediaPlayback = true
+        configuration.allowsPictureInPictureMediaPlayback = false
+        #endif
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        configuration.allowsAirPlayForMediaPlayback = true
+
+        let preferences = WKWebpagePreferences()
+        preferences.preferredContentMode = .desktop
+        configuration.defaultWebpagePreferences = preferences
+
+        let scripts = configuration.userContentController
+        scripts.addUserScript(WKUserScript(source: YouTubePlayerScripts.blackout, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        scripts.addUserScript(WKUserScript(source: YouTubePlayerScripts.page, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        scripts.addUserScript(WKUserScript(source: YouTubePlayerScripts.extraction, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        scripts.add(proxy, name: YouTubePlayerScripts.bridgeName)
+
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.customUserAgent = WebPlayer.desktopUserAgent
+        #if os(iOS)
+        webView.isOpaque = false
+        webView.backgroundColor = .black
+        webView.scrollView.isScrollEnabled = false
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        #else
+        webView.setValue(false, forKey: "drawsBackground")
+        #endif
+        #if DEBUG
+            webView.isInspectable = true
+        #endif
+        return webView
+    }
+
+    func surfaceReleased() {
+        // After the release finishes: the hidden host re-checks on its next update.
+        Task { @MainActor in self.surfaceEpoch += 1 }
+    }
+
+    private func attach(_ webView: WKWebView) {
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+    }
+
+    /// Rebuilds the web view on the active account's data store (sign-in, account switch).
+    /// Whatever was playing belonged to the previous account: it stops.
+    func reload() {
+        self.stop()
+        let old = self.webView
+        old.configuration.userContentController.removeScriptMessageHandler(forName: YouTubePlayerScripts.bridgeName)
+        let fresh = Self.makeWebView(proxy: self.proxy, dataStore: self.dataStore())
+        self.attach(fresh)
+        self.webView = fresh
+        self.generation += 1
+        self.log.log("yt", "web view rebuilt")
+    }
+
+    // MARK: - Commands (forwarded to the page)
+
+    /// Loads a video. Its known details show right away; the page fills in the rest.
+    func play(_ video: YouTubeVideo, at position: TimeInterval? = nil) {
+        self.state = .loading(video)
+        self.publishNowPlaying()
+        var components = URLComponents(string: "https://www.youtube.com/watch")!
+        var items = [URLQueryItem(name: "v", value: video.videoId)]
+        if let position, position > 3 { items.append(URLQueryItem(name: "t", value: "\(Int(position))s")) }
+        components.queryItems = items
+        guard let url = components.url else { return }
+        self.log.log("yt", "load \(video.videoId)")
+        self.webView.load(URLRequest(url: url))
+    }
+
+    func togglePlayPause() {
+        if !self.state.hasMedia, let video = self.state.video {
+            self.play(video, at: self.state.position)
+            return
+        }
+        self.command("toggle")
+    }
+
+    func resume() { self.command("play") }
+    func pause() { self.command("pause") }
+
+    func seek(to seconds: TimeInterval) {
+        let target = max(0, self.state.duration > 0 ? min(seconds, self.state.duration) : seconds)
+        self.state.position = target
+        self.state.updatedAt = Date()
+        self.command("seek", argument: String(target))
+        self.publishNowPlaying()
+    }
+
+    func skip(by seconds: TimeInterval) {
+        self.seek(to: self.state.position(at: Date()) + seconds)
+    }
+
+    func setVolume(_ value: Double) {
+        self.command("setVolume", argument: String(min(max(value, 0), 1)))
+    }
+
+    /// Stops the video and blanks the page (closing it, account switch).
+    func stop() {
+        Task { [webView] in await webView.pauseAllMediaPlayback() }
+        self.webView.stopLoading()
+        self.webView.load(URLRequest(url: URL(string: "about:blank")!))
+        self.state = YouTubePlaybackState()
+        self.onStateChange?(self.state)
+        if self.ownsSystemControls { self.nowPlaying.clear() }
+    }
+
+    func applyAdSkipSetting() {
+        self.webView.evaluateJavaScript("window.__kasetAdAutoSkip = \(AdSkip.isEnabled ? "true" : "false");", completionHandler: nil)
+    }
+
+    private func command(_ name: String, argument: String? = nil) {
+        let call = "\(name)(\(argument ?? ""))"
+        let js = "window.__spool ? String(window.__spool.\(call)) : 'no-page'"
+        Task {
+            let result = (try? await self.webView.evaluateJavaScript(js) as? String) ?? "error"
+            self.log.log("yt", "\(call) → \(result)")
+        }
+    }
+
+    // MARK: - Page messages
+
+    fileprivate func handle(_ message: [String: Any]) {
+        guard let kind = message["kind"] as? String else { return }
+        switch kind {
+        case "state":
+            let previous = self.state
+            self.state = self.state.applying(message)
+            if self.state.videoId != previous.videoId {
+                self.log.log("yt", "video \(self.state.videoId ?? "-")")
+            }
+            if message["hb"] as? Bool != true {
+                self.log.log("yt", "\(message["ev"] as? String ?? "?") playing=\(self.state.isPlaying) "
+                    + "\(Int(self.state.position))/\(Int(self.state.duration))s ad=\(self.state.isAd)")
+            }
+            #if os(iOS)
+            if message["ev"] as? String == "pause" { self.resumeIfPausedByBackgrounding() }
+            #endif
+            self.onStateChange?(self.state)
+            self.publishNowPlaying()
+        case "ad":
+            self.log.log("yt", "ad skipped via \(message["via"] as? String ?? "?")")
+        case "bg":
+            self.log.log("yt", "page undid a pause caused by backgrounding")
+        case "playerr":
+            self.log.log("yt", "play() rejected: \(message["msg"] as? String ?? "?")")
+        case "boot":
+            self.log.log("yt", "page script booted \(message["path"] as? String ?? "")")
+        default:
+            break
+        }
+    }
+
+    // MARK: - Now Playing / remote commands
+
+    private func publishNowPlaying() {
+        guard self.ownsSystemControls else { return }
+        guard self.state.videoId != nil else {
+            self.nowPlaying.clear()
+            return
+        }
+        self.nowPlaying.update(from: self.state.nowPlaying)
+    }
+
+    /// A video has no queue yet: the lock screen offers ±10 s skips and scrubbing instead of
+    /// next / previous. The music player's next / previous stay registered but disabled meanwhile.
+    private func configureRemoteCommands() {
+        let center = MPRemoteCommandCenter.shared()
+        for (command, target) in self.remoteTargets { command.removeTarget(target) }
+        self.remoteTargets = []
+        center.nextTrackCommand.isEnabled = !self.ownsSystemControls
+        center.previousTrackCommand.isEnabled = !self.ownsSystemControls
+        center.skipForwardCommand.isEnabled = self.ownsSystemControls
+        center.skipBackwardCommand.isEnabled = self.ownsSystemControls
+        center.changePlaybackPositionCommand.isEnabled = self.ownsSystemControls
+        guard self.ownsSystemControls else { return }
+
+        center.skipForwardCommand.preferredIntervals = [NSNumber(value: Self.skipInterval)]
+        center.skipBackwardCommand.preferredIntervals = [NSNumber(value: Self.skipInterval)]
+        self.addTarget(center.skipForwardCommand) { $0.skip(by: Self.skipInterval) }
+        self.addTarget(center.skipBackwardCommand) { $0.skip(by: -Self.skipInterval) }
+        self.remoteTargets.append((center.changePlaybackPositionCommand, center.changePlaybackPositionCommand.addTarget { [weak self] event in
+            guard let self, let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+            self.seek(to: event.positionTime)
+            return .success
+        }))
+        #if os(macOS)
+        // macOS sends the media keys to the app publishing Now Playing (see `WebPlayer`).
+        self.addTarget(center.togglePlayPauseCommand) { $0.togglePlayPause() }
+        self.addTarget(center.playCommand) { $0.resume() }
+        self.addTarget(center.pauseCommand) { $0.pause() }
+        #endif
+    }
+
+    private func addTarget(_ command: MPRemoteCommand, _ action: @escaping (YouTubePlayer) -> Void) {
+        let target = command.addTarget { [weak self] _ in
+            guard let self, self.ownsSystemControls else { return .commandFailed }
+            action(self)
+            return .success
+        }
+        self.remoteTargets.append((command, target))
+    }
+
+    #if os(iOS)
+    // MARK: - Background
+
+    private func observeLifecycle() {
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.willResignActiveNotification) {
+                guard let self, self.state.isPlaying else { continue }
+                // Arm the page's guard before iOS gets the chance to pause the media.
+                self.webView.evaluateJavaScript("window.__spool ? window.__spool.setBackgroundGuard(6000) : 0", completionHandler: nil)
+            }
+        }
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification) {
+                guard let self else { continue }
+                self.playingWhenBackgrounded = self.state.isPlaying
+                self.backgroundedAt = Date()
+            }
+        }
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.willEnterForegroundNotification) {
+                self?.playingWhenBackgrounded = false
+            }
+        }
+    }
+
+    /// A pause right after going to the background was WebKit's, not the user's: play again
+    /// (the page guard usually catches it first).
+    private func resumeIfPausedByBackgrounding() {
+        guard self.playingWhenBackgrounded, Date().timeIntervalSince(self.backgroundedAt) < 4 else { return }
+        self.playingWhenBackgrounded = false
+        self.log.log("yt", "paused by backgrounding: resuming")
+        Task {
+            for _ in 1 ... 3 {
+                self.command("play")
+                try? await Task.sleep(for: .milliseconds(900))
+                if self.state.isPlaying { break }
+            }
+        }
+    }
+    #endif
+}
+
+extension YouTubePlayer: WKNavigationDelegate, WKUIDelegate {
+    func webView(_ webView: WKWebView, didFinish _: WKNavigation!) {
+        self.log.log("yt", "didFinish \(webView.url?.absoluteString.prefix(80) ?? "")")
+    }
+
+    func webView(_: WKWebView, didFail _: WKNavigation!, withError error: Error) {
+        self.log.log("yt", "didFail \(error.localizedDescription)")
+    }
+
+    /// iOS killed the page's process: load the same video where it was.
+    func webViewWebContentProcessDidTerminate(_: WKWebView) {
+        self.log.log("yt", "WEBCONTENT PROCESS TERMINATED")
+        guard let id = self.state.videoId else { return }
+        let video = self.state.video ?? YouTubeVideo(videoId: id, title: self.state.title ?? "")
+        self.play(video, at: self.state.position(at: Date()))
+    }
+
+    /// Links that open a new window (the page's own links) stay out: the page is only a player.
+    func webView(
+        _: WKWebView,
+        createWebViewWith _: WKWebViewConfiguration,
+        for _: WKNavigationAction,
+        windowFeatures _: WKWindowFeatures
+    ) -> WKWebView? {
+        nil
+    }
+}
