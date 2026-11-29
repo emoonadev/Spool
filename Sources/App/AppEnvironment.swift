@@ -28,6 +28,16 @@ final class AppEnvironment {
     /// Name of the selected account (macOS sidebar footer).
     private(set) var accountName: String?
 
+    /// The service being browsed. Switching it only changes the screens: playback keeps going.
+    var source: AppSource {
+        didSet {
+            guard self.source != oldValue else { return }
+            self.source.save(to: self.defaults)
+        }
+    }
+
+    @ObservationIgnored private let defaults: UserDefaults
+
     /// Full-screen Now Playing. Lives here so any screen can open it (e.g. cover quick-play).
     var isNowPlayingPresented = false
 
@@ -94,7 +104,9 @@ final class AppEnvironment {
         return AccountRegistry.dataStore(for: id)
     }
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        self.source = AppSource.stored(in: defaults)
         let accounts = AccountRegistry()
         self.accounts = accounts
         let auth = AuthStore(vault: accounts.activeVault, dataStore: accounts.activeDataStore)

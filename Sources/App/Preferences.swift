@@ -57,3 +57,21 @@ enum Haptics {
         #endif
     }
 }
+
+/// The service the app browses and plays: YouTube Music or YouTube. Each source has its own
+/// screens; the choice survives relaunches.
+enum AppSource: String, CaseIterable, Identifiable, Sendable {
+    case music, youtube
+
+    var id: String { self.rawValue }
+    static let storageKey = "settings.appSource"
+
+    /// The saved source, YouTube Music when nothing (or an unknown value) is stored.
+    static func stored(in defaults: UserDefaults = .standard) -> AppSource {
+        defaults.string(forKey: self.storageKey).flatMap(Self.init(rawValue:)) ?? .music
+    }
+
+    func save(to defaults: UserDefaults = .standard) {
+        defaults.set(self.rawValue, forKey: Self.storageKey)
+    }
+}
