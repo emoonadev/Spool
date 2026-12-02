@@ -11,11 +11,11 @@
 
 ---
 
-Spool is an unofficial, open-source YouTube Music client for **iPhone, iPad and Mac**, built from
-a single SwiftUI codebase. The interface is fully native (Liquid Glass, iOS 26 / macOS 26), while
-playback is delegated to the real YouTube Music web player running in a hidden web view. That
+Spool is an unofficial, open-source **YouTube Music and YouTube** client for **iPhone, iPad and
+Mac**, built from a single SwiftUI codebase. The interface is fully native (Liquid Glass, iOS 26 / macOS 26), while
+playback is delegated to the real YouTube Music and YouTube web players. That
 gives you background playback, lock-screen and AirPods controls, and an Apple Music-like
-interface, with your own YouTube Music account. A switch in the navigation bar (sidebar on Mac)
+interface, with your own account. A switch in the navigation bar (sidebar on Mac)
 turns the same app into a YouTube client: feeds, Shorts, comments and a native video player.
 
 > **Disclaimer** – Not affiliated with, endorsed by, or sponsored by YouTube or Google. It uses
@@ -24,18 +24,19 @@ turns the same app into a YouTube client: feeds, Shorts, comments and a native v
 
 ## Screenshots
 
+One app, two sources: the switch at the top goes from YouTube Music to YouTube. All captures are in
+guest mode.
+
 ### iPhone &amp; iPad
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/home.png" alt="Home" width="260"></td>
-    <td align="center"><img src="docs/screenshots/discover.png" alt="Discover" width="260"></td>
-    <td align="center"><img src="docs/screenshots/now-playing.png" alt="Now Playing" width="260"></td>
+    <td align="center"><img src="docs/screenshots/ios-music.png" alt="YouTube Music on iPhone" width="260"></td>
+    <td align="center"><img src="docs/screenshots/ios-youtube.png" alt="YouTube on iPhone" width="260"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Home</b><br>Shelves, tab bar and mini player (guest mode)</sub></td>
-    <td align="center"><sub><b>Discover</b><br>Explore, Charts, Moods, New</sub></td>
-    <td align="center"><sub><b>Now Playing</b><br>Artwork-tinted, Apple Music layout</sub></td>
+    <td align="center"><sub><b>Music</b><br>Shelves, tab bar and mini player</sub></td>
+    <td align="center"><sub><b>YouTube</b><br>Feeds, Shorts, subscriptions and library</sub></td>
   </tr>
 </table>
 
@@ -43,12 +44,12 @@ turns the same app into a YouTube client: feeds, Shorts, comments and a native v
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/mac-home.png" alt="macOS Home" width="420"></td>
-    <td align="center"><img src="docs/screenshots/mac-playlist.png" alt="macOS Playlist" width="420"></td>
+    <td align="center"><img src="docs/screenshots/mac-music.png" alt="YouTube Music on Mac" width="420"></td>
+    <td align="center"><img src="docs/screenshots/mac-youtube.png" alt="YouTube on Mac" width="420"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Home</b><br>Sidebar, shelves and player bar (guest mode)</sub></td>
-    <td align="center"><sub><b>Playlist</b><br>Playlist page with Play and Shuffle</sub></td>
+    <td align="center"><sub><b>Music</b><br>Sidebar, shelves and player bar</sub></td>
+    <td align="center"><sub><b>YouTube</b><br>The same window, with videos</sub></td>
   </tr>
 </table>
 
@@ -115,7 +116,7 @@ Comfortable with Xcode? Build it yourself, see [Build and run](#build-and-run).
 
 ## Features
 
-### iPhone &amp; iPad
+### Music on iPhone &amp; iPad
 
 - **Home, Discover, Collections, Search** tabs in the Apple Music layout, with the mini player as the
   tab bar accessory (full pill, compact inline when the bar minimizes).
@@ -165,7 +166,7 @@ Comfortable with Xcode? Build it yourself, see [Build and run](#build-and-run).
   answers `spool://open?url=<link>` (Shortcuts, bookmarks) and, on Mac, *File → Open YouTube Link
   from Clipboard*.
 
-### Mac
+### Music on Mac
 
 The `KasetMac` target shares the InnerTube client, playback engine and feature screens with
 iOS, with a desktop layout:
@@ -202,7 +203,7 @@ Sources/
   Auth/       cookie archive (Keychain), login, SAPISIDHASH, account switching
   Core/       InnerTube client, models, parsers (adapted from Kaset macOS)
   Playback/   WebPlayer, page scripts, state, Now Playing, audio session
-  Features/   Home, Discover, Collections, Search, Detail, Now Playing, Settings, Shell
+  Features/   Home, Discover, Collections, Search, Detail, Now Playing, YouTube, Settings, Shell
   Mac/        macOS shell: main window, sidebar, player bar, side panel
   Debug/      log and diagnostic screens
 Tests/        parsers (sanitized fixtures), auth, playback state
@@ -217,7 +218,7 @@ approach (background playback, keep-alive, lock-screen controls).
 - Xcode 26
 - An iOS 26 device (iPhone or iPad), and/or a Mac running macOS 26
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
-- A YouTube Music account (Premium is not required)
+- A Google account for your library and subscriptions (optional; Premium is not required)
 
 ## Build and run
 
