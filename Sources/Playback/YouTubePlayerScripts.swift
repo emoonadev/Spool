@@ -163,7 +163,11 @@ enum YouTubePlayerScripts {
             const now = Date.now();
             if (now - lastAdSkip < 2000) { return; }
             lastAdSkip = now;
-            const button = document.querySelector('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button');
+            // The skip button's class changes over time: the known ones, then any visible button
+            // with "skip" in its class inside the ad overlay.
+            const button = document.querySelector('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button')
+              || Array.from(document.querySelectorAll('.video-ads button, .ytp-ad-module button, .ytp-ad-player-overlay button'))
+                .find((el) => /skip/i.test(el.className || '') && el.offsetParent);
             if (button) { button.click(); post({ kind: 'ad', via: 'skip-button' }); return; }
             const m = media();
             if (m && isFinite(m.duration) && m.duration > 0) {
@@ -172,6 +176,32 @@ enum YouTubePlayerScripts {
             }
           };
           setInterval(skipAdIfNeeded, 500);
+
+          // Ad diagnostics, for the shared log (Settings › Developer): what the player shows while
+          // an ad plays, so an ad that was not skipped can be understood afterwards.
+          let adReportedAt = 0;
+          setInterval(() => {
+            if (!adNow() || Date.now() - adReportedAt < 2000) { return; }
+            adReportedAt = Date.now();
+            const p = api();
+            const m = media();
+            let type = null;
+            try { type = p.getPresentingPlayerType(true); } catch (e) {}
+            const buttons = Array.from(document.querySelectorAll('[class*="skip"]'))
+              .map((el) => (el.tagName + '.' + (el.className || '')).slice(0, 60) + (el.offsetParent ? '' : ' (hidden)'))
+              .slice(0, 6);
+            post({
+              kind: 'adinfo',
+              video: contentId(),
+              classes: ((p && p.className) || '').split(' ').filter((c) => /ad|playing|paused/.test(c)).join(' '),
+              type: type,
+              buttons: buttons,
+              time: m ? Math.round(m.currentTime * 10) / 10 : null,
+              duration: m && isFinite(m.duration) ? Math.round(m.duration * 10) / 10 : null,
+              rate: m ? m.playbackRate : null,
+              autoSkip: !!window.__kasetAdAutoSkip
+            });
+          }, 500);
           document.addEventListener('playing', skipAdIfNeeded, true);
 
           // The app plays Up Next itself (with its own autoplay setting): turn YouTube's off.

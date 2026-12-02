@@ -34,6 +34,19 @@ struct DeveloperSettingsView: View {
                 NavigationLink("Playback debug") { PlaybackDebugView(player: self.environment.player) }
                 NavigationLink("API debug") { APIDebugView(client: self.environment.client, player: self.environment.player) }
             }
+
+            Section {
+                ShareLink(item: SpikeLog.shared.fileURL) {
+                    Label("Share Log", systemImage: "square.and.arrow.up")
+                }
+                Button("Clear Log", systemImage: "trash", role: .destructive) {
+                    SpikeLog.shared.clear()
+                }
+            } header: {
+                Text("Log")
+            } footer: {
+                Text("Playback events, including what the player shows during YouTube ads. No account data. Share it right after an ad that was not skipped.")
+            }
         }
         .navigationTitle("Developer")
         #if os(macOS)

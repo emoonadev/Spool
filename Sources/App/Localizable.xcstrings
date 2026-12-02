@@ -1555,7 +1555,14 @@
       }
     },
     "Log" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal"
+          }
+        }
+      }
     },
     "Longer buffer (experimental)" : {
       "extractionState" : "stale",
@@ -3833,6 +3840,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "YouTube"
+          }
+        }
+      }
+    },
+    "Share Log" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager le journal"
+          }
+        }
+      }
+    },
+    "Clear Log" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer le journal"
+          }
+        }
+      }
+    },
+    "Playback events, including what the player shows during YouTube ads. No account data. Share it right after an ad that was not skipped." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les événements de lecture, dont ce qu’affiche le lecteur pendant les pubs YouTube. Aucune donnée de compte. Partagez-le juste après une pub qui n’a pas été sautée."
           }
         }
       }

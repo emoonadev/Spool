@@ -333,8 +333,17 @@ final class YouTubePlayer: NSObject {
             }
             self.onStateChange?(self.state)
             self.publishNowPlaying()
+        case "adinfo":
+            var info = message
+            info["kind"] = nil
+            info["t"] = nil
+            if let data = try? JSONSerialization.data(withJSONObject: info, options: [.sortedKeys]),
+               let text = String(data: data, encoding: .utf8)
+            {
+                self.log.log("ad", text)
+            }
         case "ad":
-            self.log.log("yt", "ad skipped via \(message["via"] as? String ?? "?")")
+            self.log.log("ad", "skipped via \(message["via"] as? String ?? "?")")
         case "bg":
             self.log.log("yt", "page undid a pause caused by backgrounding")
         case "playerr":
