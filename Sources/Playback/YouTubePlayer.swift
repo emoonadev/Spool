@@ -79,9 +79,10 @@ final class YouTubePlayer: NSObject {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = dataStore
         #if os(iOS)
-        // Inline, or iOS promotes the video to its own full-screen player.
+        // Inline, or iOS promotes the video to its own full-screen player. Picture in Picture is
+        // the system's, asked of the page's video by the player's button.
         configuration.allowsInlineMediaPlayback = true
-        configuration.allowsPictureInPictureMediaPlayback = false
+        configuration.allowsPictureInPictureMediaPlayback = true
         #endif
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.allowsAirPlayForMediaPlayback = true
@@ -277,6 +278,11 @@ final class YouTubePlayer: NSObject {
               let array = String(data: data, encoding: .utf8)
         else { return "''" }
         return String(array.dropFirst().dropLast())
+    }
+
+    /// iOS: the system's Picture in Picture, for the page's video (a second call leaves it).
+    func enterPictureInPicture() {
+        self.command("pictureInPicture")
     }
 
     func applyAdSkipSetting() {

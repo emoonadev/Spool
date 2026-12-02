@@ -111,6 +111,20 @@ final class AppEnvironment {
         self.pendingShort = short
     }
 
+    /// macOS: the video plays in a floating window over every app (`MacPictureInPicture`).
+    var isPictureInPicture = false
+
+    /// Picture in Picture. iOS: the system's, asked of the page's video (WebKit). macOS: a
+    /// floating window that takes the video; the watch screen closes meanwhile.
+    func togglePictureInPicture() {
+        #if os(iOS)
+        self.youtubePlayer.enterPictureInPicture()
+        #else
+        if !self.isPictureInPicture { self.isVideoPresented = false }
+        self.isPictureInPicture.toggle()
+        #endif
+    }
+
     /// The video fills the window (macOS: window full screen, sidebar and player bar hidden).
     var isVideoFullScreen = false
 
@@ -303,6 +317,7 @@ final class AppEnvironment {
     /// Closes the video for good (the watch screen's close button): music gets the controls back.
     func stopVideo() {
         self.isVideoPresented = false
+        self.isPictureInPicture = false
         self.youtubePlayer.stop()
         self.youtubeWatch.reset()
         self.activeMedia = .music

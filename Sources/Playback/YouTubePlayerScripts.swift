@@ -142,6 +142,20 @@ enum YouTubePlayerScripts {
             post({ kind: 'bg', via: 'js-resume' });
           }, true);
 
+          // The pause that comes with entering Picture in Picture (see `pictureInPicture`).
+          document.addEventListener('pause', (e) => {
+            const t = e.target;
+            if (!t || t.tagName !== 'VIDEO' || t.ended) { return; }
+            if (Date.now() > (window.__spoolPipResumeUntil || 0)) { return; }
+            if (Date.now() - (window.__spoolUserActionAt || 0) < 1500) { return; }
+            // Once: a later pause (from the Picture in Picture window) is the viewer's.
+            window.__spoolPipResumeUntil = 0;
+            setTimeout(() => {
+              const p = t.play();
+              if (p && p.catch) { p.catch((err) => post({ kind: 'playerr', msg: String(err) })); }
+            }, 150);
+          }, true);
+
           // Optional ad skipping, as on the music page: the skip button, else seek the ad to its end.
           let lastAdSkip = 0;
           const skipAdIfNeeded = () => {
@@ -256,6 +270,17 @@ enum YouTubePlayerScripts {
                 try { p.setPlaybackQuality(level); } catch (e2) { return 'error'; }
               }
               return 'ok';
+            },
+            pictureInPicture: () => {
+              const m = media();
+              if (!m || typeof m.webkitSetPresentationMode !== 'function') { return 'unsupported'; }
+              const next = m.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture';
+              // Entering Picture in Picture interrupts the audio session and WebKit pauses the
+              // video; the window only shows once it plays again. A video that was playing is
+              // resumed (the pause guard below).
+              window.__spoolPipResumeUntil = (next === 'picture-in-picture' && !m.paused) ? Date.now() + 8000 : 0;
+              try { m.webkitSetPresentationMode(next); } catch (e) { return 'error ' + e; }
+              return next;
             },
             setRate: (rate) => {
               const p = api();

@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "(edited)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(modifié)"
+          }
+        }
+      }
+    },
     "%@" : {
 
     },
@@ -508,6 +518,17 @@
         }
       }
     },
+    "Back to Spool" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir à Spool"
+          }
+        }
+      }
+    },
     "Bad network" : {
       "localizations" : {
         "fr" : {
@@ -535,6 +556,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Annuler"
+          }
+        }
+      }
+    },
+    "Captions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous-titres"
           }
         }
       }
@@ -655,6 +686,16 @@
         }
       }
     },
+    "Copy" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier"
+          }
+        }
+      }
+    },
     "Copy Link" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -662,6 +703,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copier le lien"
+          }
+        }
+      }
+    },
+    "Couldn't delete the comment" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de supprimer le commentaire"
           }
         }
       }
@@ -824,6 +875,16 @@
         }
       }
     },
+    "Delete" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer"
+          }
+        }
+      }
+    },
     "Delete Mix" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -853,6 +914,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer la playlist"
+          }
+        }
+      }
+    },
+    "Delete this comment?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer ce commentaire ?"
           }
         }
       }
@@ -965,6 +1036,16 @@
     "Each account keeps its own session, library and history. Playback stops when you switch." : {
 
     },
+    "Edit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier"
+          }
+        }
+      }
+    },
     "Edit Mix" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -983,6 +1064,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier le mix…"
+          }
+        }
+      }
+    },
+    "Edit your comment…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifiez votre commentaire…"
+          }
+        }
+      }
+    },
+    "Editing your comment" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modification de votre commentaire"
           }
         }
       }
@@ -2071,6 +2172,16 @@
         }
       }
     },
+    "Off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivés"
+          }
+        }
+      }
+    },
     "Open in Kaset" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2142,6 +2253,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisis tes artistes"
+          }
+        }
+      }
+    },
+    "Picture in Picture" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image dans l’image"
           }
         }
       }
@@ -2419,6 +2540,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Publique"
+          }
+        }
+      }
+    },
+    "Quality" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualité"
           }
         }
       }
@@ -3221,6 +3352,16 @@
         }
       }
     },
+    "Speed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitesse"
+          }
+        }
+      }
+    },
     "Sports" : {
       "localizations" : {
         "fr" : {
@@ -3692,126 +3833,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "YouTube"
-          }
-        }
-      }
-    },
-    "Delete this comment?" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer ce commentaire ?"
-          }
-        }
-      }
-    },
-    "Delete" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer"
-          }
-        }
-      }
-    },
-    "Edit" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifier"
-          }
-        }
-      }
-    },
-    "Copy" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copier"
-          }
-        }
-      }
-    },
-    "Editing your comment" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modification de votre commentaire"
-          }
-        }
-      }
-    },
-    "Edit your comment…" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifiez votre commentaire…"
-          }
-        }
-      }
-    },
-    "(edited)" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(modifié)"
-          }
-        }
-      }
-    },
-    "Couldn't delete the comment" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible de supprimer le commentaire"
-          }
-        }
-      }
-    },
-    "Quality" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qualité"
-          }
-        }
-      }
-    },
-    "Captions" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sous-titres"
-          }
-        }
-      }
-    },
-    "Speed" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vitesse"
-          }
-        }
-      }
-    },
-    "Off" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Désactivés"
           }
         }
       }

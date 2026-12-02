@@ -332,6 +332,11 @@ struct YouTubeVideoPlayer: View {
                     .background(.yellow, in: Capsule())
                     .foregroundStyle(.black)
             }
+            OverlayButton(title: "Picture in Picture", systemImage: "pip.enter", size: 32) {
+                self.activity += 1
+                self.environment.togglePictureInPicture()
+            }
+            .disabled(state.isAd || !state.hasMedia)
             Menu {
                 if let url = self.environment.currentVideo?.watchURL {
                     ShareLink(item: url)

@@ -167,6 +167,18 @@ private struct MacMainContent: View {
         .onChange(of: self.environment.isVideoPresented) { _, presented in
             if !presented, self.environment.isVideoFullScreen { Platform.setVideoFullScreen(false) }
         }
+        // Picture in Picture: the floating window takes the video while it is shown.
+        .onChange(of: self.environment.isPictureInPicture) { _, on in
+            if on {
+                MacPictureInPicture.shared.show(environment: self.environment)
+            } else {
+                MacPictureInPicture.shared.hide()
+            }
+        }
+        // Opening the watch screen brings the video back from the floating window.
+        .onChange(of: self.environment.isVideoPresented) { _, presented in
+            if presented, self.environment.isPictureInPicture { self.environment.isPictureInPicture = false }
+        }
         // A short tapped in Home's shelf: the Shorts page starts on it.
         .onChange(of: self.environment.pendingShort) { _, short in
             if short != nil { self.shell.selection = .youtube(.shorts) }
