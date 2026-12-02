@@ -3536,6 +3536,26 @@
           }
         }
       }
+    },
+    "Shorts" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorts"
+          }
+        }
+      }
+    },
+    "No Shorts right now." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun Short pour le moment."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

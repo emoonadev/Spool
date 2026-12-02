@@ -87,6 +87,7 @@ struct MacSidebar: View {
 
         Section("Discover") {
             self.row(.youtube(.explore))
+            self.row(.youtube(.shorts))
         }
 
         if self.isSignedIn {

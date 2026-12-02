@@ -19,6 +19,7 @@ struct YouTubeHomeView: View {
         .refreshable { await self.model.load(scope: self.environment.contentScope, force: true) }
         .task(id: self.environment.contentScope) {
             await self.model.load(scope: self.environment.contentScope)
+            await self.environment.youtubeShorts.load(scope: self.environment.contentScope)
         }
     }
 
@@ -36,7 +37,12 @@ struct YouTubeHomeView: View {
             if self.model.feed.isEmpty {
                 ContentUnavailableView("No videos yet.", systemImage: "play.rectangle")
             } else {
-                YouTubeFeedContent(feed: self.model.feed, isLoadingMore: self.model.isLoadingMore) { video in
+                YouTubeFeedContent(
+                    feed: self.model.feed,
+                    // The Shorts tab's list: the home response rarely carries any itself.
+                    shortsShelf: self.model.selectedChip == .all ? Array(self.environment.youtubeShorts.shorts.prefix(15)) : [],
+                    isLoadingMore: self.model.isLoadingMore
+                ) { video in
                     await self.model.loadMoreIfNeeded(after: video)
                 }
             }

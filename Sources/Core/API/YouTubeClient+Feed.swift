@@ -61,4 +61,33 @@ extension YouTubeClient {
         )
         return YouTubeChannelParser.playlists(data).playlists
     }
+
+    /// Shorts to swipe through: the ones in the home feed (signed in), the Gaming destination's
+    /// (the only destination that has any), then a "#shorts" search, whose next pages keep the
+    /// pager going. Each source is optional: whatever answers is used.
+    func shorts(forceRefresh: Bool = false) async throws -> (shorts: [YouTubeVideo], continuation: String?) {
+        async let home = self.shortsIn(browseId: "FEwhat_to_watch", forceRefresh: forceRefresh)
+        async let gaming = self.shortsIn(browseId: "FEgaming_destination", forceRefresh: forceRefresh)
+        let search = try await self.request(
+            "search", body: ["query": "#shorts"], ttl: APICache.TTL.home, bypassCache: forceRefresh
+        )
+        let searched = YouTubeFeedParser.parse(search)
+        let all = await home + gaming + searched.shorts
+        return (YouTubeFeedParser.deduplicate(all), searched.continuation)
+    }
+
+    /// The Shorts of a browse page, or none when it fails.
+    private func shortsIn(browseId: String, forceRefresh: Bool) async -> [YouTubeVideo] {
+        guard let data = try? await self.request(
+            "browse", body: ["browseId": browseId], ttl: APICache.TTL.home, bypassCache: forceRefresh
+        ) else { return [] }
+        return YouTubeFeedParser.parse(data).shorts
+    }
+
+    /// More Shorts: the next page of the "#shorts" search.
+    func shortsContinuation(_ token: String) async throws -> (shorts: [YouTubeVideo], continuation: String?) {
+        let data = try await self.request("search", body: ["continuation": token])
+        let page = YouTubeFeedParser.parseContinuation(data)
+        return (page.shorts, page.continuation)
+    }
 }

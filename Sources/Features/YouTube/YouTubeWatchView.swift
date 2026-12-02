@@ -603,14 +603,14 @@ struct YouTubeWatchDetailsView: View {
                 } else {
                     self.channelRow(details: details, state: state)
                 }
-                if let subscribed = details?.isSubscribed {
+                if self.environment.auth.state == .signedIn, let subscribed = details?.isSubscribed {
                     self.subscribeButton(isSubscribed: subscribed, channelName: details?.channel?.name)
                 }
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    if let status = details?.likeStatus {
+                    if self.environment.auth.state == .signedIn, let status = details?.likeStatus {
                         self.rateButtons(status)
                     }
                     if self.environment.auth.state == .signedIn, let video = self.environment.currentVideo {

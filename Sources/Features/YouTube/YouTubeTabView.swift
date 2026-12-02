@@ -13,6 +13,9 @@ struct YouTubeTabView: View {
             SwiftUI.Tab("Home", systemImage: "house", value: YouTubeSection.home) {
                 YouTubeSectionStack(section: .home, isActive: self.selection == .home)
             }
+            SwiftUI.Tab("Shorts", systemImage: YouTubeSection.shorts.systemImage, value: YouTubeSection.shorts) {
+                YouTubeSectionStack(section: .shorts, isActive: self.selection == .shorts)
+            }
             SwiftUI.Tab("Subscriptions", systemImage: "play.square.stack", value: YouTubeSection.subscriptions) {
                 YouTubeSectionStack(section: .subscriptions, isActive: self.selection == .subscriptions)
             }
@@ -24,6 +27,9 @@ struct YouTubeTabView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .onChange(of: self.environment.pendingShort) { _, short in
+            if short != nil { self.selection = .shorts }
+        }
         .tabViewBottomAccessory {
             MiniPlayerView(
                 namespace: self.namespace,

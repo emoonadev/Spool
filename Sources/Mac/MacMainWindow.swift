@@ -167,6 +167,10 @@ private struct MacMainContent: View {
         .onChange(of: self.environment.isVideoPresented) { _, presented in
             if !presented, self.environment.isVideoFullScreen { Platform.setVideoFullScreen(false) }
         }
+        // A short tapped in Home's shelf: the Shorts page starts on it.
+        .onChange(of: self.environment.pendingShort) { _, short in
+            if short != nil { self.shell.selection = .youtube(.shorts) }
+        }
     }
 }
 

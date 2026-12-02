@@ -6,17 +6,27 @@ struct YouTubeFeedContent: View {
     @Environment(AppEnvironment.self) private var environment
 
     let feed: YouTubeFeed
+    /// Shorts shown as a shelf of portrait cards after the first section (Home).
+    var shortsShelf: [YouTubeVideo] = []
     var isLoadingMore = false
     /// Called as each grid video appears: the caller loads the next page after the last one.
     var onAppear: (YouTubeVideo) async -> Void = { _ in }
 
     private static let gridMinimum: CGFloat = Platform.isMac ? 260 : 300
+    /// About two rows: three columns on a Mac window, one or two on iPhone and iPad.
+    private static let videosBeforeShorts = Platform.isMac ? 6 : 3
     private static let shelfCardWidth: CGFloat = Platform.isMac ? 260 : 240
 
     var body: some View {
-        ForEach(self.feed.sections) { section in
+        ForEach(Array(self.feed.sections.enumerated()), id: \.element.id) { index, section in
             if let title = section.title {
                 self.shelf(title: title, videos: section.videos)
+                if index == 0, !self.shortsShelf.isEmpty { self.shorts }
+            } else if index == 0, !self.shortsShelf.isEmpty {
+                // As on YouTube: the Shorts shelf comes after the first rows of videos.
+                self.grid(Array(section.videos.prefix(Self.videosBeforeShorts)))
+                self.shorts
+                self.grid(Array(section.videos.dropFirst(Self.videosBeforeShorts)))
             } else {
                 self.grid(section.videos)
             }
@@ -41,6 +51,24 @@ struct YouTubeFeedContent: View {
         .padding(.horizontal, AdaptiveLayout.horizontalPadding)
     }
 
+    /// Portrait cards; a tap opens the Shorts pager on that short.
+    private var shorts: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Shorts", systemImage: YouTubeSection.shorts.systemImage)
+                .font(.title3.weight(.bold))
+                .padding(.horizontal, AdaptiveLayout.horizontalPadding)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(self.shortsShelf) { short in
+                        Button { self.environment.openShorts(at: short) } label: { ShortCard(short: short) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, AdaptiveLayout.horizontalPadding)
+            }
+        }
+    }
+
     private func shelf(title: String, videos: [YouTubeVideo]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title)
@@ -57,5 +85,36 @@ struct YouTubeFeedContent: View {
                 .padding(.horizontal, AdaptiveLayout.horizontalPadding)
             }
         }
+    }
+}
+
+/// A short in a shelf: 9:16 thumbnail with the title over it.
+private struct ShortCard: View {
+    static let width: CGFloat = Platform.isMac ? 180 : 160
+
+    let short: YouTubeVideo
+
+    var body: some View {
+        Color.black
+            .overlay { ArtworkView(url: self.short.thumbnailURL) }
+            .aspectRatio(9 / 16, contentMode: .fit)
+            .frame(width: Self.width)
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(self.short.title)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(2)
+                    if let views = self.short.viewCountText {
+                        Text(views).font(.caption).opacity(0.85)
+                    }
+                }
+                .foregroundStyle(.white)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
     }
 }

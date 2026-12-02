@@ -25,6 +25,7 @@ final class AppEnvironment {
     let youtubeExplore: YouTubeExploreModel
     let youtubeHistory: YouTubeHistoryModel
     let youtubeLibrary: YouTubeLibraryModel
+    let youtubeShorts: YouTubeShortsModel
     let player: WebPlayer
     /// The video engine (YouTube source). Never plays at the same time as `player`.
     let youtubePlayer: YouTubePlayer
@@ -95,6 +96,19 @@ final class AppEnvironment {
         } catch {
             self.player.showNotice(String(localized: "Couldn't save to Watch Later"))
         }
+    }
+
+    /// The Shorts pager is on screen and plays its short: an ended short loops.
+    var isShortsPagerActive = false
+
+    /// A short tapped outside the pager (Home's Shorts shelf): the shell shows the pager, which
+    /// starts on it and clears this.
+    var pendingShort: YouTubeVideo?
+
+    func openShorts(at short: YouTubeVideo) {
+        self.isVideoPresented = false
+        self.source = .youtube
+        self.pendingShort = short
     }
 
     /// The video fills the window (macOS: window full screen, sidebar and player bar hidden).
@@ -219,6 +233,7 @@ final class AppEnvironment {
         self.youtubeExplore = YouTubeExploreModel(client: self.youtube)
         self.youtubeHistory = YouTubeHistoryModel(client: self.youtube)
         self.youtubeLibrary = YouTubeLibraryModel(client: self.youtube)
+        self.youtubeShorts = YouTubeShortsModel(client: self.youtube)
         self.player = WebPlayer(dataStore: { accounts.activeDataStore })
         self.youtubePlayer = YouTubePlayer(dataStore: { accounts.activeDataStore })
         self.client.brandIdProvider = { accounts.active?.brandId }
@@ -312,8 +327,14 @@ final class AppEnvironment {
                 self.watchedVideoId = state.videoId
                 Task { await self.youtubeWatch.videoChanged(to: state.videoId) }
             }
-            if state.hasEnded, !self.videoHadEnded, self.youtubeWatch.autoplay, !state.isAd {
-                self.playNextVideo()
+            if state.hasEnded, !self.videoHadEnded, !state.isAd {
+                if self.isShortsPagerActive {
+                    // A short loops, as on YouTube: the next one is a swipe away.
+                    self.youtubePlayer.seek(to: 0)
+                    self.youtubePlayer.resume()
+                } else if self.youtubeWatch.autoplay {
+                    self.playNextVideo()
+                }
             }
             self.videoHadEnded = state.hasEnded
             defer { self.videoWasPlaying = state.isPlaying }
