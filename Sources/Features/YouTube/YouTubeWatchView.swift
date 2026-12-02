@@ -130,6 +130,8 @@ struct YouTubeVideoPlayer: View {
     let onMinimize: () -> Void
 
     @State private var controlsVisible = true
+    /// The "…" menu was just opened: the controls stay until then, so they don't fade under it.
+    @State private var controlsHeldUntil = Date.distantPast
     /// Bumped by every interaction; restarts the hide timer.
     @State private var activity = 0
     @State private var isScrubbing = false
@@ -167,10 +169,11 @@ struct YouTubeVideoPlayer: View {
                     .allowsHitTesting(false)
             }
 
-            if self.controlsVisible {
-                self.controls(state)
-                    .transition(.opacity)
-            }
+            // Faded rather than removed: removing them closed a menu opened from them.
+            self.controls(state)
+                .opacity(self.controlsVisible ? 1 : 0)
+                .allowsHitTesting(self.controlsVisible)
+                .accessibilityHidden(!self.controlsVisible)
         }
         .clipped()
         #if os(macOS)
@@ -186,7 +189,8 @@ struct YouTubeVideoPlayer: View {
             case .ended:
                 self.lastPointer = nil
                 self.isPointerOnControls = false
-                guard self.player.state.isPlaying, !self.isScrubbing else { return }
+                // The pointer went into the open menu, which is outside the player.
+                guard self.player.state.isPlaying, !self.isScrubbing, Date() >= self.controlsHeldUntil else { return }
                 withAnimation(.easeOut(duration: 0.3)) { self.controlsVisible = false }
             }
         }
@@ -197,6 +201,9 @@ struct YouTubeVideoPlayer: View {
         }
         .task(id: self.activity) {
             try? await Task.sleep(for: .seconds(Platform.isMac ? 2.5 : 3.5))
+            // An open menu holds them; they fade once the hold is over.
+            let held = self.controlsHeldUntil.timeIntervalSinceNow
+            if held > 0 { try? await Task.sleep(for: .seconds(held)) }
             guard !Task.isCancelled, self.player.state.isPlaying, !self.isScrubbing,
                   !self.isPointerOnControls
             else { return }
@@ -331,6 +338,8 @@ struct YouTubeVideoPlayer: View {
                 }
                 Toggle("Autoplay", systemImage: "infinity", isOn: Bindable(self.environment.youtubeWatch).autoplay)
                 Divider()
+                YouTubePlaybackOptionsMenu()
+                Divider()
                 Button("Close Video", systemImage: "xmark", role: .destructive) {
                     self.environment.stopVideo()
                 }
@@ -341,7 +350,10 @@ struct YouTubeVideoPlayer: View {
             .menuStyle(.button)
             .buttonStyle(.plain)
             .fixedSize()
-            .simultaneousGesture(TapGesture().onEnded { self.activity += 1 })
+            .simultaneousGesture(TapGesture().onEnded {
+                self.controlsHeldUntil = Date().addingTimeInterval(10)
+                self.activity += 1
+            })
             .accessibilityLabel("More")
         }
     }

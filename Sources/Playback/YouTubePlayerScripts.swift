@@ -201,7 +201,69 @@ enum YouTubePlayerScripts {
               m.muted = value <= 0;
               return 'ok';
             },
-            setBackgroundGuard: (ms) => { window.__spoolBackgroundGuardUntil = Date.now() + ms; return 'ok'; }
+            setBackgroundGuard: (ms) => { window.__spoolBackgroundGuardUntil = Date.now() + ms; return 'ok'; },
+
+            // Captions, quality, speed (the page's player API; from kaset's watch scripts).
+            captionTracks: () => {
+              const p = api();
+              let tracks = [];
+              try { tracks = p.getOption('captions', 'tracklist') || []; } catch (e) {}
+              if (!tracks.length) {
+                try {
+                  const r = (p.getPlayerResponse && p.getPlayerResponse()) || window.ytInitialPlayerResponse;
+                  tracks = (r && r.captions && r.captions.playerCaptionsTracklistRenderer
+                    && r.captions.playerCaptionsTracklistRenderer.captionTracks) || [];
+                } catch (e) {}
+              }
+              const text = (v) => !v ? '' : (typeof v === 'string' ? v : (v.simpleText || (v.runs || []).map((r) => r.text || '').join('')));
+              return tracks.map((t) => ({
+                lang: t.languageCode || '',
+                name: text(t.displayName) || text(t.name) || t.languageName || t.languageCode || '',
+                auto: t.kind === 'asr' || (t.vssId || '').indexOf('a.') === 0
+              })).filter((t) => t.lang);
+            },
+            options: () => {
+              const p = api();
+              const m = media();
+              const o = { captions: window.__spool.captionTracks(), caption: '', qualities: [], quality: '', rate: m ? m.playbackRate : 1 };
+              try {
+                const t = p.getOption('captions', 'track');
+                o.caption = (t && t.languageCode) || '';
+              } catch (e) {}
+              try { o.qualities = (p.getAvailableQualityLevels() || []).filter((q) => q !== 'auto'); } catch (e) {}
+              try { o.quality = p.getPlaybackQuality() || ''; } catch (e) {}
+              return JSON.stringify(o);
+            },
+            setCaptions: (lang) => {
+              const p = api();
+              if (!p) { return 'no-player'; }
+              if (!lang) {
+                try { p.setOption('captions', 'track', {}); } catch (e) {}
+                try { p.unloadModule('captions'); } catch (e) {}
+                return 'off';
+              }
+              try { p.loadModule('captions'); } catch (e) {}
+              const tracks = (() => { try { return p.getOption('captions', 'tracklist') || []; } catch (e) { return []; } })();
+              const matches = tracks.filter((t) => t.languageCode === lang);
+              const track = matches.find((t) => t.kind !== 'asr') || matches[0] || { languageCode: lang };
+              try { p.setOption('captions', 'track', track); } catch (e) { return 'error'; }
+              return 'ok';
+            },
+            setQuality: (level) => {
+              const p = api();
+              if (!p) { return 'no-player'; }
+              try { p.setPlaybackQualityRange(level, level); } catch (e) {
+                try { p.setPlaybackQuality(level); } catch (e2) { return 'error'; }
+              }
+              return 'ok';
+            },
+            setRate: (rate) => {
+              const p = api();
+              try { if (p && typeof p.setPlaybackRate === 'function') { p.setPlaybackRate(rate); } } catch (e) {}
+              const m = media();
+              if (m) { m.playbackRate = rate; }
+              return 'ok';
+            }
           };
           post({ kind: 'boot', path: location.pathname });
         })();

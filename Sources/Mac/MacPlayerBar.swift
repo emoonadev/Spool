@@ -220,6 +220,9 @@ private struct MacVideoInfo: View {
                 }
                 Divider()
                 Toggle("Autoplay", isOn: Bindable(self.environment.youtubeWatch).autoplay)
+                Divider()
+                YouTubePlaybackOptionsMenu()
+                Divider()
                 Button("Close Video", systemImage: "xmark") { self.environment.stopVideo() }
             } label: {
                 Image(systemName: "ellipsis")

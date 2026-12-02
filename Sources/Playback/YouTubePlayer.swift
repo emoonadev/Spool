@@ -32,6 +32,8 @@ final class YouTubePlayer: NSObject {
     /// Bumped when a visible surface (the watch screen) lets the web view go, so the hidden host
     /// takes it back (`YouTubeVideoSurface`).
     private(set) var surfaceEpoch = 0
+    /// Captions, quality and speed the page offers for the current video.
+    private(set) var options = YouTubePlaybackOptions()
     /// Called with every state the page reports (the arbiter listens).
     @ObservationIgnored var onStateChange: ((YouTubePlaybackState) -> Void)?
 
@@ -140,6 +142,7 @@ final class YouTubePlayer: NSObject {
         self.expectedVideoId = video.videoId
         self.expectedSince = Date()
         self.state = .loading(video)
+        self.options = YouTubePlaybackOptions()
         self.publishNowPlaying()
         var components = URLComponents(string: "https://www.youtube.com/watch")!
         var items = [URLQueryItem(name: "v", value: video.videoId)]
@@ -192,6 +195,90 @@ final class YouTubePlayer: NSObject {
         if self.ownsSystemControls { self.nowPlaying.clear() }
     }
 
+    // MARK: - Captions, quality, speed
+
+    /// Reads what the page offers now (the menus call it as they open, and it runs after each
+    /// video loads).
+    func refreshOptions() async {
+        guard let json = try? await self.webView.evaluateJavaScript("window.__spool ? window.__spool.options() : ''") as? String,
+              let data = json.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return }
+        var options = YouTubePlaybackOptions()
+        let tracks = object["captions"] as? [[String: Any]] ?? []
+        var seen = Set<String>()
+        options.captionTracks = tracks.compactMap { track in
+            guard let lang = track["lang"] as? String, !lang.isEmpty else { return nil }
+            let entry = YouTubeCaptionTrack(
+                languageCode: lang,
+                name: (track["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? lang,
+                isAutomatic: track["auto"] as? Bool == true
+            )
+            return seen.insert(entry.id).inserted ? entry : nil
+        }
+        options.captionLanguage = (object["caption"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        options.qualities = object["qualities"] as? [String] ?? []
+        options.quality = (object["quality"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        options.rate = object["rate"] as? Double ?? 1
+        self.options = options
+    }
+
+    /// Shows captions in a language (`nil`: off), and remembers it for the next videos.
+    func setCaptions(_ languageCode: String?) {
+        YouTubePlaybackPreferences.captions = languageCode ?? ""
+        self.options.captionLanguage = languageCode
+        self.command("setCaptions", argument: Self.jsString(languageCode ?? ""))
+        self.refreshSoon()
+    }
+
+    /// Plays at a quality level (`nil`: auto), and remembers it.
+    func setQuality(_ level: String?) {
+        YouTubePlaybackPreferences.quality = level
+        if let level {
+            self.options.quality = level
+            self.command("setQuality", argument: Self.jsString(level))
+        } else {
+            self.command("setQuality", argument: Self.jsString("auto"))
+        }
+        self.refreshSoon()
+    }
+
+    /// Plays at a speed, and remembers it.
+    func setRate(_ rate: Double) {
+        YouTubePlaybackPreferences.rate = rate
+        self.options.rate = rate
+        self.command("setRate", argument: String(rate))
+    }
+
+    /// The viewer's choices, applied to a video that just loaded. Captions are left to YouTube
+    /// until a choice is made here.
+    private func applyPreferences() {
+        if let quality = YouTubePlaybackPreferences.quality {
+            self.command("setQuality", argument: Self.jsString(quality))
+        }
+        let rate = YouTubePlaybackPreferences.rate
+        if rate != 1 { self.command("setRate", argument: String(rate)) }
+        if let captions = YouTubePlaybackPreferences.captions {
+            self.command("setCaptions", argument: Self.jsString(captions))
+        }
+        self.refreshSoon()
+    }
+
+    /// The page needs a moment to apply a change (and to load its caption list).
+    private func refreshSoon() {
+        Task {
+            try? await Task.sleep(for: .seconds(1.2))
+            await self.refreshOptions()
+        }
+    }
+
+    private static func jsString(_ value: String) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: [value]),
+              let array = String(data: data, encoding: .utf8)
+        else { return "''" }
+        return String(array.dropFirst().dropLast())
+    }
+
     func applyAdSkipSetting() {
         self.webView.evaluateJavaScript("window.__kasetAdAutoSkip = \(AdSkip.isEnabled ? "true" : "false");", completionHandler: nil)
     }
@@ -235,6 +322,9 @@ final class YouTubePlayer: NSObject {
                 self.command("setVolume", argument: String(self.volume))
             }
             #endif
+            if message["ev"] as? String == "loadedmetadata", !self.state.isAd {
+                self.applyPreferences()
+            }
             self.onStateChange?(self.state)
             self.publishNowPlaying()
         case "ad":
