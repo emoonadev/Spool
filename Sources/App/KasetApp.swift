@@ -17,6 +17,7 @@ struct KasetApp: App {
             RootView()
                 .environment(environment)
                 .tint(Color.brand)
+                .onOpenURL { environment.handleOpenURL($0) }
         }
         .backgroundTask(.appRefresh(NewReleaseWatcher.taskIdentifier)) {
             await environment.newReleases.runBackgroundCheck(client: environment.client, auth: environment.auth)
@@ -27,6 +28,7 @@ struct KasetApp: App {
             RootView()
                 .environment(environment)
                 .tint(Color.brand)
+                .onOpenURL { environment.handleOpenURL($0) }
         }
         .defaultSize(width: 1180, height: 760)
         .windowToolbarStyle(.unified)

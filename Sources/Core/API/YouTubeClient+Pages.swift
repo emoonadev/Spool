@@ -31,4 +31,13 @@ extension YouTubeClient {
         let data = try await self.request("browse", body: ["browseId": browseId], ttl: APICache.TTL.playlist)
         return YouTubePlaylistParser.parse(data, playlistId: id.hasPrefix("VL") ? String(id.dropFirst(2)) : id)
     }
+
+    /// The channel id of an `@handle` link (`navigation/resolve_url`).
+    func channelId(forHandle handle: String) async throws -> String? {
+        let data = try await self.request(
+            "navigation/resolve_url", body: ["url": "https://www.youtube.com/\(handle)"], ttl: APICache.TTL.artist
+        )
+        let browse = (data["endpoint"] as? [String: Any])?["browseEndpoint"] as? [String: Any]
+        return (browse?["browseId"] as? String).flatMap { $0.hasPrefix("UC") ? $0 : nil }
+    }
 }

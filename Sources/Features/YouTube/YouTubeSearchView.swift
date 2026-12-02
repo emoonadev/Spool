@@ -34,6 +34,15 @@ struct YouTubeSearchView: View {
 
     private func search(_ text: String?) {
         self.isSearchFocused = false
+        // A pasted YouTube link opens what it points to instead of searching for it.
+        if let link = YouTubeLink(string: text ?? self.model.query) {
+            Task {
+                if await !self.environment.open(link) {
+                    self.environment.player.showNotice(String(localized: "This link can't be opened."))
+                }
+            }
+            return
+        }
         Task { await self.model.submit(text) }
     }
 

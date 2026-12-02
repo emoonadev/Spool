@@ -28,6 +28,10 @@ targets:
         # Read from build settings so the release workflow can stamp the version.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # spool:// links (Shortcuts, bookmarks): spool://open?url=<a YouTube link>.
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.emoona.kaset
+            CFBundleURLSchemes: [spool]
         UIBackgroundModes:
           - audio
           - fetch
@@ -79,6 +83,9 @@ targets:
         CFBundleLocalizations: [en, fr]
         CFBundleDevelopmentRegion: en
         LSApplicationCategoryType: public.app-category.music
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.emoona.kaset.mac
+            CFBundleURLSchemes: [spool]
         NSHumanReadableCopyright: MIT License
     settings:
       base:

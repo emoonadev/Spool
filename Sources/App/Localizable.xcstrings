@@ -3943,6 +3943,36 @@
           }
         }
       }
+    },
+    "This link can't be opened." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce lien ne peut pas être ouvert."
+          }
+        }
+      }
+    },
+    "Open YouTube Link from Clipboard" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le lien YouTube du presse-papiers"
+          }
+        }
+      }
+    },
+    "The clipboard has no YouTube link." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le presse-papiers ne contient pas de lien YouTube."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

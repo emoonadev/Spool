@@ -88,6 +88,35 @@ final class AppEnvironment {
         self.playVideo(queue[index])
     }
 
+    /// Opens a YouTube link: a video plays, a short opens the Shorts pager, a channel or a
+    /// playlist opens its page. Returns false for a link that leads nowhere (an unknown handle).
+    @discardableResult
+    func open(_ link: YouTubeLink) async -> Bool {
+        switch link {
+        case let .video(id, startAt):
+            self.source = .youtube
+            self.playVideo(YouTubeVideo(videoId: id, title: ""), startAt: startAt)
+        case let .short(id):
+            self.openShorts(at: YouTubeVideo(videoId: id, title: "", isShort: true))
+        case let .channel(id):
+            self.openYouTube(.channel(id: id, name: nil))
+        case let .playlist(id):
+            self.openYouTube(.playlist(id: id, title: nil))
+        case let .handle(handle):
+            guard let id = try? await self.youtube.channelId(forHandle: handle) else { return false }
+            self.openYouTube(.channel(id: id, name: nil))
+        }
+        return true
+    }
+
+    /// A URL handed to the app (`spool://`): opened when it is a YouTube link.
+    func handleOpenURL(_ url: URL) {
+        guard let link = YouTubeLink(url: url) else { return }
+        Task {
+            if await !self.open(link) { self.player.showNotice(String(localized: "This link can't be opened.")) }
+        }
+    }
+
     /// The video "Save to Playlist…" was asked for: the shell shows the playlist sheet.
     var videoToSave: YouTubeVideo?
 
@@ -271,13 +300,13 @@ final class AppEnvironment {
     // MARK: - Music / video arbitration
 
     /// Plays a YouTube video: music pauses, the video takes the system controls.
-    func playVideo(_ video: YouTubeVideo, opensWatchScreen: Bool = true) {
+    func playVideo(_ video: YouTubeVideo, opensWatchScreen: Bool = true, startAt position: TimeInterval? = nil) {
         if self.player.state.isPlaying { self.player.pause() }
         if self.youtubePlayer.state.videoId != video.videoId {
             self.youtubeWatch.leaving(self.currentVideo)
         }
         self.activeMedia = .video
-        self.youtubePlayer.play(video)
+        self.youtubePlayer.play(video, at: position)
         if opensWatchScreen { self.isVideoPresented = true }
     }
 

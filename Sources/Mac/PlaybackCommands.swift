@@ -78,7 +78,16 @@ struct PlaybackCommands: Commands {
             Divider()
         }
 
-        CommandGroup(replacing: .newItem) {}
+        CommandGroup(replacing: .newItem) {
+            Button("Open YouTube Link from Clipboard") {
+                guard let text = NSPasteboard.general.string(forType: .string), let link = YouTubeLink(string: text) else {
+                    self.environment.player.showNotice(String(localized: "The clipboard has no YouTube link."))
+                    return
+                }
+                Task { await self.environment.open(link) }
+            }
+            .keyboardShortcut("o", modifiers: [.command, .shift])
+        }
     }
 
     private var repeatLabel: String {
