@@ -4,6 +4,9 @@ import SwiftUI
 /// progress, then the title, the channel and the view count with the date.
 struct VideoCard: View {
     let video: YouTubeVideo
+    /// In a horizontal shelf every card must be as tall as the first one, which sets the row's
+    /// height: a longer title shrank the thumbnail.
+    var isInShelf = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -16,7 +19,7 @@ struct VideoCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(self.video.title)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(2)
+                    .lineLimit(2, reservesSpace: self.isInShelf)
                     .multilineTextAlignment(.leading)
                 if let channel = self.video.channelName {
                     Text(channel)

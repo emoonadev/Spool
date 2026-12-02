@@ -95,9 +95,9 @@ final class AppEnvironment {
         switch link {
         case let .video(id, startAt):
             self.source = .youtube
-            self.playVideo(YouTubeVideo(videoId: id, title: ""), startAt: startAt)
+            self.playVideo(YouTubeVideo(linkedId: id), startAt: startAt)
         case let .short(id):
-            self.openShorts(at: YouTubeVideo(videoId: id, title: "", isShort: true))
+            self.openShorts(at: YouTubeVideo(linkedId: id, isShort: true))
         case let .channel(id):
             self.openYouTube(.channel(id: id, name: nil))
         case let .playlist(id):

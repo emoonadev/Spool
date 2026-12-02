@@ -77,7 +77,7 @@ struct YouTubeFeedContent: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: AdaptiveLayout.cardSpacing) {
                     ForEach(videos) { video in
-                        Button { self.environment.openVideo(video) } label: { VideoCard(video: video) }
+                        Button { self.environment.openVideo(video) } label: { VideoCard(video: video, isInShelf: true) }
                             .buttonStyle(.plain)
                             .frame(width: Self.shelfCardWidth)
                     }

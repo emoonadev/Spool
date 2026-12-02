@@ -102,3 +102,14 @@ enum YouTubeLink: Equatable, Sendable {
         return number.isEmpty ? total : nil
     }
 }
+
+extension YouTubeVideo {
+    /// A video known only by its id (a link): the page fills in the rest, the thumbnail has a
+    /// fixed address.
+    init(linkedId id: String, isShort: Bool = false) {
+        self.init(
+            videoId: id, title: "",
+            thumbnailURL: URL(string: "https://i.ytimg.com/vi/\(id)/hqdefault.jpg"), isShort: isShort
+        )
+    }
+}
