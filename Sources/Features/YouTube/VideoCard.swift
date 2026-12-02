@@ -22,10 +22,7 @@ struct VideoCard: View {
                     .lineLimit(2, reservesSpace: self.isInShelf)
                     .multilineTextAlignment(.leading)
                 if let channel = self.video.channelName {
-                    Text(channel)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    YouTubeChannelSubtitle(name: channel, route: self.video.channelRoute)
                 }
                 if let stats = self.stats {
                     Text(stats)

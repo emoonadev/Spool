@@ -27,6 +27,44 @@ extension YouTubeVideo {
     }
 }
 
+extension YouTubePlaylist {
+    /// The owner's channel page, when its id is known.
+    var channelRoute: YouTubeRoute? {
+        self.channelId.map { .channel(id: $0, name: self.channelName) }
+    }
+}
+
+/// The channel under a video or a playlist. When its page is known, a tap on the name opens it;
+/// a tap anywhere else still plays or opens the card itself (as `AuthorSubtitle` for music).
+struct YouTubeChannelSubtitle: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    let name: String
+    let route: YouTubeRoute?
+    var font: Font = .caption
+
+    @State private var isHovering = false
+
+    var body: some View {
+        let text = Text(self.name)
+            .font(self.font)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        if let route {
+            text
+                .underline(Platform.isMac && self.isHovering)
+                .contentShape(Rectangle())
+                // The card is a button or a link: a plain tap gesture would lose to it.
+                .highPriorityGesture(TapGesture().onEnded { self.environment.openYouTube(route) })
+                .onHover { self.isHovering = $0 }
+                .help(Text("Go to \(self.name)"))
+                .accessibilityAction(named: Text("Go to \(self.name)")) { self.environment.openYouTube(route) }
+        } else {
+            text
+        }
+    }
+}
+
 /// What a long press (or right click) on a video offers.
 struct YouTubeVideoContextMenu: View {
     @Environment(AppEnvironment.self) private var environment

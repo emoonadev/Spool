@@ -44,9 +44,11 @@ struct YouTubeLibraryParserTests {
     @Test("Library playlists read the count from the collection thumbnail")
     func playlists() throws {
         let playlists = YouTubeChannelParser.playlists(try Self.fixture("youtube_library_playlists")).playlists
-        #expect(playlists.map(\.playlistId) == ["PLsampleOwn01", "WL"])
+        #expect(playlists.map(\.playlistId) == ["PLsampleOwn01", "WL", "PLsampleShared1"])
         #expect(playlists.first?.title == "My list")
         #expect(playlists.first?.videoCountText == "25 videos")
+        // The owner is linked from the first row; the account's own lists have none.
+        #expect(playlists.map(\.channelId) == [nil, nil, "UCsampleChannel000000009"])
     }
 
     @Test("The watch page reads the account's rating and subscription")

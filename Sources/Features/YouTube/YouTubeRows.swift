@@ -24,10 +24,7 @@ struct YouTubeVideoRow: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 if let channel = self.video.channelName {
-                    Text(channel)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    YouTubeChannelSubtitle(name: channel, route: self.video.channelRoute)
                 }
                 let stats = [self.video.viewCountText, self.video.publishedText].compactMap(\.self).joined(separator: " · ")
                 if !stats.isEmpty {
@@ -120,10 +117,7 @@ struct YouTubePlaylistRow: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 if let channel = self.playlist.channelName {
-                    Text(channel)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    YouTubeChannelSubtitle(name: channel, route: self.playlist.channelRoute)
                 }
                 Text("Playlist")
                     .font(.caption)

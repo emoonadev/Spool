@@ -157,7 +157,8 @@ Comfortable with Xcode? Build it yourself, see [Build and run](#build-and-run).
   Picture (the system's on iPhone and iPad, a floating window on Mac), background audio and
   lock-screen controls.
 - **Shorts** in a vertical pager that loops each short, with likes, comments and share.
-- **Channel and playlist pages**, with Subscribe, Play and Shuffle.
+- **Channel and playlist pages**, with Subscribe, Play and Shuffle. The channel name under any
+  video or playlist opens its page.
 - **Comments:** Top or Newest, threads, like and dislike, write, reply, and swipe your own to
   edit or delete.
 - **Account actions:** like, dislike, subscribe, save to Watch Later or any playlist (or a new

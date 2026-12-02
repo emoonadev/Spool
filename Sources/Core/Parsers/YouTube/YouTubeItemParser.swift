@@ -265,6 +265,7 @@ enum YouTubeItemParser {
             playlistId: playlistId,
             title: title,
             channelName: metadataRowTexts.first?.first,
+            channelId: self.bylineBrowseId(of: metadata),
             videoCountText: badgeText
                 ?? metadataRowTexts.joined().first { $0.localizedCaseInsensitiveContains("video") },
             thumbnailURL: self.thumbnailURL(fromLockup: lockup),
@@ -390,6 +391,14 @@ enum YouTubeItemParser {
     /// Part texts per row.
     private static func metadataRowTexts(of metadata: [String: Any]?) -> [[String]] {
         self.metadataRows(of: metadata).map { $0.map(\.text) }
+    }
+
+    /// The channel linked from the first metadata row only (a playlist's owner): the next rows
+    /// are its videos and its description, which can link other channels.
+    private static func bylineBrowseId(of metadata: [String: Any]?) -> String? {
+        let content = (metadata?["metadata"] as? [String: Any])?["contentMetadataViewModel"] as? [String: Any]
+        guard let byline = (content?["metadataRows"] as? [[String: Any]])?.first else { return nil }
+        return self.firstBrowseId(in: byline, matchingPrefix: "UC")
     }
 
     /// The channel browse ID from the lockup metadata's avatar/byline, when present.

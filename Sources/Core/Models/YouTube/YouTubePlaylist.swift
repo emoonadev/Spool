@@ -7,6 +7,8 @@ struct YouTubePlaylist: Identifiable, Hashable, Sendable {
     let playlistId: String
     let title: String
     let channelName: String?
+    /// The owner's channel; `nil` for a mix and for the account's own lists.
+    let channelId: String?
     /// Display video count, e.g. "120 videos".
     let videoCountText: String?
     let thumbnailURL: URL?
@@ -19,6 +21,7 @@ struct YouTubePlaylist: Identifiable, Hashable, Sendable {
         playlistId: String,
         title: String,
         channelName: String? = nil,
+        channelId: String? = nil,
         videoCountText: String? = nil,
         thumbnailURL: URL? = nil,
         firstVideoId: String? = nil
@@ -26,6 +29,7 @@ struct YouTubePlaylist: Identifiable, Hashable, Sendable {
         self.playlistId = playlistId
         self.title = title
         self.channelName = channelName
+        self.channelId = channelId
         self.videoCountText = videoCountText
         self.thumbnailURL = thumbnailURL
         self.firstVideoId = firstVideoId

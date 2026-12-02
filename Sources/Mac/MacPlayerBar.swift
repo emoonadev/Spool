@@ -180,6 +180,15 @@ private struct MacVideoInfo: View {
     @Environment(AppEnvironment.self) private var environment
     let compact: Bool
 
+    /// The playing video's channel: from its details once loaded, else from the card it came from.
+    private var channelRoute: YouTubeRoute? {
+        let details = self.environment.youtubeWatch.details
+        if details?.videoId == self.environment.youtubePlayer.state.videoId, let channel = details?.channel {
+            return .channel(id: channel.channelId, name: channel.name)
+        }
+        return self.environment.currentVideo?.channelRoute
+    }
+
     var body: some View {
         let state = self.environment.youtubePlayer.state
 
@@ -195,10 +204,11 @@ private struct MacVideoInfo: View {
                             Text(state.title ?? "")
                                 .font(.system(size: 13))
                                 .lineLimit(1)
-                            Text(state.isAd ? String(localized: "Advertisement") : (state.channelName ?? ""))
-                                .font(.system(size: 11))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                            YouTubeChannelSubtitle(
+                                name: state.isAd ? String(localized: "Advertisement") : (state.channelName ?? ""),
+                                route: state.isAd ? nil : self.channelRoute,
+                                font: .system(size: 11)
+                            )
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
