@@ -68,6 +68,24 @@ final class YouTubeHistoryModel {
         self.feed.append(page)
     }
 
+    func canRemove(_ video: YouTubeVideo) -> Bool { self.feed.removalTokens[video.videoId] != nil }
+
+    /// Takes a video out of the watch history: gone at once, put back if YouTube refuses.
+    func remove(_ video: YouTubeVideo) async throws {
+        guard let token = self.feed.removalTokens[video.videoId] else { return }
+        let before = self.feed
+        for index in self.feed.sections.indices {
+            self.feed.sections[index].videos.removeAll { $0.videoId == video.videoId }
+        }
+        self.feed.sections.removeAll { $0.videos.isEmpty }
+        do {
+            try await self.client.removeFromHistory(token: token)
+        } catch {
+            self.feed = before
+            throw error
+        }
+    }
+
     private var isFailed: Bool {
         if case .failed = self.phase { true } else { false }
     }

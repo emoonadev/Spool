@@ -33,6 +33,7 @@ enum YouTubeHistoryParser {
         var sections: [YouTubeFeedSection] = []
         var shorts: [YouTubeVideo] = []
         var continuation: String?
+        var removalTokens: [String: String] = [:]
         for entry in entries {
             if let token = YouTubeFeedParser.continuationToken(in: entry) {
                 continuation = continuation ?? token
@@ -46,7 +47,18 @@ enum YouTubeHistoryParser {
             YouTubeFeedParser.collect(in: section["contents"] as Any, videos: &videos, shorts: &shorts, continuation: &ignored)
             guard !videos.isEmpty else { continue }
             sections.append(YouTubeFeedSection(id: "\(idPrefix)-\(sections.count)", title: title, videos: videos))
+            // Each item's menu holds a "Remove from watch history" `feedbackEndpoint`, whose
+            // `contentId` is the video.
+            for feedback in ResponseTreeSearch.dictionaries(named: "feedbackEndpoint", in: section["contents"] as Any) {
+                guard let videoId = feedback["contentId"] as? String,
+                      let token = feedback["feedbackToken"] as? String,
+                      removalTokens[videoId] == nil
+                else { continue }
+                removalTokens[videoId] = token
+            }
         }
-        return YouTubeFeed(sections: sections, shorts: shorts, continuation: continuation)
+        var feed = YouTubeFeed(sections: sections, shorts: shorts, continuation: continuation)
+        feed.removalTokens = removalTokens
+        return feed
     }
 }

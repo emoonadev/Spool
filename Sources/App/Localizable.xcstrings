@@ -3873,6 +3873,76 @@
           }
         }
       }
+    },
+    "Remove from Watch History" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de l’historique"
+          }
+        }
+      }
+    },
+    "Couldn't remove from watch history" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de retirer de l’historique"
+          }
+        }
+      }
+    },
+    "Save to Playlist…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer dans une playlist…"
+          }
+        }
+      }
+    },
+    "Save to…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer dans…"
+          }
+        }
+      }
+    },
+    "Playlist name" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom de la playlist"
+          }
+        }
+      }
+    },
+    "Couldn't update the playlist" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de modifier la playlist"
+          }
+        }
+      }
+    },
+    "Couldn't create the playlist" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer la playlist"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

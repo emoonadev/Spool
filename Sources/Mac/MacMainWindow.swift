@@ -121,6 +121,7 @@ private struct MacMainContent: View {
         }
         .animation(.easeInOut(duration: 0.25), value: self.shell.sidePanel)
         .queueNoticeBanner()
+        .youtubeSaveSheet()
         .task(id: state.videoId) {
             await self.shell.nowPlaying.trackChanged(to: state.videoId)
             self.environment.player.applyVolume()

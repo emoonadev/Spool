@@ -88,6 +88,9 @@ final class AppEnvironment {
         self.playVideo(queue[index])
     }
 
+    /// The video "Save to Playlist…" was asked for: the shell shows the playlist sheet.
+    var videoToSave: YouTubeVideo?
+
     /// Adds a video to Watch Later, with a short confirmation.
     func saveToWatchLater(_ video: YouTubeVideo) async {
         do {

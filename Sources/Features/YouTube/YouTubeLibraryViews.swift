@@ -110,7 +110,21 @@ struct YouTubeHistoryView: View {
                 ForEach(day.videos) { video in
                     Button { self.environment.openVideo(video) } label: { YouTubeVideoRow(video: video) }
                         .buttonStyle(.plain)
-                        .contextMenu { YouTubeVideoContextMenu(video: video) }
+                        .contextMenu {
+                            YouTubeVideoContextMenu(video: video)
+                            if self.model.canRemove(video) {
+                                Divider()
+                                Button("Remove from Watch History", systemImage: "trash", role: .destructive) {
+                                    Task {
+                                        do {
+                                            try await self.model.remove(video)
+                                        } catch {
+                                            self.environment.player.showNotice(String(localized: "Couldn't remove from watch history"))
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         .task { await self.model.loadMoreIfNeeded(after: video) }
                 }
             } header: {

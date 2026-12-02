@@ -632,9 +632,9 @@ struct YouTubeWatchDetailsView: View {
                     }
                     if self.environment.auth.state == .signedIn, let video = self.environment.currentVideo {
                         Button {
-                            Task { await self.environment.saveToWatchLater(video) }
+                            self.environment.videoToSave = video
                         } label: {
-                            Label("Watch Later", systemImage: "clock")
+                            Label("Save", systemImage: "text.badge.plus")
                         }
                         .buttonStyle(WatchActionStyle())
                     }

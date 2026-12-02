@@ -25,6 +25,22 @@ struct YouTubeLibraryParserTests {
         #expect(feed.sections[1].videos.map(\.videoId) == ["vidHist0002", "vidHist0003", "vidHist0004"])
     }
 
+    @Test("Each history video carries its Remove from watch history token")
+    func historyRemovalTokens() throws {
+        let feed = YouTubeHistoryParser.parse(try Self.fixture("youtube_history"))
+        #expect(feed.removalTokens["vidHist0001"] == "fixture-remove-1")
+        #expect(feed.removalTokens["vidHist0002"] == nil)
+    }
+
+    @Test("Save to lists the playlists and which already hold the video")
+    func addToPlaylist() throws {
+        let options = YouTubeAddToPlaylistParser.parse(try Self.fixture("youtube_add_to_playlist"))
+        #expect(options.map(\.playlistId) == ["WL", "PLsampleOwn01"])
+        #expect(options.map(\.containsVideo) == [false, true])
+        #expect(options.map(\.isPrivate) == [true, false])
+        #expect(options.last?.title == "My list")
+    }
+
     @Test("Library playlists read the count from the collection thumbnail")
     func playlists() throws {
         let playlists = YouTubeChannelParser.playlists(try Self.fixture("youtube_library_playlists")).playlists

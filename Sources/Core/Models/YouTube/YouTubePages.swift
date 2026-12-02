@@ -20,6 +20,18 @@ struct YouTubeChannelPage: Hashable, Sendable {
     var videoCountText: String?
     /// Browse `params` of the tabs the page offers.
     var tabParams: [YouTubeChannelTab: String]
+    /// Whether the account subscribes to the channel; `nil` for a guest.
+    var isSubscribed: Bool? = nil
+}
+
+/// A playlist the video can be saved to ("Save to…"), and whether it is already in it.
+struct YouTubePlaylistOption: Identifiable, Hashable, Sendable {
+    let playlistId: String
+    let title: String
+    let isPrivate: Bool
+    var containsVideo: Bool
+
+    var id: String { self.playlistId }
 }
 
 /// The channel tabs Spool shows.

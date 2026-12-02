@@ -35,11 +35,17 @@ enum YouTubeChannelParser {
         )
         let banner = (((header?["banner"] as? [String: Any])?["imageBannerViewModel"] as? [String: Any])?["image"]
             as? [String: Any])?["sources"] as? [[String: Any]]
+        // The header's subscribe button (`subscribeButtonViewModel`) carries the state; a guest
+        // gets a sign-in button instead.
+        let subscribe = ResponseTreeSearch.firstDictionary(named: "subscribeButtonViewModel", in: data["header"] ?? [:])
+        let state = ((subscribe?["subscribeButtonContent"] as? [String: Any])?["subscribeState"] as? [String: Any])?["subscribed"]
+            as? Bool
         return YouTubeChannelPage(
             channel: channel,
             bannerURL: banner.flatMap(YouTubeItemParser.bestSourceURL),
             videoCountText: videos,
-            tabParams: self.tabParams(of: data)
+            tabParams: self.tabParams(of: data),
+            isSubscribed: state
         )
     }
 
@@ -169,5 +175,26 @@ enum YouTubePlaylistParser {
     /// "by Veritasium" → "Veritasium" (English); other languages keep their wording.
     private static func ownerName(_ text: String) -> String {
         text.hasPrefix("by ") ? String(text.dropFirst(3)) : text
+    }
+}
+
+/// Parses `playlist/get_add_to_playlist`: the account's playlists for "Save to…", Watch Later
+/// included, each marked when it already holds the video.
+enum YouTubeAddToPlaylistParser {
+    static func parse(_ data: [String: Any]) -> [YouTubePlaylistOption] {
+        let renderer = ResponseTreeSearch.firstDictionary(named: "addToPlaylistRenderer", in: data)
+        let entries = renderer?["playlists"] as? [[String: Any]] ?? []
+        return entries.compactMap { entry in
+            guard let option = entry["playlistAddToOptionRenderer"] as? [String: Any],
+                  let id = option["playlistId"] as? String,
+                  let title = YouTubeItemParser.text(from: option["title"])
+            else { return nil }
+            return YouTubePlaylistOption(
+                playlistId: id,
+                title: title,
+                isPrivate: option["privacy"] as? String == "PRIVATE",
+                containsVideo: option["containsSelectedVideos"] as? String == "ALL"
+            )
+        }
     }
 }

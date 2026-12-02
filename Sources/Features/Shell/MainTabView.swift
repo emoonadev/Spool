@@ -20,14 +20,16 @@ struct MainTabView: View {
         }
         .fullScreenCover(isPresented: Bindable(self.environment).isVideoPresented) {
             NavigationStack { YouTubeWatchView() }
-                // The cover hides the shell's banner: confirmations of the watch actions.
+                // The cover hides the shell's banner and sheets: the watch actions' own.
                 .queueNoticeBanner()
+                .youtubeSaveSheet()
                 .presentationBackground(.clear)
         }
         .onChange(of: source, initial: true) { _, source in
             if source == .youtube { self.hasShownYouTube = true }
         }
         .queueNoticeBanner()
+        .youtubeSaveSheet(isActive: !self.environment.isVideoPresented)
         // A notification opens music content: bring the music tabs forward.
         .onChange(of: NotificationRouter.shared.homeRequest) { self.environment.source = .music }
         .onChange(of: NotificationRouter.shared.pendingEntity) { _, entity in

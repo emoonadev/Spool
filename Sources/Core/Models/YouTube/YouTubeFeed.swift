@@ -8,6 +8,8 @@ struct YouTubeFeed: Hashable, Sendable {
     var shorts: [YouTubeVideo]
     /// Token for the next page, `nil` at the end.
     var continuation: String?
+    /// The watch history only: each video's "Remove from watch history" token, by video id.
+    var removalTokens: [String: String] = [:]
 
     static let empty = YouTubeFeed(sections: [], shorts: [], continuation: nil)
 
@@ -29,6 +31,7 @@ struct YouTubeFeed: Hashable, Sendable {
         }
         self.shorts += page.shorts
         self.continuation = page.continuation
+        self.removalTokens.merge(page.removalTokens) { current, _ in current }
     }
 }
 

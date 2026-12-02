@@ -45,6 +45,18 @@ final class YouTubeChannelModel {
         }
     }
 
+    /// Subscribes to (or leaves) the channel: shown at once, put back if YouTube refuses.
+    func setSubscribed(_ subscribed: Bool) async throws {
+        guard let previous = self.page?.isSubscribed else { return }
+        self.page?.isSubscribed = subscribed
+        do {
+            try await self.client.setSubscribed(subscribed, channelId: self.channelId)
+        } catch {
+            self.page?.isSubscribed = previous
+            throw error
+        }
+    }
+
     func select(_ tab: YouTubeChannelTab) async {
         self.tab = tab
         guard tab == .playlists, !self.hasLoadedPlaylists else { return }
@@ -85,6 +97,7 @@ struct YouTubeChannelView: View {
     @State private var model: YouTubeChannelModel?
     @State private var loadAttempt = 0
     @State private var isDescriptionExpanded = false
+    @State private var isConfirmingUnsubscribe = false
 
     private static let gridMinimum: CGFloat = Platform.isMac ? 240 : 300
 
@@ -190,6 +203,9 @@ struct YouTubeChannelView: View {
                     }
                 }
                 Spacer(minLength: 0)
+                if self.environment.auth.state == .signedIn, let subscribed = page.isSubscribed {
+                    self.subscribeButton(isSubscribed: subscribed, name: page.channel.name)
+                }
             }
             .padding(.horizontal, AdaptiveLayout.horizontalPadding)
 
@@ -209,6 +225,39 @@ struct YouTubeChannelView: View {
             }
         }
         .padding(.top, Platform.isMac || page.bannerURL == nil ? 8 : 0)
+    }
+
+    private func subscribeButton(isSubscribed: Bool, name: String) -> some View {
+        Button {
+            if isSubscribed {
+                self.isConfirmingUnsubscribe = true
+            } else {
+                self.setSubscribed(true)
+            }
+        } label: {
+            Text(isSubscribed ? "Subscribed" : "Subscribe")
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(isSubscribed ? AnyShapeStyle(.quaternary.opacity(0.6)) : AnyShapeStyle(Color.primary), in: Capsule())
+                .foregroundStyle(isSubscribed ? AnyShapeStyle(.primary) : AnyShapeStyle(.background))
+        }
+        .buttonStyle(.plain)
+        .confirmationDialog(Text("Unsubscribe from \(name)?"), isPresented: self.$isConfirmingUnsubscribe, titleVisibility: .visible) {
+            Button("Unsubscribe", role: .destructive) { self.setSubscribed(false) }
+        }
+    }
+
+    private func setSubscribed(_ subscribed: Bool) {
+        guard let model = self.model else { return }
+        Task {
+            do {
+                try await model.setSubscribed(subscribed)
+                self.environment.youtubeSubscriptions.markStale()
+            } catch {
+                self.environment.player.showNotice(String(localized: "Couldn't update the subscription"))
+            }
+        }
     }
 
     @ViewBuilder

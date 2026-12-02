@@ -18,6 +18,12 @@ struct YouTubePageParserTests {
         #expect(page.bannerURL?.absoluteString == "https://yt3.googleusercontent.com/banner=w2120")
     }
 
+    @Test("The channel header reads the account's subscription")
+    func channelSubscription() throws {
+        let page = try #require(YouTubeChannelParser.parse(Self.fixture("youtube_channel"), channelId: "fallback"))
+        #expect(page.isSubscribed == true)
+    }
+
     @Test("Tabs are recognized by what their params encode, not by their localized title")
     func channelTabs() throws {
         let page = try #require(YouTubeChannelParser.parse(Self.fixture("youtube_channel"), channelId: "fallback"))

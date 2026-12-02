@@ -46,6 +46,9 @@ struct YouTubeVideoContextMenu: View {
                     Task { await self.environment.saveToWatchLater(self.video) }
                 }
             }
+            Button("Save to Playlist…", systemImage: "text.badge.plus") {
+                self.environment.videoToSave = self.video
+            }
         }
         if let url = self.video.watchURL {
             ShareLink(item: url)

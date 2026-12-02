@@ -17,15 +17,48 @@ extension YouTubeClient {
     }
 
     func addToWatchLater(videoId: String) async throws {
-        try await self.editWatchLater(["addedVideoId": videoId, "action": "ACTION_ADD_VIDEO"])
+        try await self.add(videoId: videoId, toPlaylist: "WL")
     }
 
     func removeFromWatchLater(videoId: String) async throws {
-        try await self.editWatchLater(["removedVideoId": videoId, "action": "ACTION_REMOVE_VIDEO_BY_VIDEO_ID"])
+        try await self.remove(videoId: videoId, fromPlaylist: "WL")
     }
 
-    private func editWatchLater(_ action: [String: Any]) async throws {
-        _ = try await self.request("browse/edit_playlist", body: ["playlistId": "WL", "actions": [action]])
+    func add(videoId: String, toPlaylist playlistId: String) async throws {
+        try await self.editPlaylist(playlistId, ["addedVideoId": videoId, "action": "ACTION_ADD_VIDEO"])
+    }
+
+    func remove(videoId: String, fromPlaylist playlistId: String) async throws {
+        try await self.editPlaylist(playlistId, ["removedVideoId": videoId, "action": "ACTION_REMOVE_VIDEO_BY_VIDEO_ID"])
+    }
+
+    private func editPlaylist(_ playlistId: String, _ action: [String: Any]) async throws {
+        _ = try await self.request("browse/edit_playlist", body: ["playlistId": playlistId, "actions": [action]])
+        self.dropPersonalCache()
+    }
+
+    /// The account's playlists for "Save to…", each marked when it already holds the video.
+    func playlistOptions(for videoId: String) async throws -> [YouTubePlaylistOption] {
+        let data = try await self.request(
+            "playlist/get_add_to_playlist", body: ["videoIds": [videoId], "excludeWatchLater": false]
+        )
+        return YouTubeAddToPlaylistParser.parse(data)
+    }
+
+    /// Creates a playlist holding the video; returns its id when YouTube's answer carries it.
+    func createPlaylist(title: String, isPrivate: Bool, videoId: String) async throws -> String? {
+        let data = try await self.request("playlist/create", body: [
+            "title": title,
+            "privacyStatus": isPrivate ? "PRIVATE" : "PUBLIC",
+            "videoIds": [videoId],
+        ])
+        self.dropPersonalCache()
+        return data["playlistId"] as? String
+    }
+
+    /// Takes a video out of the watch history (its "Remove from watch history" token).
+    func removeFromHistory(token: String) async throws {
+        _ = try await self.request("feedback", body: ["feedbackTokens": [token]])
         self.dropPersonalCache()
     }
 
