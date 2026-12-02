@@ -1,0 +1,21 @@
+{"items":[
+ {"guideSectionRenderer":{"items":[
+  {"guideEntryRenderer":{"formattedTitle":{"simpleText":"Home"},"navigationEndpoint":{"browseEndpoint":{"browseId":"FEwhat_to_watch"}}}}
+ ]}},
+ {"guideSubscriptionsSectionRenderer":{"formattedTitle":{"simpleText":"Subscriptions"},"items":[
+  {"guideCollapsibleSectionEntryRenderer":{"headerEntry":{"guideEntryRenderer":{"formattedTitle":{"simpleText":"Subscriptions"},"navigationEndpoint":{"browseEndpoint":{"browseId":"FEsubscriptions"}}}}}},
+  {"guideEntryRenderer":{"navigationEndpoint":{"browseEndpoint":{"browseId":"UCsampleChannel000000001","canonicalBaseUrl":"/@firstchannel"}},"thumbnail":{"thumbnails":[{"url":"https://yt3.ggpht.com/avatar-one=s88-c-k-c0x00ffffff-no-rj"}]},"badges":{"liveBroadcasting":false},"formattedTitle":{"simpleText":"First Channel"},"presentationStyle":"GUIDE_ENTRY_PRESENTATION_STYLE_NEW_CONTENT"}},
+  {"guideEntryRenderer":{"navigationEndpoint":{"browseEndpoint":{"browseId":"UCsampleChannel000000002","canonicalBaseUrl":"/channel/UCsampleChannel000000002"}},"thumbnail":{"thumbnails":[{"url":"https://yt3.ggpht.com/avatar-two=s88-c-k-c0x00ffffff-no-rj"}]},"badges":{"liveBroadcasting":true},"formattedTitle":{"simpleText":"Second Channel"},"presentationStyle":"GUIDE_ENTRY_PRESENTATION_STYLE_NONE"}},
+  {"guideCollapsibleEntryRenderer":{
+   "expanderItem":{"guideEntryRenderer":{"formattedTitle":{"simpleText":"Show more"}}},
+   "expandableItems":[
+    {"guideEntryRenderer":{"navigationEndpoint":{"browseEndpoint":{"browseId":"UCsampleChannel000000003","canonicalBaseUrl":"/@thirdchannel"}},"thumbnail":{"thumbnails":[{"url":"https://yt3.ggpht.com/avatar-three=s88-c-k-c0x00ffffff-no-rj"}]},"formattedTitle":{"simpleText":"Third Channel"},"presentationStyle":"GUIDE_ENTRY_PRESENTATION_STYLE_NONE"}},
+    {"guideEntryRenderer":{"navigationEndpoint":{"browseEndpoint":{"browseId":"UCsampleChannel000000001","canonicalBaseUrl":"/@firstchannel"}},"formattedTitle":{"simpleText":"First Channel"}}},
+    {"guideEntryRenderer":{"navigationEndpoint":{"browseEndpoint":{"browseId":"FEchannels"}},"formattedTitle":{"simpleText":"All subscriptions"}}}
+   ],
+   "collapserItem":{"guideEntryRenderer":{"formattedTitle":{"simpleText":"Show fewer"}}}}}
+ ]}},
+ {"guideSectionRenderer":{"formattedTitle":{"simpleText":"Explore"},"items":[
+  {"guideEntryRenderer":{"navigationEndpoint":{"browseEndpoint":{"browseId":"UCsystemMusicChannel0000"}},"formattedTitle":{"simpleText":"Music"}}}
+ ]}}
+]}

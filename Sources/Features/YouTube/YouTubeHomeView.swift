@@ -6,9 +6,6 @@ struct YouTubeHomeView: View {
     @Environment(AppEnvironment.self) private var environment
     let model: YouTubeHomeModel
 
-    private static let gridMinimum: CGFloat = Platform.isMac ? 260 : 300
-    private static let shelfCardWidth: CGFloat = Platform.isMac ? 260 : 240
-
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 24) {
@@ -39,15 +36,8 @@ struct YouTubeHomeView: View {
             if self.model.feed.isEmpty {
                 ContentUnavailableView("No videos yet.", systemImage: "play.rectangle")
             } else {
-                ForEach(self.model.feed.sections) { section in
-                    if let title = section.title {
-                        self.shelf(title: title, videos: section.videos)
-                    } else {
-                        self.grid(section.videos)
-                    }
-                }
-                if self.model.isLoadingMore {
-                    ProgressView().frame(maxWidth: .infinity)
+                YouTubeFeedContent(feed: self.model.feed, isLoadingMore: self.model.isLoadingMore) { video in
+                    await self.model.loadMoreIfNeeded(after: video)
                 }
             }
         }
@@ -56,6 +46,21 @@ struct YouTubeHomeView: View {
     private var chipBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                // iOS has no Explore tab: it opens from here, as in YouTube's app. The Mac has it
+                // in the sidebar.
+                if !Platform.isMac {
+                    NavigationLink(value: YouTubeRoute.explore) {
+                        Image(systemName: YouTubeSection.explore.systemImage)
+                            .font(.subheadline.weight(.medium))
+                            .frame(width: 18, height: 18)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(.quaternary, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(YouTubeSection.explore.title))
+                    Divider().frame(height: 22)
+                }
                 ForEach(self.model.chips) { chip in
                     FilterChip(title: chip.title, isSelected: chip == self.model.selectedChip) {
                         Task { await self.model.select(chip) }
@@ -63,39 +68,6 @@ struct YouTubeHomeView: View {
                 }
             }
             .padding(.horizontal, AdaptiveLayout.horizontalPadding)
-        }
-    }
-
-    private func grid(_ videos: [YouTubeVideo]) -> some View {
-        LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: Self.gridMinimum), spacing: 16, alignment: .top)],
-            alignment: .leading,
-            spacing: 24
-        ) {
-            ForEach(videos) { video in
-                Button { self.environment.openVideo(video) } label: { VideoCard(video: video) }
-                    .buttonStyle(.plain)
-                    .task { await self.model.loadMoreIfNeeded(after: video) }
-            }
-        }
-        .padding(.horizontal, AdaptiveLayout.horizontalPadding)
-    }
-
-    private func shelf(title: String, videos: [YouTubeVideo]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(.title3.weight(.bold))
-                .padding(.horizontal, AdaptiveLayout.horizontalPadding)
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: AdaptiveLayout.cardSpacing) {
-                    ForEach(videos) { video in
-                        Button { self.environment.openVideo(video) } label: { VideoCard(video: video) }
-                            .buttonStyle(.plain)
-                            .frame(width: Self.shelfCardWidth)
-                    }
-                }
-                .padding(.horizontal, AdaptiveLayout.horizontalPadding)
-            }
         }
     }
 }

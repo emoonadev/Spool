@@ -21,6 +21,8 @@ final class AppEnvironment {
     let youtubeWatch: YouTubeWatchModel
     /// YouTube search, kept across source switches.
     let youtubeSearch: YouTubeSearchModel
+    let youtubeSubscriptions: YouTubeSubscriptionsModel
+    let youtubeExplore: YouTubeExploreModel
     let player: WebPlayer
     /// The video engine (YouTube source). Never plays at the same time as `player`.
     let youtubePlayer: YouTubePlayer
@@ -201,6 +203,8 @@ final class AppEnvironment {
         self.youtubeHome = YouTubeHomeModel(client: self.youtube)
         self.youtubeWatch = YouTubeWatchModel(client: self.youtube)
         self.youtubeSearch = YouTubeSearchModel(client: self.youtube)
+        self.youtubeSubscriptions = YouTubeSubscriptionsModel(client: self.youtube)
+        self.youtubeExplore = YouTubeExploreModel(client: self.youtube)
         self.player = WebPlayer(dataStore: { accounts.activeDataStore })
         self.youtubePlayer = YouTubePlayer(dataStore: { accounts.activeDataStore })
         self.client.brandIdProvider = { accounts.active?.brandId }

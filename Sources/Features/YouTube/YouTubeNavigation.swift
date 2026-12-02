@@ -9,6 +9,10 @@ extension View {
                 YouTubeChannelView(channelId: id, fallbackName: name)
             case let .playlist(id, title):
                 YouTubePlaylistView(playlistId: id, fallbackTitle: title)
+            case .subscribedChannels:
+                YouTubeSubscribedChannelsView()
+            case .explore:
+                YouTubeExploreRoute()
             }
         }
     }
@@ -33,5 +37,16 @@ struct YouTubeVideoContextMenu: View {
         if let url = self.video.watchURL {
             ShareLink(item: url)
         }
+    }
+}
+
+/// Explore pushed from Home (iOS), with its own title.
+private struct YouTubeExploreRoute: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        YouTubeExploreView(model: self.environment.youtubeExplore)
+            .navigationTitle(YouTubeSection.explore.title)
+            .inlineNavigationTitle()
     }
 }

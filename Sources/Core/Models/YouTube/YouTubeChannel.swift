@@ -31,3 +31,13 @@ struct YouTubeChannel: Identifiable, Hashable, Sendable {
         self.thumbnailURL = thumbnailURL
     }
 }
+
+/// A channel the account subscribes to, as the guide lists it: most recently active first.
+struct YouTubeSubscription: Identifiable, Hashable, Sendable {
+    let channel: YouTubeChannel
+    /// The guide's dot: the channel posted something not watched yet.
+    let hasNewContent: Bool
+    let isLive: Bool
+
+    var id: String { self.channel.channelId }
+}

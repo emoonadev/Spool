@@ -21,6 +21,10 @@ struct YouTubeSectionView: View {
             YouTubeHomeView(model: self.environment.youtubeHome)
         } else if self.section == .search {
             YouTubeSearchView(model: self.environment.youtubeSearch)
+        } else if self.section == .subscriptions {
+            YouTubeSubscriptionsView(model: self.environment.youtubeSubscriptions)
+        } else if self.section == .explore {
+            YouTubeExploreView(model: self.environment.youtubeExplore)
         } else {
             ContentUnavailableView {
                 Label(self.section.title, systemImage: self.section.systemImage)

@@ -23,4 +23,20 @@ extension YouTubeClient {
         let data = try await self.request("browse", body: ["continuation": token], ttl: APICache.TTL.home)
         return YouTubeFeedParser.parseContinuation(data)
     }
+
+    /// The subscriptions feed: newest uploads of the subscribed channels. Signed in only.
+    func subscriptions(forceRefresh: Bool = false) async throws -> YouTubeFeed {
+        let data = try await self.request(
+            "browse", body: ["browseId": "FEsubscriptions"], ttl: APICache.TTL.home, bypassCache: forceRefresh
+        )
+        return YouTubeFeedParser.parse(data)
+    }
+
+    /// The subscribed channels, from the guide (the side menu of youtube.com). Signed in only.
+    func subscribedChannels(forceRefresh: Bool = false) async throws -> [YouTubeSubscription] {
+        let data = try await self.request(
+            "guide", body: [:], ttl: APICache.TTL.library, bypassCache: forceRefresh, authPolicy: .required
+        )
+        return YouTubeGuideParser.subscriptions(data)
+    }
 }

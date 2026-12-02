@@ -191,6 +191,16 @@
         }
       }
     },
+    "A–Z" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A–Z"
+          }
+        }
+      }
+    },
     "About" : {
       "localizations" : {
         "fr" : {
@@ -370,7 +380,6 @@
       }
     },
     "All" : {
-      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -386,46 +395,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autoriser les notifications dans Réglages Système"
-          }
-        }
-      }
-    },
-    "Go to Channel" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voir la chaîne"
-          }
-        }
-      }
-    },
-    "No playlists." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune playlist."
-          }
-        }
-      }
-    },
-    "This channel is not available." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cette chaîne n’est pas disponible."
-          }
-        }
-      }
-    },
-    "Your recent YouTube searches are shared through the same folder." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tes recherches YouTube récentes sont partagées par le même dossier."
           }
         }
       }
@@ -1065,6 +1034,16 @@
         }
       }
     },
+    "Go to Channel" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir la chaîne"
+          }
+        }
+      }
+    },
     "Haptic feedback" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1470,6 +1449,16 @@
         }
       }
     },
+    "Most relevant" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les plus pertinentes"
+          }
+        }
+      }
+    },
     "Mostly around %@" : {
       "localizations" : {
         "fr" : {
@@ -1649,6 +1638,16 @@
         }
       }
     },
+    "New videos" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelles vidéos"
+          }
+        }
+      }
+    },
     "News" : {
       "localizations" : {
         "fr" : {
@@ -1712,6 +1711,16 @@
         }
       }
     },
+    "No playlists." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune playlist."
+          }
+        }
+      }
+    },
     "No podcasts to show" : {
       "localizations" : {
         "fr" : {
@@ -1754,6 +1763,16 @@
         }
       }
     },
+    "No subscriptions." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun abonnement."
+          }
+        }
+      }
+    },
     "No videos yet." : {
       "localizations" : {
         "fr" : {
@@ -1782,6 +1801,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune lecture"
+          }
+        }
+      }
+    },
+    "Nothing here right now." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien pour le moment."
           }
         }
       }
@@ -2923,6 +2952,16 @@
         }
       }
     },
+    "Sort" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trier"
+          }
+        }
+      }
+    },
     "Source" : {
       "localizations" : {
         "fr" : {
@@ -3106,6 +3145,16 @@
         }
       }
     },
+    "This channel is not available." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette chaîne n’est pas disponible."
+          }
+        }
+      }
+    },
     "This page is coming soon." : {
       "localizations" : {
         "fr" : {
@@ -3207,6 +3256,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vidéos"
+          }
+        }
+      }
+    },
+    "Videos from the channels you subscribe to show up here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les vidéos des chaînes auxquelles vous êtes abonné apparaissent ici."
           }
         }
       }
@@ -3324,6 +3383,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos podcasts"
+          }
+        }
+      }
+    },
+    "Your recent YouTube searches are shared through the same folder." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes recherches YouTube récentes sont partagées par le même dossier."
           }
         }
       }

@@ -4,6 +4,10 @@ import Foundation
 enum YouTubeRoute: Hashable, Sendable {
     case channel(id: String, name: String?)
     case playlist(id: String, title: String?)
+    /// Every subscribed channel (from the Subscriptions page).
+    case subscribedChannels
+    /// The Explore page (iOS opens it from Home; the Mac has it in the sidebar).
+    case explore
 }
 
 /// A channel page: its header and which tabs it has.
