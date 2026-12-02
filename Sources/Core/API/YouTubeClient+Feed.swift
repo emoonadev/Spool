@@ -39,4 +39,26 @@ extension YouTubeClient {
         )
         return YouTubeGuideParser.subscriptions(data)
     }
+
+    /// The watch history, one section per day, newest first. Signed in only.
+    func history(forceRefresh: Bool = false) async throws -> YouTubeFeed {
+        let data = try await self.request(
+            "browse", body: ["browseId": "FEhistory"], ttl: APICache.TTL.search, bypassCache: forceRefresh
+        )
+        return YouTubeHistoryParser.parse(data)
+    }
+
+    /// Older days of the history.
+    func historyContinuation(_ token: String) async throws -> YouTubeFeed {
+        let data = try await self.request("browse", body: ["continuation": token], authPolicy: .required)
+        return YouTubeHistoryParser.parseContinuation(data)
+    }
+
+    /// The account's playlists, Liked videos and Watch Later included. Signed in only.
+    func libraryPlaylists(forceRefresh: Bool = false) async throws -> [YouTubePlaylist] {
+        let data = try await self.request(
+            "browse", body: ["browseId": "FEplaylist_aggregation"], ttl: APICache.TTL.library, bypassCache: forceRefresh
+        )
+        return YouTubeChannelParser.playlists(data).playlists
+    }
 }

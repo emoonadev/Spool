@@ -13,6 +13,8 @@ extension View {
                 YouTubeSubscribedChannelsView()
             case .explore:
                 YouTubeExploreRoute()
+            case .history:
+                YouTubeHistoryRoute()
             }
         }
     }
@@ -29,10 +31,21 @@ extension YouTubeVideo {
 struct YouTubeVideoContextMenu: View {
     @Environment(AppEnvironment.self) private var environment
     let video: YouTubeVideo
+    /// Shown in Watch Later: takes the video out of it.
+    var onRemoveFromWatchLater: (() -> Void)?
 
     var body: some View {
         if let route = self.video.channelRoute {
             Button("Go to Channel", systemImage: "person.crop.square") { self.environment.openYouTube(route) }
+        }
+        if self.environment.auth.state == .signedIn {
+            if let remove = self.onRemoveFromWatchLater {
+                Button("Remove from Watch Later", systemImage: "minus.circle", role: .destructive, action: remove)
+            } else {
+                Button("Save to Watch Later", systemImage: "clock") {
+                    Task { await self.environment.saveToWatchLater(self.video) }
+                }
+            }
         }
         if let url = self.video.watchURL {
             ShareLink(item: url)
@@ -47,6 +60,17 @@ private struct YouTubeExploreRoute: View {
     var body: some View {
         YouTubeExploreView(model: self.environment.youtubeExplore)
             .navigationTitle(YouTubeSection.explore.title)
+            .inlineNavigationTitle()
+    }
+}
+
+/// The history pushed from Library (iOS), with its own title.
+private struct YouTubeHistoryRoute: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        YouTubeHistoryView(model: self.environment.youtubeHistory)
+            .navigationTitle(YouTubeSection.history.title)
             .inlineNavigationTitle()
     }
 }

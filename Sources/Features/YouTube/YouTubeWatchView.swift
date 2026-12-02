@@ -569,6 +569,7 @@ struct YouTubeWatchDetailsView: View {
     let showsUpNext: Bool
 
     @State private var isDescriptionExpanded = false
+    @State private var isConfirmingUnsubscribe = false
 
     var body: some View {
         let state = self.environment.youtubePlayer.state
@@ -590,21 +591,37 @@ struct YouTubeWatchDetailsView: View {
                 }
             }
 
-            if let channel = details?.channel {
-                Button {
-                    self.environment.openYouTube(.channel(id: channel.channelId, name: channel.name))
-                } label: {
+            HStack(spacing: 12) {
+                if let channel = details?.channel {
+                    Button {
+                        self.environment.openYouTube(.channel(id: channel.channelId, name: channel.name))
+                    } label: {
+                        self.channelRow(details: details, state: state)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                } else {
                     self.channelRow(details: details, state: state)
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-            } else {
-                self.channelRow(details: details, state: state)
+                if let subscribed = details?.isSubscribed {
+                    self.subscribeButton(isSubscribed: subscribed, channelName: details?.channel?.name)
+                }
             }
 
-            if let url = self.environment.currentVideo?.watchURL {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    if let status = details?.likeStatus {
+                        self.rateButtons(status)
+                    }
+                    if self.environment.auth.state == .signedIn, let video = self.environment.currentVideo {
+                        Button {
+                            Task { await self.environment.saveToWatchLater(video) }
+                        } label: {
+                            Label("Watch Later", systemImage: "clock")
+                        }
+                        .buttonStyle(WatchActionStyle())
+                    }
+                    if let url = self.environment.currentVideo?.watchURL {
                         ShareLink(item: url) {
                             Label("Share", systemImage: "square.and.arrow.up")
                         }
@@ -653,6 +670,74 @@ struct YouTubeWatchDetailsView: View {
         }
     }
 
+    /// Like and dislike: a second tap on the active one clears the rating.
+    private func rateButtons(_ status: YouTubeLikeStatus) -> some View {
+        HStack(spacing: 0) {
+            Button {
+                self.rate(status == .like ? .indifferent : .like)
+            } label: {
+                Label("Like", systemImage: status == .like ? "hand.thumbsup.fill" : "hand.thumbsup")
+            }
+            .accessibilityAddTraits(status == .like ? .isSelected : [])
+            Divider().frame(height: 18).padding(.horizontal, 2)
+            Button {
+                self.rate(status == .dislike ? .indifferent : .dislike)
+            } label: {
+                Label("Dislike", systemImage: status == .dislike ? "hand.thumbsdown.fill" : "hand.thumbsdown")
+                    .labelStyle(.iconOnly)
+            }
+            .accessibilityAddTraits(status == .dislike ? .isSelected : [])
+        }
+        .buttonStyle(WatchActionStyle(isGrouped: true))
+        .background(.quaternary.opacity(0.6), in: Capsule())
+    }
+
+    private func rate(_ status: YouTubeLikeStatus) {
+        Task {
+            do {
+                try await self.environment.youtubeWatch.rate(status)
+            } catch {
+                self.environment.player.showNotice(String(localized: "Couldn't update the rating"))
+            }
+        }
+    }
+
+    private func subscribeButton(isSubscribed: Bool, channelName: String?) -> some View {
+        Button {
+            if isSubscribed {
+                self.isConfirmingUnsubscribe = true
+            } else {
+                self.setSubscribed(true)
+            }
+        } label: {
+            Text(isSubscribed ? "Subscribed" : "Subscribe")
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(isSubscribed ? AnyShapeStyle(.quaternary.opacity(0.6)) : AnyShapeStyle(Color.primary), in: Capsule())
+                .foregroundStyle(isSubscribed ? AnyShapeStyle(.primary) : AnyShapeStyle(.background))
+        }
+        .buttonStyle(.plain)
+        .confirmationDialog(
+            Text("Unsubscribe from \(channelName ?? "")?"),
+            isPresented: self.$isConfirmingUnsubscribe,
+            titleVisibility: .visible
+        ) {
+            Button("Unsubscribe", role: .destructive) { self.setSubscribed(false) }
+        }
+    }
+
+    private func setSubscribed(_ subscribed: Bool) {
+        Task {
+            do {
+                try await self.environment.youtubeWatch.setSubscribed(subscribed)
+                self.environment.youtubeSubscriptions.markStale()
+            } catch {
+                self.environment.player.showNotice(String(localized: "Couldn't update the subscription"))
+            }
+        }
+    }
+
     private func descriptionCard(_ text: String, details: YouTubeWatchDetails?) -> some View {
         Button {
             withAnimation(.easeInOut(duration: 0.25)) { self.isDescriptionExpanded.toggle() }
@@ -678,12 +763,19 @@ struct YouTubeWatchDetailsView: View {
 }
 
 private struct WatchActionStyle: ButtonStyle {
+    /// Inside a shared capsule (like / dislike): no capsule of its own.
+    var isGrouped = false
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(.quaternary.opacity(configuration.isPressed ? 1 : 0.6), in: Capsule())
+            .background(
+                .quaternary.opacity(self.isGrouped ? (configuration.isPressed ? 0.6 : 0) : (configuration.isPressed ? 1 : 0.6)),
+                in: Capsule()
+            )
+            .contentShape(Capsule())
     }
 }
 

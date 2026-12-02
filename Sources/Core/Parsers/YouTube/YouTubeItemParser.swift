@@ -401,10 +401,12 @@ enum YouTubeItemParser {
     /// Duration or count badge text from the lockup's thumbnail overlay,
     /// e.g. "17:10" for videos or "120 videos" for playlists.
     private static func thumbnailBadgeText(of lockup: [String: Any]) -> String? {
-        let overlays = (
-            (lockup["contentImage"] as? [String: Any])?["thumbnailViewModel"]
-                as? [String: Any]
-        )?["overlays"] as? [[String: Any]] ?? []
+        let image = lockup["contentImage"] as? [String: Any]
+        // Playlists stack their poster in a collection wrapper (`primaryThumbnail`).
+        let collection = (image?["collectionThumbnailViewModel"] as? [String: Any])?["primaryThumbnail"] as? [String: Any]
+        let thumbnail = image?["thumbnailViewModel"] as? [String: Any]
+            ?? collection?["thumbnailViewModel"] as? [String: Any]
+        let overlays = thumbnail?["overlays"] as? [[String: Any]] ?? []
 
         for overlay in overlays {
             let badges = (overlay["thumbnailBottomOverlayViewModel"] as? [String: Any])?["badges"]

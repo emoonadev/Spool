@@ -20,6 +20,8 @@ struct MainTabView: View {
         }
         .fullScreenCover(isPresented: Bindable(self.environment).isVideoPresented) {
             NavigationStack { YouTubeWatchView() }
+                // The cover hides the shell's banner: confirmations of the watch actions.
+                .queueNoticeBanner()
                 .presentationBackground(.clear)
         }
         .onChange(of: source, initial: true) { _, source in

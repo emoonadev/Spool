@@ -76,6 +76,11 @@ final class YouTubeSubscriptionsModel {
         self.feed.append(page)
     }
 
+    /// A subscription changed elsewhere: the next visit loads the page again.
+    func markStale() {
+        self.loadedScope = nil
+    }
+
     private var isFailed: Bool {
         if case .failed = self.phase { true } else { false }
     }

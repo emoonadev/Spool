@@ -30,7 +30,19 @@ enum YouTubeWatchParser {
                 if let owner = (info["owner"] as? [String: Any])?["videoOwnerRenderer"] as? [String: Any] {
                     details.channel = self.channel(fromOwner: owner)
                 }
+                // A guest gets a sign-in button instead: no state.
+                if let button = ResponseTreeSearch.firstDictionary(named: "subscribeButtonRenderer", in: info) {
+                    details.isSubscribed = button["subscribed"] as? Bool
+                }
             }
+        }
+
+        // The like button's state: `likeStatusEntity` (in the button and in the framework
+        // updates). Absent for a guest.
+        if let entity = ResponseTreeSearch.firstDictionary(named: "likeStatusEntity", in: primary),
+           let raw = entity["likeStatus"] as? String
+        {
+            details.likeStatus = YouTubeLikeStatus(rawValue: raw)
         }
 
         if let secondary = results?["secondaryResults"] {

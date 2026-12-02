@@ -25,6 +25,14 @@ struct YouTubeSectionView: View {
             YouTubeSubscriptionsView(model: self.environment.youtubeSubscriptions)
         } else if self.section == .explore {
             YouTubeExploreView(model: self.environment.youtubeExplore)
+        } else if self.section == .library {
+            YouTubeLibraryView(model: self.environment.youtubeLibrary)
+        } else if self.section == .history {
+            YouTubeHistoryView(model: self.environment.youtubeHistory)
+        } else if self.section == .watchLater {
+            YouTubePlaylistView(playlistId: "WL", fallbackTitle: nil)
+        } else if self.section == .likedVideos {
+            YouTubePlaylistView(playlistId: "LL", fallbackTitle: nil)
         } else {
             ContentUnavailableView {
                 Label(self.section.title, systemImage: self.section.systemImage)

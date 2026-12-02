@@ -17,4 +17,24 @@ struct YouTubeWatchDetails: Hashable, Sendable {
     var related: [YouTubeVideo]
     /// Token for more related videos.
     var relatedContinuation: String?
+    /// The account's rating; `nil` for a guest.
+    var likeStatus: YouTubeLikeStatus?
+    /// Whether the account subscribes to the channel; `nil` for a guest.
+    var isSubscribed: Bool?
+}
+
+/// The account's rating of a video (`likeStatusEntity.likeStatus`).
+enum YouTubeLikeStatus: String, Hashable, Sendable {
+    case like = "LIKE"
+    case dislike = "DISLIKE"
+    case indifferent = "INDIFFERENT"
+
+    /// The endpoint that sets this rating.
+    var endpoint: String {
+        switch self {
+        case .like: "like/like"
+        case .dislike: "like/dislike"
+        case .indifferent: "like/removelike"
+        }
+    }
 }

@@ -75,6 +75,34 @@ final class YouTubeWatchModel {
         self.details = details
     }
 
+    // MARK: - Account actions
+
+    /// Rates the video: shown at once, put back if YouTube refuses.
+    func rate(_ status: YouTubeLikeStatus) async throws {
+        guard let details, details.likeStatus != nil else { return }
+        let previous = details.likeStatus
+        self.details?.likeStatus = status
+        do {
+            try await self.client.rate(videoId: details.videoId, status)
+        } catch {
+            if self.details?.videoId == details.videoId { self.details?.likeStatus = previous }
+            throw error
+        }
+    }
+
+    /// Subscribes to (or leaves) the video's channel: shown at once, put back if YouTube refuses.
+    func setSubscribed(_ subscribed: Bool) async throws {
+        guard let details, let channelId = details.channel?.channelId, details.isSubscribed != nil else { return }
+        let previous = details.isSubscribed
+        self.details?.isSubscribed = subscribed
+        do {
+            try await self.client.setSubscribed(subscribed, channelId: channelId)
+        } catch {
+            if self.details?.videoId == details.videoId { self.details?.isSubscribed = previous }
+            throw error
+        }
+    }
+
     /// More of Up Next when its last row appears.
     func loadMoreIfNeeded(after video: YouTubeVideo) async {
         guard let details, let token = details.relatedContinuation, !self.isLoadingMore,

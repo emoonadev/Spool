@@ -35,6 +35,19 @@ final class YouTubePlaylistModel {
         }
     }
 
+    /// Takes a video out of Watch Later: gone at once, put back if YouTube refuses.
+    func removeFromWatchLater(_ video: YouTubeVideo) async throws {
+        guard let index = self.page?.videos.firstIndex(where: { $0.videoId == video.videoId }) else { return }
+        self.page?.videos.remove(at: index)
+        do {
+            try await self.client.removeFromWatchLater(videoId: video.videoId)
+        } catch {
+            let count = self.page?.videos.count ?? 0
+            self.page?.videos.insert(video, at: min(index, count))
+            throw error
+        }
+    }
+
     func loadMore(after video: YouTubeVideo) async {
         guard let page, let token = page.continuation, !self.isLoadingMore,
               page.videos.last?.videoId == video.videoId
@@ -90,7 +103,17 @@ struct YouTubePlaylistView: View {
                         YouTubeVideoRow(video: video)
                     }
                     .buttonStyle(.plain)
-                    .contextMenu { YouTubeVideoContextMenu(video: video) }
+                    .contextMenu {
+                        YouTubeVideoContextMenu(video: video, onRemoveFromWatchLater: self.playlistId == "WL" ? {
+                            Task {
+                                do {
+                                    try await model.removeFromWatchLater(video)
+                                } catch {
+                                    self.environment.player.showNotice(String(localized: "Couldn't remove from Watch Later"))
+                                }
+                            }
+                        } : nil)
+                    }
                     .task { await model.loadMore(after: video) }
                 }
                 if model.isLoadingMore {

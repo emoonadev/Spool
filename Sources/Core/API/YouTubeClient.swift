@@ -126,6 +126,12 @@ final class YouTubeClient {
         ]
     }
 
+    /// Drops the cached YouTube pages after an account action (likes, subscriptions, Watch
+    /// Later), so the next visit shows the change.
+    func dropPersonalCache() {
+        self.cache.invalidate(matching: Self.cachePrefix)
+    }
+
     // MARK: - Request plumbing
 
     func request(

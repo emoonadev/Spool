@@ -8,6 +8,8 @@ enum YouTubeRoute: Hashable, Sendable {
     case subscribedChannels
     /// The Explore page (iOS opens it from Home; the Mac has it in the sidebar).
     case explore
+    /// The watch history (iOS opens it from Library; the Mac has it in the sidebar).
+    case history
 }
 
 /// A channel page: its header and which tabs it has.

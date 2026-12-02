@@ -23,6 +23,8 @@ final class AppEnvironment {
     let youtubeSearch: YouTubeSearchModel
     let youtubeSubscriptions: YouTubeSubscriptionsModel
     let youtubeExplore: YouTubeExploreModel
+    let youtubeHistory: YouTubeHistoryModel
+    let youtubeLibrary: YouTubeLibraryModel
     let player: WebPlayer
     /// The video engine (YouTube source). Never plays at the same time as `player`.
     let youtubePlayer: YouTubePlayer
@@ -83,6 +85,16 @@ final class AppEnvironment {
         guard queue.indices.contains(index) else { return }
         self.youtubeWatch.setQueue(queue, title: title)
         self.playVideo(queue[index])
+    }
+
+    /// Adds a video to Watch Later, with a short confirmation.
+    func saveToWatchLater(_ video: YouTubeVideo) async {
+        do {
+            try await self.youtube.addToWatchLater(videoId: video.videoId)
+            self.player.showNotice(String(localized: "Saved to Watch Later"))
+        } catch {
+            self.player.showNotice(String(localized: "Couldn't save to Watch Later"))
+        }
     }
 
     /// The video fills the window (macOS: window full screen, sidebar and player bar hidden).
@@ -205,6 +217,8 @@ final class AppEnvironment {
         self.youtubeSearch = YouTubeSearchModel(client: self.youtube)
         self.youtubeSubscriptions = YouTubeSubscriptionsModel(client: self.youtube)
         self.youtubeExplore = YouTubeExploreModel(client: self.youtube)
+        self.youtubeHistory = YouTubeHistoryModel(client: self.youtube)
+        self.youtubeLibrary = YouTubeLibraryModel(client: self.youtube)
         self.player = WebPlayer(dataStore: { accounts.activeDataStore })
         self.youtubePlayer = YouTubePlayer(dataStore: { accounts.activeDataStore })
         self.client.brandIdProvider = { accounts.active?.brandId }

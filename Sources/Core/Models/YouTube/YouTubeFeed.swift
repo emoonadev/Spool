@@ -14,13 +14,14 @@ struct YouTubeFeed: Hashable, Sendable {
     var videos: [YouTubeVideo] { self.sections.flatMap(\.videos) }
     var isEmpty: Bool { self.sections.allSatisfy(\.videos.isEmpty) }
 
-    /// Appends a continuation page: loose videos extend the last grid, shelves follow.
+    /// Appends a continuation page: loose videos extend the last grid, shelves follow, and a day
+    /// of the history split across two pages stays one section.
     mutating func append(_ page: YouTubeFeed) {
         var known = Set(self.videos.map(\.videoId))
         for var section in page.sections {
             section.videos = section.videos.filter { known.insert($0.videoId).inserted }
             guard !section.videos.isEmpty else { continue }
-            if section.title == nil, let last = self.sections.indices.last, self.sections[last].title == nil {
+            if let last = self.sections.indices.last, self.sections[last].title == section.title {
                 self.sections[last].videos += section.videos
             } else {
                 self.sections.append(section)
