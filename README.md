@@ -32,11 +32,19 @@ guest mode.
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/ios-music.png" alt="YouTube Music on iPhone" width="260"></td>
-    <td align="center"><img src="docs/screenshots/ios-youtube.png" alt="YouTube on iPhone" width="260"></td>
+    <td align="center"><img src="docs/screenshots/ios-music-player.png" alt="Now Playing on iPhone" width="260"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Music</b><br>Shelves, tab bar and mini player</sub></td>
+    <td align="center"><sub><b>Now Playing</b><br>Artwork-tinted, lyrics, AirPlay and queue</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/ios-youtube.png" alt="YouTube on iPhone" width="260"></td>
+    <td align="center"><img src="docs/screenshots/ios-youtube-player.png" alt="Video player on iPhone" width="260"></td>
+  </tr>
+  <tr>
     <td align="center"><sub><b>YouTube</b><br>Feeds, Shorts, subscriptions and library</sub></td>
+    <td align="center"><sub><b>Video player</b><br>Native controls, comments and Up Next</sub></td>
   </tr>
 </table>
 
@@ -45,11 +53,19 @@ guest mode.
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/mac-music.png" alt="YouTube Music on Mac" width="420"></td>
-    <td align="center"><img src="docs/screenshots/mac-youtube.png" alt="YouTube on Mac" width="420"></td>
+    <td align="center"><img src="docs/screenshots/mac-music-player.png" alt="Queue on Mac" width="420"></td>
   </tr>
   <tr>
     <td align="center"><sub><b>Music</b><br>Sidebar, shelves and player bar</sub></td>
+    <td align="center"><sub><b>Queue</b><br>Up Next and lyrics in a side panel</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/mac-youtube.png" alt="YouTube on Mac" width="420"></td>
+    <td align="center"><img src="docs/screenshots/mac-youtube-player.png" alt="Video player on Mac" width="420"></td>
+  </tr>
+  <tr>
     <td align="center"><sub><b>YouTube</b><br>The same window, with videos</sub></td>
+    <td align="center"><sub><b>Video player</b><br>Picture in Picture, quality, captions, Up Next</sub></td>
   </tr>
 </table>
 
