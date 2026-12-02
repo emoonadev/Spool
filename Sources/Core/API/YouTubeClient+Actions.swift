@@ -28,4 +28,32 @@ extension YouTubeClient {
         _ = try await self.request("browse/edit_playlist", body: ["playlistId": "WL", "actions": [action]])
         self.dropPersonalCache()
     }
+
+    // MARK: - Comments
+
+    /// Likes, dislikes, or clears either: the comment's own action token for that change.
+    func performCommentAction(_ action: String) async throws {
+        _ = try await self.request("comment/perform_comment_action", body: ["actions": [action]])
+    }
+
+    /// Posts a comment; returns it as YouTube shows it, when the answer carries it.
+    func postComment(_ text: String, params: String) async throws -> YouTubeComment? {
+        let data = try await self.request("comment/create_comment", body: ["commentText": text, "createCommentParams": params])
+        return YouTubeCommentsParser.createdComment(in: data)
+    }
+
+    /// Replies to a comment; returns the reply when the answer carries it.
+    func postReply(_ text: String, params: String) async throws -> YouTubeComment? {
+        let data = try await self.request("comment/create_comment_reply", body: ["commentText": text, "createReplyParams": params])
+        return YouTubeCommentsParser.createdComment(in: data)
+    }
+
+    /// Changes the text of the account's comment (or reply).
+    func editComment(_ text: String, params: String, isReply: Bool) async throws {
+        if isReply {
+            _ = try await self.request("comment/update_comment_reply", body: ["replyText": text, "updateReplyParams": params])
+        } else {
+            _ = try await self.request("comment/update_comment", body: ["commentText": text, "updateCommentParams": params])
+        }
+    }
 }

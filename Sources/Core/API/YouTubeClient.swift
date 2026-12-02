@@ -64,7 +64,8 @@ final class YouTubeClient {
         "like/like", "like/dislike", "like/removelike",
         "subscription/subscribe", "subscription/unsubscribe",
         "browse/edit_playlist", "playlist/create", "playlist/delete",
-        "comment/create_comment", "comment/perform_comment_action",
+        "comment/create_comment", "comment/create_comment_reply", "comment/perform_comment_action",
+        "comment/update_comment", "comment/update_comment_reply",
         "guide",
     ]
 

@@ -45,6 +45,8 @@ enum YouTubeWatchParser {
             details.likeStatus = YouTubeLikeStatus(rawValue: raw)
         }
 
+        details.commentsContinuation = YouTubeCommentsParser.entryToken(in: primary)
+
         if let secondary = results?["secondaryResults"] {
             var related: [YouTubeVideo] = []
             var shorts: [YouTubeVideo] = []

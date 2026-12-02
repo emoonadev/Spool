@@ -10,6 +10,8 @@ final class YouTubeWatchModel {
     static let autoplayKey = "settings.youtubeAutoplay"
 
     private(set) var details: YouTubeWatchDetails?
+    /// The playing video's comments, made when its details arrive (`nil` when turned off).
+    private(set) var comments: YouTubeCommentsModel?
     private(set) var isLoading = false
     private(set) var isLoadingMore = false
     /// Videos played before the current one, most recent last.
@@ -64,15 +66,22 @@ final class YouTubeWatchModel {
         self.loadedVideoId = videoId
         guard let videoId else {
             self.details = nil
+            self.comments = nil
             return
         }
         if self.details?.videoId != videoId { self.details = nil }
+        if self.comments?.videoId != videoId { self.comments = nil }
         self.isLoading = true
         defer { if self.loadedVideoId == videoId { self.isLoading = false } }
         guard let details = try? await self.client.watchDetails(videoId: videoId),
               self.loadedVideoId == videoId
         else { return }
         self.details = details
+        if self.comments?.videoId != videoId {
+            self.comments = details.commentsContinuation.map {
+                YouTubeCommentsModel(videoId: videoId, entryToken: $0, client: self.client)
+            }
+        }
     }
 
     // MARK: - Account actions
@@ -132,6 +141,7 @@ final class YouTubeWatchModel {
     /// Another account, or the video closed: start over.
     func reset() {
         self.details = nil
+        self.comments = nil
         self.loadedVideoId = nil
         self.history = []
         self.clearQueue()

@@ -184,8 +184,15 @@ private struct ShortPage: View {
     @Environment(AppEnvironment.self) private var environment
     let short: YouTubeVideo
     let isCurrent: Bool
+    @State private var isShowingComments = false
 
     private var player: YouTubePlayer { self.environment.youtubePlayer }
+
+    /// The short's comments, once its details arrived.
+    private var comments: YouTubeCommentsModel? {
+        let comments = self.environment.youtubeWatch.comments
+        return comments?.videoId == self.short.videoId ? comments : nil
+    }
     private var isLive: Bool { self.isCurrent && self.player.state.videoId == self.short.videoId }
 
     /// The watch details, once loaded for this short (channel, rating).
@@ -263,6 +270,26 @@ private struct ShortPage: View {
                 }
                 self.sideButton(status == .dislike ? "hand.thumbsdown.fill" : "hand.thumbsdown", label: "Dislike") {
                     self.rate(status == .dislike ? .indifferent : .dislike)
+                }
+            }
+            if let comments = self.comments {
+                Button { self.isShowingComments = true } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: "text.bubble.fill")
+                            .font(.title2)
+                            .frame(width: 44, height: 44)
+                            .background(.black.opacity(0.35), in: Circle())
+                        if let count = comments.countText.flatMap(YouTubeCommentsCard.number(in:)) {
+                            Text(count).font(.caption2.weight(.semibold))
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.white)
+                .accessibilityLabel(Text("Comments"))
+                .task(id: comments.videoId) { await comments.load() }
+                .sheet(isPresented: self.$isShowingComments) {
+                    YouTubeCommentsSheet(model: comments)
                 }
             }
             if let url = self.short.watchURL {

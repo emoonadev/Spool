@@ -634,6 +634,10 @@ struct YouTubeWatchDetailsView: View {
                 self.descriptionCard(description, details: details)
             }
 
+            if let comments = self.environment.youtubeWatch.comments, comments.videoId == state.videoId {
+                YouTubeCommentsCard(model: comments)
+            }
+
             if self.showsUpNext {
                 YouTubeUpNextList()
                     .padding(.horizontal, -AdaptiveLayout.horizontalPadding)

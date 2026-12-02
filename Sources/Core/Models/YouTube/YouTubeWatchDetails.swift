@@ -21,6 +21,8 @@ struct YouTubeWatchDetails: Hashable, Sendable {
     var likeStatus: YouTubeLikeStatus?
     /// Whether the account subscribes to the channel; `nil` for a guest.
     var isSubscribed: Bool?
+    /// Token for the comments; `nil` when they are turned off.
+    var commentsContinuation: String?
 }
 
 /// The account's rating of a video (`likeStatusEntity.likeStatus`).

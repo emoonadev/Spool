@@ -132,6 +132,15 @@ enum Platform {
     }
 
     /// Where the debug log lives: Documents on iOS (Files app), ~/Library/Logs/Kaset on macOS.
+    static func copyToPasteboard(_ text: String) {
+        #if os(iOS)
+        UIPasteboard.general.string = text
+        #else
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        #endif
+    }
+
     static var logFolder: URL {
         #if os(macOS)
         let folder = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
