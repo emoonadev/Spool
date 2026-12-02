@@ -4,8 +4,8 @@ Instructions for anyone, human or AI agent, who changes this repository. `CLAUDE
 symlink to this file, so Claude Code, Codex and other agents all read the same rules. Edit
 `AGENTS.md` only; never replace the symlink with a copy.
 
-Spool is a native SwiftUI YouTube Music client for **iOS/iPadOS and macOS**, built from one
-codebase with XcodeGen. See [`README.md`](README.md) for the architecture and
+Spool is a native SwiftUI YouTube Music and YouTube client for **iOS/iPadOS and macOS**, built
+from one codebase with XcodeGen. See [`README.md`](README.md) for the architecture and
 [`ROADMAP.md`](ROADMAP.md) for what is planned.
 
 ## Hard rules

@@ -13,6 +13,9 @@ Legend: `[x]` shipped · `[ ]` planned.
 - [x] Sign-in, guest mode, brand-account switching, avatar in the navigation bar
 - [x] Home, Explore, Charts, Moods (grid), New, Library, Liked music, History
 - [x] Playlist, album and artist pages (iOS-style header, now-playing indicator)
+- [x] YouTube source: Home, Explore, Subscriptions, Library, Search, channel and playlist pages,
+      Shorts, comments, native video player (quality, captions, speed, Picture in Picture),
+      account actions, `spool://` and pasted links
 - [x] Search with recent searches (your YouTube Music search history when signed in), suggestions, kind segments and paginated filtered results
 - [x] Now Playing in the Apple Music layout (artwork tint, scrubber, volume, lyrics, AirPlay)
 - [x] Queue: jump, remove, reorder, play next, add to queue
@@ -123,9 +126,15 @@ checked first (spike on device).
 - [ ] **Accessibility pass**: full VoiceOver audit, largest Dynamic Type on detail and Now Playing
 - [ ] **More languages**: Spanish, German, Hebrew (RTL layout check)
 
+## YouTube next
+
+- [ ] **Share extension**: "Open in Spool" from the share sheet of Safari, Messages or the YouTube app
+- [ ] **Automatic Picture in Picture** on iPhone when leaving the app during a video
+- [ ] **Channel notifications** (all, personalized, none) from the Subscribe button
+- [ ] **"Latest" heading** above the first videos of the Subscriptions feed
+
 ## Out of scope for now
 
-- YouTube-wide search and video playback (a separate client and a real video player)
 - Scrobbling (Last.fm, ListenBrainz)
 - Equalizer
 - Live Activity: the system Now Playing card already covers the lock screen and Dynamic Island

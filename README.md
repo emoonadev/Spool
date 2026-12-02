@@ -5,7 +5,7 @@
 <h1 align="center">Spool</h1>
 
 <p align="center">
-  A native SwiftUI YouTube Music client for iPhone, iPad and Mac.<br>
+  A native SwiftUI YouTube Music and YouTube client for iPhone, iPad and Mac.<br>
   One codebase, two native layouts, background playback that keeps going.
 </p>
 
@@ -15,7 +15,8 @@ Spool is an unofficial, open-source YouTube Music client for **iPhone, iPad and 
 a single SwiftUI codebase. The interface is fully native (Liquid Glass, iOS 26 / macOS 26), while
 playback is delegated to the real YouTube Music web player running in a hidden web view. That
 gives you background playback, lock-screen and AirPods controls, and an Apple Music-like
-interface, with your own YouTube Music account.
+interface, with your own YouTube Music account. A switch in the navigation bar (sidebar on Mac)
+turns the same app into a YouTube client: feeds, Shorts, comments and a native video player.
 
 > **Disclaimer** – Not affiliated with, endorsed by, or sponsored by YouTube or Google. It uses
 > undocumented endpoints that can change at any time. Use it with your own account and at your
@@ -142,6 +143,28 @@ Comfortable with Xcode? Build it yourself, see [Build and run](#build-and-run).
 - **Settings:** audio quality, content language, haptics, ad skipping (on by default, can be turned off).
 - **Localized** in English and French.
 
+### YouTube (iPhone, iPad and Mac)
+
+- **Music / YouTube switch:** each source keeps its own tabs and navigation; playback never stops
+  when switching. Only one of music or video plays at a time.
+- **Home** with topic chips and a Shorts shelf, **Explore** (Live, News, Sports, Learning,
+  Fashion & Beauty), **Subscriptions** (your channels, new-upload dots, their latest videos),
+  **Library** (History by day, Watch Later, Liked videos, your playlists), **Search** with
+  suggestions, filters and recent searches.
+- **Video player** with native controls drawn over the picture: Up Next with autoplay, playlists
+  played in order, landscape / full screen, quality, captions and speed (remembered), Picture in
+  Picture (the system's on iPhone and iPad, a floating window on Mac), background audio and
+  lock-screen controls.
+- **Shorts** in a vertical pager that loops each short, with likes, comments and share.
+- **Channel and playlist pages**, with Subscribe, Play and Shuffle.
+- **Comments:** Top or Newest, threads, like and dislike, write, reply, and swipe your own to
+  edit or delete.
+- **Account actions:** like, dislike, subscribe, save to Watch Later or any playlist (or a new
+  one), remove from watch history.
+- **Links:** a YouTube link pasted in Search opens the video, Short, channel or playlist; Spool also
+  answers `spool://open?url=<link>` (Shortcuts, bookmarks) and, on Mac, *File → Open YouTube Link
+  from Clipboard*.
+
 ### Mac
 
 The `KasetMac` target shares the InnerTube client, playback engine and feature screens with
@@ -243,7 +266,12 @@ See the [roadmap](ROADMAP.md) for what is planned next.
 - Playback depends on selectors and behaviour of the YouTube Music web page. Shuffle/repeat
   state, queue jump/remove and "add to queue" are best effort and can break when the page changes.
 - Queue reordering works by rewriting the affected part of the queue through the page's own menus (the page has no reorder primitive), so moving an entry far down the queue is slow.
-- Video mode, scrobbling and AI features of the macOS app are out of scope for v1.
+- Scrobbling and AI features of the macOS app are out of scope for v1.
+- YouTube videos play in the real `www.youtube.com` page: like music, they depend on its
+  behaviour, and ads that YouTube stitches into the stream may not be skippable (Settings →
+  Developer → Log records what the player shows during an ad).
+- iOS does not let apps claim `youtube.com` links: open them from Search (paste) or with a
+  `spool://` link rather than from Safari or Messages directly.
 - Podcast episodes resume where YouTube Music left them, but the progress shown on show pages is
   the one YouTube Music reports when the page loads; it does not move while an episode plays.
 - Ad skipping is on by default and may go against YouTube's terms of service; it can be turned off in Settings.
