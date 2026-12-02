@@ -47,6 +47,7 @@ final class YouTubeHomeModel {
     private var loadedScope: String?
     /// Bumped by each new load or chip: an older answer is not applied.
     private var generation = 0
+    private var loadTask: Task<Void, Never>?
 
     init(client: YouTubeClient) {
         self.client = client
@@ -57,13 +58,25 @@ final class YouTubeHomeModel {
     /// Loads Home the first time, again when the account changed, or when forced (refresh).
     func load(scope: String, force: Bool = false) async {
         let accountChanged = self.loadedScope != scope
-        guard force || accountChanged || self.phase == .idle || self.isFailed else { return }
+        guard force || accountChanged || self.phase == .idle || self.isFailed else {
+            // Already loading: wait for that load instead of starting another.
+            await self.loadTask?.value
+            return
+        }
         self.loadedScope = scope
         if accountChanged { self.reset() }
         self.generation += 1
         let generation = self.generation
         if self.feed.isEmpty { self.phase = .loading }
+        // Owned by the model, not by the calling view's task: SwiftUI can rebuild the view right
+        // after it appears (the Mac content column does at launch), which cancelled the load and
+        // left Home empty.
+        let task = Task { await self.fetch(generation: generation, force: force) }
+        self.loadTask = task
+        await task.value
+    }
 
+    private func fetch(generation: Int, force: Bool) async {
         do {
             let home = try await self.client.home(forceRefresh: force)
             guard generation == self.generation else { return }

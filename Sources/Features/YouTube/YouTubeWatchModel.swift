@@ -27,11 +27,39 @@ final class YouTubeWatchModel {
         self.client = client
     }
 
+    /// A playlist being played: its videos come before the suggestions, in order.
+    private(set) var queue: [YouTubeVideo] = []
+    private(set) var queueTitle: String?
+    /// The video the queue position refers to.
+    private var currentVideoId: String?
+
     var upNext: [YouTubeVideo] { self.details?.related ?? [] }
-    var nextVideo: YouTubeVideo? { self.upNext.first }
+
+    /// What follows the current video in the queue.
+    var queueAhead: [YouTubeVideo] {
+        guard let index = self.queue.firstIndex(where: { $0.videoId == self.currentVideoId }) else { return [] }
+        return Array(self.queue.dropFirst(index + 1))
+    }
+
+    var nextVideo: YouTubeVideo? { self.queueAhead.first ?? self.upNext.first }
+
+    func setQueue(_ videos: [YouTubeVideo], title: String) {
+        self.queue = videos
+        self.queueTitle = title
+    }
+
+    func clearQueue() {
+        self.queue = []
+        self.queueTitle = nil
+    }
 
     /// Loads the details of the video the page now plays.
     func videoChanged(to videoId: String?) async {
+        self.currentVideoId = videoId
+        // A video outside the playlist ends it.
+        if let videoId, !self.queue.isEmpty, !self.queue.contains(where: { $0.videoId == videoId }) {
+            self.clearQueue()
+        }
         guard videoId != self.loadedVideoId else { return }
         self.loadedVideoId = videoId
         guard let videoId else {
@@ -78,5 +106,6 @@ final class YouTubeWatchModel {
         self.details = nil
         self.loadedVideoId = nil
         self.history = []
+        self.clearQueue()
     }
 }

@@ -64,6 +64,25 @@ final class AppEnvironment {
     /// The video watch screen.
     var isVideoPresented = false
 
+    /// A channel or playlist to open on the YouTube navigation stack on screen (from the watch
+    /// screen, a menu); the shell pushes it and clears this.
+    var pendingYouTubeRoute: YouTubeRoute?
+
+    func openYouTube(_ route: YouTubeRoute) {
+        self.isVideoPresented = false
+        self.source = .youtube
+        self.pendingYouTubeRoute = route
+    }
+
+    /// Plays a playlist from `index`: its videos come first in Up Next, in order.
+    func playPlaylist(_ videos: [YouTubeVideo], title: String, startingAt index: Int = 0, shuffled: Bool = false) {
+        var queue = videos
+        if shuffled { queue.shuffle() }
+        guard queue.indices.contains(index) else { return }
+        self.youtubeWatch.setQueue(queue, title: title)
+        self.playVideo(queue[index])
+    }
+
     /// The video fills the window (macOS: window full screen, sidebar and player bar hidden).
     var isVideoFullScreen = false
 

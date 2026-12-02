@@ -390,6 +390,36 @@
         }
       }
     },
+    "Go to Channel" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir la chaîne"
+          }
+        }
+      }
+    },
+    "No playlists." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune playlist."
+          }
+        }
+      }
+    },
+    "This channel is not available." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette chaîne n’est pas disponible."
+          }
+        }
+      }
+    },
     "Your recent YouTube searches are shared through the same folder." : {
       "localizations" : {
         "fr" : {

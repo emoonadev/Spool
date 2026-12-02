@@ -104,9 +104,16 @@ struct MacSidebar: View {
         MacSidebarRow(
             title: item.title,
             systemImage: item.systemImage,
-            isSelected: self.shell.selection == item
+            isSelected: self.shell.selection == item && !self.environment.isVideoPresented
         ) {
-            self.shell.select(item)
+            // The watch screen fills the content column: going somewhere hides it (the video
+            // keeps playing in the player bar).
+            if self.environment.isVideoPresented {
+                self.environment.isVideoPresented = false
+                self.shell.selection = item
+            } else {
+                self.shell.select(item)
+            }
         }
     }
 

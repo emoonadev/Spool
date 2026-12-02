@@ -40,6 +40,13 @@ private struct MacMainContent: View {
     @State private var detailFrame: CGRect = .zero
     @State private var containerFrame: CGRect = .zero
 
+    /// The detail column in this view's coordinates, or the whole view until it is measured.
+    private var detailRect: CGRect {
+        self.detailFrame.width > 0 && self.containerFrame.width > 0
+            ? self.detailFrame.offsetBy(dx: -self.containerFrame.minX, dy: -self.containerFrame.minY)
+            : CGRect(origin: .zero, size: self.containerFrame.size)
+    }
+
     var body: some View {
         let state = self.environment.player.state
 
@@ -47,17 +54,7 @@ private struct MacMainContent: View {
             NavigationSplitView(columnVisibility: self.$columnVisibility) {
                 MacSidebar()
             } detail: {
-                ZStack {
-                    MacDetailView(item: self.shell.selection ?? .home)
-                    // The video watch screen covers the content column; the sidebar stays.
-                    if self.environment.isVideoPresented {
-                        YouTubeWatchView()
-                            .background(.background)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                            .zIndex(1)
-                    }
-                }
-                .animation(.easeInOut(duration: 0.25), value: self.environment.isVideoPresented)
+                MacDetailView(item: self.shell.selection ?? .home)
                     // Fill the column: an empty state (ContentUnavailableView) is only as big
                     // as its text, and the player bar is laid out from this measured frame.
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -91,10 +88,30 @@ private struct MacMainContent: View {
         } action: { frame in
             self.containerFrame = frame
         }
+        // The video watch screen covers the content column from here too, for the same reason:
+        // inside the column it was drawn under a pushed page (a playlist, a channel), or never
+        // reached the window at all when it replaced the stack. The stack stays as it was, so
+        // hiding the video returns to the same page.
+        .overlay(alignment: .topLeading) {
+            let detail = self.detailRect
+            let isFullScreen = self.environment.isVideoFullScreen
+            ZStack {
+                if self.environment.isVideoPresented {
+                    YouTubeWatchView()
+                        .contentMargins(.bottom, isFullScreen ? 0 : Self.playerBarClearance, for: .scrollContent)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.background)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .frame(width: isFullScreen ? nil : detail.width, height: isFullScreen ? nil : detail.height)
+            .padding(.leading, isFullScreen ? 0 : max(0, detail.minX))
+            .padding(.top, isFullScreen ? 0 : max(0, detail.minY))
+            .ignoresSafeArea(edges: isFullScreen ? .all : [])
+            .animation(.easeInOut(duration: 0.25), value: self.environment.isVideoPresented)
+        }
         .overlay(alignment: .bottomLeading) {
-            let detail = self.detailFrame.width > 0 && self.containerFrame.width > 0
-                ? self.detailFrame.offsetBy(dx: -self.containerFrame.minX, dy: -self.containerFrame.minY)
-                : CGRect(origin: .zero, size: self.containerFrame.size)
+            let detail = self.detailRect
             MacPlayerBar()
                 .opacity(self.environment.isVideoFullScreen ? 0 : 1)
                 .allowsHitTesting(!self.environment.isVideoFullScreen)
@@ -137,6 +154,16 @@ private struct MacMainContent: View {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { _ in
             self.environment.isVideoFullScreen = false
         }
+        // A channel or playlist opened from the watch screen or a menu: pushed on the YouTube
+        // item on screen (Home when the music source was showing).
+        .onChange(of: self.environment.pendingYouTubeRoute) { _, route in
+            guard let route else { return }
+            self.environment.pendingYouTubeRoute = nil
+            var item = self.shell.selection ?? .youtube(.home)
+            if !item.isYouTube { item = .youtube(.home) }
+            self.shell.selection = item
+            self.shell.paths[item, default: NavigationPath()].append(route)
+        }
         .onChange(of: self.environment.isVideoPresented) { _, presented in
             if !presented, self.environment.isVideoFullScreen { Platform.setVideoFullScreen(false) }
         }
@@ -156,6 +183,7 @@ private struct MacDetailView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .navigationTitle(Text(self.item.title))
                 .entityNavigation(path: self.shell.path(for: self.item))
+                .youtubeNavigation()
         }
         // ⌘R rebuilds the stack (the path is kept), so the pages on it load again.
         .id("\(self.item)-\(self.shell.refreshGeneration)")

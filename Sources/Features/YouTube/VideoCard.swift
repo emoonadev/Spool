@@ -33,11 +33,7 @@ struct VideoCard: View {
             }
         }
         .contentShape(Rectangle())
-        .contextMenu {
-            if let url = self.video.watchURL {
-                ShareLink(item: url)
-            }
-        }
+        .contextMenu { YouTubeVideoContextMenu(video: self.video) }
         .accessibilityElement(children: .combine)
     }
 

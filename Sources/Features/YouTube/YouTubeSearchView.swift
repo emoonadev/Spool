@@ -125,13 +125,14 @@ struct YouTubeSearchView: View {
         case let .video(video):
             Button { self.environment.openVideo(video) } label: { YouTubeVideoRow(video: video) }
                 .buttonStyle(.plain)
-                .contextMenu {
-                    if let url = video.watchURL { ShareLink(item: url) }
-                }
+                .contextMenu { YouTubeVideoContextMenu(video: video) }
         case let .channel(channel):
-            YouTubeChannelRow(channel: channel)
+            NavigationLink(value: YouTubeRoute.channel(id: channel.channelId, name: channel.name)) {
+                YouTubeChannelRow(channel: channel)
+            }
+            .buttonStyle(.plain)
         case let .playlist(playlist):
-            YouTubePlaylistRow(playlist: playlist)
+            YouTubePlaylistLink(playlist: playlist)
         }
     }
 }

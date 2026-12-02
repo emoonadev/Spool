@@ -590,7 +590,17 @@ struct YouTubeWatchDetailsView: View {
                 }
             }
 
-            self.channelRow(details: details, state: state)
+            if let channel = details?.channel {
+                Button {
+                    self.environment.openYouTube(.channel(id: channel.channelId, name: channel.name))
+                } label: {
+                    self.channelRow(details: details, state: state)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                self.channelRow(details: details, state: state)
+            }
 
             if let url = self.environment.currentVideo?.watchURL {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -696,6 +706,28 @@ struct YouTubeUpNextList: View {
             }
             .padding(.horizontal, AdaptiveLayout.horizontalPadding)
 
+            if !watch.queueAhead.isEmpty {
+                Text(watch.queueTitle ?? "")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, AdaptiveLayout.horizontalPadding)
+                LazyVStack(alignment: .leading, spacing: 4) {
+                    ForEach(watch.queueAhead) { video in
+                        Button {
+                            self.environment.playVideo(video, opensWatchScreen: false)
+                        } label: {
+                            YouTubeVideoRow(video: video)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                Text("Suggestions")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, AdaptiveLayout.horizontalPadding)
+                    .padding(.top, 8)
+            }
+
             if watch.upNext.isEmpty {
                 if watch.isLoading {
                     ProgressView().frame(maxWidth: .infinity, minHeight: 120)
@@ -709,6 +741,7 @@ struct YouTubeUpNextList: View {
                             YouTubeVideoRow(video: video)
                         }
                         .buttonStyle(.plain)
+                        .contextMenu { YouTubeVideoContextMenu(video: video) }
                         .task { await watch.loadMoreIfNeeded(after: video) }
                     }
                     if watch.isLoadingMore {

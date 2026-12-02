@@ -69,8 +69,8 @@ enum YouTubeFeedParser {
         }
 
         for entry in contents {
-            if let item = entry["continuationItemRenderer"] as? [String: Any] {
-                continuation = continuation ?? self.token(fromContinuationItem: item)
+            if let token = self.continuationToken(in: entry) {
+                continuation = continuation ?? token
             } else if let shelf = ((entry["richSectionRenderer"] as? [String: Any])?["content"]
                 as? [String: Any])?["richShelfRenderer"] as? [String: Any]
             {
@@ -134,8 +134,8 @@ enum YouTubeFeedParser {
                 if video.isShort { shorts.append(video) } else { videos.append(video) }
                 return
             }
-            if let item = dict["continuationItemRenderer"] as? [String: Any] {
-                continuation = continuation ?? self.token(fromContinuationItem: item)
+            if let token = self.continuationToken(in: dict) {
+                continuation = continuation ?? token
                 return
             }
             for (key, nested) in dict where key != "engagementPanels" && key != "playerOverlays" {
@@ -146,6 +146,19 @@ enum YouTubeFeedParser {
                 self.collect(in: element, videos: &videos, shorts: &shorts, continuation: &continuation)
             }
         }
+    }
+
+    /// The next-page token of a continuation item: `continuationItemRenderer`, or the newer
+    /// `continuationItemViewModel` (playlist pages, November 2026). `nil` for anything else.
+    static func continuationToken(in dict: [String: Any]) -> String? {
+        if let item = dict["continuationItemRenderer"] as? [String: Any] {
+            return self.token(fromContinuationItem: item)
+        }
+        if let item = dict["continuationItemViewModel"] as? [String: Any] {
+            let command = (item["continuationCommand"] as? [String: Any])?["innertubeCommand"] as? [String: Any]
+            return (command?["continuationCommand"] as? [String: Any])?["token"] as? String
+        }
+        return nil
     }
 
     static func token(fromContinuationItem item: [String: Any]) -> String? {
