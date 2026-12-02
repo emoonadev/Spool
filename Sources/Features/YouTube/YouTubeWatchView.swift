@@ -558,7 +558,7 @@ struct VideoScrubber: View {
         .opacity(self.isEnabled ? 1 : 0.5)
         .accessibilityElement()
         .accessibilityLabel("Position")
-        .accessibilityValue(YouTubeTransport.format(self.state.position()))
+        .accessibilityValue(Text(verbatim: YouTubeTransport.format(self.state.position())))
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: self.onSeek(self.state.position() + YouTubePlayer.skipInterval)
