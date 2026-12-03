@@ -73,6 +73,21 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Check the version
+        run: |
+          set -euo pipefail
+          # A PR is checked out as a merge commit: its first parent is the base branch.
+          # Documentation-only changes are not released and keep the version.
+          if [ "${{ github.event_name }}" = "pull_request" ] \
+            && [ -n "$(git diff --name-only HEAD^1 HEAD | grep -Ev '\.md$|^docs/' || true)" ]; then
+            .github/scripts/version.sh --unreleased
+          else
+            .github/scripts/version.sh
+          fi
 
       - name: Install XcodeGen
         run: brew install xcodegen

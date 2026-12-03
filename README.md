@@ -292,7 +292,8 @@ truth for playback, and never put cookies, tokens or personal responses in code,
 
 Read [`AGENTS.md`](AGENTS.md) before opening a pull request (`CLAUDE.md` points to the same
 file): every feature ships on both iOS and macOS unless explicitly scoped to one platform, every
-PR bumps the minor or major version in `project.yml`, and everything is written in English.
+PR sets the version in `project.yml` (minor for a feature, patch for a fix or an improvement), and
+everything is written in English.
 
 ## Acknowledgements
 

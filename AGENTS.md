@@ -40,36 +40,34 @@ must say so in a **Platform scope** line, with the reason, for example:
 Agents must never decide on their own that a feature is single-platform. If you cannot see how
 to support the other platform, ask the contributor instead of skipping it.
 
-### 2. The version is one step above `main` (minor or major)
+### 2. The PR sets the version (major, minor or patch)
 
-The version lives in `project.yml` as `MARKETING_VERSION` and follows
-[Semantic Versioning](https://semver.org) (`MAJOR.MINOR.PATCH`).
+The version lives in `project.yml` as `MARKETING_VERSION`, in full (`MAJOR.MINOR.PATCH`,
+[Semantic Versioning](https://semver.org)). The PR chooses it; the release workflow only reads it.
 
-- **The bump is relative to `main`, the released version, not to `develop`.** What is merged in
-  `develop` is not released yet, so bumping again on top of it is pointless: every change
-  waiting in `develop` ships together in the next release.
-  - If `develop` still has the same `MAJOR.MINOR` as `main`, the PR bumps it one step.
-  - If `develop` is already above `main`, the PR keeps that version. It only bumps again when
-    its change needs a bigger step than the one already made (a major change while `develop`
-    only has a minor bump: go to the next major).
-- **Choosing the step**, according to the work done:
-  - **Major** (`1.4` → `2.0`): breaking or very large changes. Examples: a change that drops
+- **Choose the smallest step that fits the work:**
+  - **Major** (`1.4.2` → `2.0.0`): breaking or very large changes. Examples: a change that drops
     saved data, settings or sign-in sessions, a migration users notice, raising the minimum OS
     version, removing a feature, a full redesign of the app.
-  - **Minor** (`1.4` → `1.5`): everything else that is merged. New features, enhancements, bug
-    fixes, refactors, performance work, localization, documentation and tooling.
-  - When major, reset minor to zero (`1.4` → `2.0`).
-- **Never set the patch number.** `MARKETING_VERSION` holds `MAJOR.MINOR` only. The release
-  workflow (`.github/workflows/release.yml`) computes the patch on every update of `main` from the
-  existing `vMAJOR.MINOR.N` tags, starting at `.0` after a bump.
-- **Bump both app targets together**: `KasetiOS` and `KasetMac` must always have the same
+  - **Minor** (`1.4.2` → `1.5.0`): a new feature, something users could not do before.
+  - **Patch** (`1.4.2` → `1.4.3`): everything else. Improvements to existing features, bug
+    fixes, performance work, refactors, localization and tooling.
+  - Documentation-only PRs (`*.md`, `docs/`) are not released and keep the version.
+- **The step is relative to `main`, the released version, not to `develop`.** Every change waiting
+  in `develop` ships together in the next release.
+  - If `develop` has the same version as `main`, the PR bumps it one step.
+  - If `develop` is already above `main`, the PR keeps that version, unless its change needs a
+    bigger step than the one already made. Example with `main` at `1.4.2` and `develop` at `1.4.3`:
+    a bug fix keeps `1.4.3`, a new feature sets `1.5.0`.
+- **Set both app targets together**: `KasetiOS` and `KasetMac` must always have the same
   `MARKETING_VERSION`. Leave `CURRENT_PROJECT_VERSION` alone; the release workflow stamps the
   build number.
-- If `develop` moved while the PR was open, rebase and keep the version `develop` has, unless
-  the rule above asks for a bigger step.
-- State the version and the reason in the PR description, compared with `main`, for example
-  `Version: 1.4 → 1.5 (new feature: artist mixes)` or `Version: 1.5, unchanged (develop is
-  already above main 1.4)`.
+- CI fails when the version is not above the latest release
+  (`.github/scripts/version.sh --unreleased`).
+- If `develop` moved while the PR was open, rebase and apply these rules again.
+- State the step and the reason in the PR description, for example
+  `Version: minor, 1.4.2 → 1.5.0 (new feature: artist mixes)` or
+  `Version: patch, 1.5.0 unchanged (develop is already above main 1.4.2)`.
 
 ### 3. Everything is in English
 
@@ -94,7 +92,7 @@ All work lands on `develop` first; `main` is the release branch and never receiv
 
 1. Branch from `develop` with a descriptive prefix: `feat/`, `fix/`, `refactor/`, `perf/`,
    `docs/`, `ci/`, `chore/` (for example `feat/sleep-timer`).
-2. Make the change on both platforms (rule 1) and check the version against `main` (rule 2).
+2. Make the change on both platforms (rule 1) and choose the version step (rule 2).
 3. Run `xcodegen generate` after adding, removing or moving files. The Xcode project is
    generated and not committed.
 4. Build both targets and run the tests (see below) before opening the PR.
@@ -135,8 +133,8 @@ CI (`.github/workflows/ci.yml`) runs the same two jobs on every PR and on every 
 Include:
 
 - **Summary**: what changed and why.
-- **Version**: compared with `main`: old → new, minor or major, with the reason, or unchanged
-  because `develop` is already above `main` (rule 2).
+- **Version**: major, minor or patch, with the reason, and the old → new version or
+  unchanged (rule 2).
 - **Platform scope**: `iOS and macOS` (default), or the platform-specific exception and its
   reason (rule 1).
 - **Testing**: what you built and ran, on which platforms and devices.
