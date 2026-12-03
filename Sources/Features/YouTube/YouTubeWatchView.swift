@@ -502,6 +502,24 @@ struct VideoScrubber: View {
     private var isActive: Bool { self.dragFraction != nil || self.isHovering }
 
     var body: some View {
+        self.track
+            .frame(height: 22)
+            .animation(.easeOut(duration: 0.15), value: self.isActive)
+            .opacity(self.isEnabled ? 1 : 0.5)
+            .accessibilityElement()
+            .accessibilityLabel("Position")
+            .accessibilityValue(YouTubeTransport.format(self.state.position()))
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: self.onSeek(self.state.position() + YouTubePlayer.skipInterval)
+                case .decrement: self.onSeek(max(0, self.state.position() - YouTubePlayer.skipInterval))
+                @unknown default: break
+                }
+            }
+    }
+
+    /// The line, its progress, the knob and the time bubble.
+    private var track: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { context in
             GeometryReader { proxy in
                 let width = max(proxy.size.width, 1)
@@ -537,11 +555,11 @@ struct VideoScrubber: View {
                         .onChanged { value in
                             guard self.isEnabled else { return }
                             if self.dragFraction == nil { self.onScrubbingChanged(true) }
-                            self.dragFraction = min(max(value.location.x / width, 0), 1)
+                            self.dragFraction = min(max(Double(value.location.x / width), 0), 1)
                         }
                         .onEnded { value in
                             guard self.isEnabled else { return }
-                            let target = min(max(value.location.x / width, 0), 1)
+                            let target = min(max(Double(value.location.x / width), 0), 1)
                             self.pendingSeek = (target, Date().addingTimeInterval(2.5))
                             self.dragFraction = nil
                             self.onSeek(target * duration)
@@ -551,19 +569,6 @@ struct VideoScrubber: View {
                 #if os(macOS)
                 .onHover { hovering in self.isHovering = hovering && self.isEnabled }
                 #endif
-            }
-        }
-        .frame(height: 22)
-        .animation(.easeOut(duration: 0.15), value: self.isActive)
-        .opacity(self.isEnabled ? 1 : 0.5)
-        .accessibilityElement()
-        .accessibilityLabel("Position")
-        .accessibilityValue(Text(verbatim: YouTubeTransport.format(self.state.position())))
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: self.onSeek(self.state.position() + YouTubePlayer.skipInterval)
-            case .decrement: self.onSeek(max(0, self.state.position() - YouTubePlayer.skipInterval))
-            @unknown default: break
             }
         }
     }
