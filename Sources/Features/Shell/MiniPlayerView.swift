@@ -23,7 +23,7 @@ struct MiniPlayerView: View {
         return HStack(spacing: 12) {
             Button(action: self.onTap) {
                 HStack(spacing: 12) {
-                    ArtworkView(url: state.artworkURL)
+                    ArtworkView(url: state.artworkURL, size: .row)
                         .frame(width: 36, height: 36)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                     VStack(alignment: .leading, spacing: 0) {
@@ -86,7 +86,7 @@ private struct VideoMiniPlayer: View {
         HStack(spacing: 12) {
             Button { self.environment.isVideoPresented = true } label: {
                 HStack(spacing: 12) {
-                    ArtworkView(url: state.thumbnailURL)
+                    ArtworkView(url: state.thumbnailURL, size: .row)
                         .aspectRatio(16 / 9, contentMode: .fill)
                         .frame(width: 56, height: 32)
                         .clipShape(RoundedRectangle(cornerRadius: 5))

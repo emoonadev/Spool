@@ -472,12 +472,8 @@ private struct CommentAvatar: View {
     let size: CGFloat
 
     var body: some View {
-        AsyncImage(url: self.url) { phase in
-            if case let .success(image) = phase {
-                image.resizable().scaledToFill()
-            } else {
-                Circle().fill(.quaternary)
-            }
+        ArtworkView(url: self.url, size: .row) {
+            Circle().fill(.quaternary)
         }
         .frame(width: self.size, height: self.size)
         .clipShape(Circle())

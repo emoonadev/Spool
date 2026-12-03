@@ -216,7 +216,7 @@ struct PlaylistDetailView: View {
 
     private func header(_ detail: PlaylistDetail, model: PlaylistDetailModel) -> some View {
         VStack(spacing: 14) {
-            ArtworkView(url: detail.thumbnailURL ?? self.thumbnailURL)
+            ArtworkView(url: detail.thumbnailURL ?? self.thumbnailURL, size: .full)
                 .frame(width: 250, height: 250)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(alignment: .topLeading) { self.nowPlayingBadge(detail, model: model) }
@@ -264,7 +264,7 @@ struct PlaylistDetailView: View {
     /// Kaset for macOS and Apple Music.
     private func macHeader(_ detail: PlaylistDetail, model: PlaylistDetailModel) -> some View {
         HStack(alignment: .bottom, spacing: 24) {
-            ArtworkView(url: detail.thumbnailURL ?? self.thumbnailURL)
+            ArtworkView(url: detail.thumbnailURL ?? self.thumbnailURL, size: .full)
                 .frame(width: 220, height: 220)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(alignment: .topLeading) { self.nowPlayingBadge(detail, model: model) }
@@ -441,7 +441,6 @@ struct TrackRow: View {
     var onRemove: (() -> Void)?
     let onPlay: () -> Void
 
-    @State private var isAddToPlaylistPresented = false
     @State private var isHovering = false
 
     /// This row is the track the web player is on (not an ad, not another occurrence of a
@@ -458,7 +457,7 @@ struct TrackRow: View {
         Button(action: self.onPlay) {
             HStack(spacing: 12) {
                 if self.showsArtwork {
-                    ArtworkView(url: self.song.thumbnailURL)
+                    ArtworkView(url: self.song.thumbnailURL, size: .row)
                         .frame(width: AdaptiveLayout.trackArtwork, height: AdaptiveLayout.trackArtwork)
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .overlay {
@@ -521,7 +520,6 @@ struct TrackRow: View {
         .disabled(!self.song.isPlayable)
         .neutralMenuTint()
         .contextMenu { self.menuItems }
-        .addToPlaylistSheet(isPresented: self.$isAddToPlaylistPresented, videoId: self.song.videoId, title: self.song.title)
     }
 
     @ViewBuilder
@@ -532,7 +530,9 @@ struct TrackRow: View {
         }
         Button("Add to Queue", systemImage: "text.append") { self.environment.player.addToQueue(videoId: self.song.videoId) }
         if self.environment.auth.state == .signedIn {
-            Button("Add to Playlist…", systemImage: "text.badge.plus") { self.isAddToPlaylistPresented = true }
+            Button("Add to Playlist…", systemImage: "text.badge.plus") {
+                self.environment.addToPlaylistSource = .song(videoId: self.song.videoId, title: self.song.title)
+            }
             Button("Like", systemImage: "heart") {
                 Task { try? await self.environment.client.rateSong(videoId: self.song.videoId, rating: .like) }
             }

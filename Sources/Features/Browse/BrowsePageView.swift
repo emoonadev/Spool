@@ -15,6 +15,10 @@ final class BrowsePageModel {
     private(set) var isLoadingMore = false
 
     private let client: YTMusicClient
+    /// Account the page was loaded for (`AppEnvironment.contentScope`).
+    @ObservationIgnored private var loadedScope: String?
+    /// Bumped when the account changes: an answer for the previous one is not applied.
+    @ObservationIgnored private var generation = 0
 
     init(type: PaginatedContentType, client: YTMusicClient) {
         self.type = type
@@ -52,17 +56,34 @@ final class BrowsePageModel {
         }
     }
 
+    /// Loads the page once per account: returning to it keeps the shelves.
+    func load(scope: String) async {
+        let accountChanged = self.loadedScope != scope
+        if accountChanged {
+            self.loadedScope = scope
+            self.generation += 1
+            self.sections = []
+            self.phase = .idle
+        }
+        // Owned by the model, not by the view's task: leaving the tab must not cancel it.
+        await Task { await self.load(force: accountChanged) }.value
+    }
+
     func load(force: Bool = false) async {
         if self.phase == .loading { return }
         if !force, self.phase == .loaded { return }
         if self.sections.isEmpty { self.phase = .loading }
+        let generation = self.generation
         do {
             let response = try await self.client.page(self.type, forceRefresh: force)
+            guard generation == self.generation else { return }
             self.sections = self.filtered(response.sections)
             self.phase = .loaded
         } catch is CancellationError {
+            guard generation == self.generation else { return }
             if self.sections.isEmpty { self.phase = .idle }
         } catch {
+            guard generation == self.generation else { return }
             self.phase = self.sections.isEmpty ? .failed(error.localizedDescription) : .loaded
         }
     }
@@ -71,7 +92,8 @@ final class BrowsePageModel {
         guard self.sections.last?.id == section.id, self.hasMore, !self.isLoadingMore else { return }
         self.isLoadingMore = true
         defer { self.isLoadingMore = false }
-        guard let more = try? await self.client.continuation(for: self.type) else { return }
+        let generation = self.generation
+        guard let more = try? await self.client.continuation(for: self.type), generation == self.generation else { return }
         let known = Set(self.sections.map(\.id))
         self.sections += self.filtered(more.filter { !known.contains($0.id) })
     }
@@ -82,6 +104,8 @@ final class BrowsePageModel {
 struct BrowsePageView<Header: View>: View {
     let model: BrowsePageModel
     var emptyMessage = "Nothing here yet."
+    /// Pull to refresh, for what the header shows.
+    var onRefresh: () async -> Void = {}
     @ViewBuilder var header: Header
 
     var body: some View {
@@ -107,7 +131,10 @@ struct BrowsePageView<Header: View>: View {
                     }
                     .padding(.vertical)
                 }
-                .refreshable { await self.model.load(force: true) }
+                .refreshable {
+                    await self.model.load(force: true)
+                    await self.onRefresh()
+                }
             }
         }
     }
@@ -221,6 +248,7 @@ struct ShelfView: View {
                     .padding(.vertical, 4)
                 }
                 .scrollPosition(id: self.$scrolledID, anchor: .leading)
+                .onAppear { ArtworkCache.shared.prefetch(self.entities.prefix(8).map(\.thumbnailURL), size: .card) }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { self.rowWidth = $0 }
             }
         }

@@ -49,7 +49,7 @@ struct MacPlayerBar: View {
 
     private func songInfo(_ state: PlaybackState, compact: Bool) -> some View {
         HStack(spacing: 8) {
-            ArtworkView(url: state.artworkURL)
+            ArtworkView(url: state.artworkURL, size: .row)
                 .frame(width: 32, height: 32)
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
 
@@ -195,7 +195,7 @@ private struct MacVideoInfo: View {
         HStack(spacing: 8) {
             Button { self.environment.isVideoPresented = true } label: {
                 HStack(spacing: 8) {
-                    ArtworkView(url: state.thumbnailURL)
+                    ArtworkView(url: state.thumbnailURL, size: .row)
                         .aspectRatio(16 / 9, contentMode: .fill)
                         .frame(width: 50, height: 28)
                         .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))

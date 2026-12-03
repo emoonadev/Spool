@@ -154,7 +154,7 @@ struct PodcastShowView: View {
 
     private func header(_ show: PodcastShow, model: PodcastShowModel) -> some View {
         VStack(spacing: 14) {
-            ArtworkView(url: show.thumbnailURL ?? self.thumbnailURL)
+            ArtworkView(url: show.thumbnailURL ?? self.thumbnailURL, size: .full)
                 .frame(width: 220, height: 220)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .shadow(color: .black.opacity(0.25), radius: 18, y: 10)
@@ -180,7 +180,7 @@ struct PodcastShowView: View {
     /// macOS: artwork on the left, title and actions next to it, like playlists.
     private func macHeader(_ show: PodcastShow, model: PodcastShowModel) -> some View {
         HStack(alignment: .top, spacing: 24) {
-            ArtworkView(url: show.thumbnailURL ?? self.thumbnailURL)
+            ArtworkView(url: show.thumbnailURL ?? self.thumbnailURL, size: .full)
                 .frame(width: 200, height: 200)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .shadow(color: .black.opacity(0.25), radius: 18, y: 10)
@@ -294,7 +294,7 @@ struct EpisodeRow: View {
             self.environment.player.play(videoId: self.episode.id)
         } label: {
             HStack(alignment: .top, spacing: 12) {
-                ArtworkView(url: self.episode.thumbnailURL)
+                ArtworkView(url: self.episode.thumbnailURL, size: .row)
                     .frame(width: Platform.isMac ? 56 : 64, height: Platform.isMac ? 56 : 64)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .overlay {

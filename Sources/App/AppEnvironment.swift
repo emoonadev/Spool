@@ -120,6 +120,10 @@ final class AppEnvironment {
     /// The video "Save to Playlist…" was asked for: the shell shows the playlist sheet.
     var videoToSave: YouTubeVideo?
 
+    /// The song, playlist or album "Add to Playlist…" was asked for: the screen in front shows
+    /// the sheet (`addToPlaylistSheet`).
+    var addToPlaylistSource: AddToPlaylistSource?
+
     /// Adds a video to Watch Later, with a short confirmation.
     func saveToWatchLater(_ video: YouTubeVideo) async {
         do {
@@ -213,6 +217,10 @@ final class AppEnvironment {
 
     /// Who the API currently answers for: changes on sign-in, sign-out and account switches.
     var contentScope: String { "\(self.auth.state)-\(self.accountRevision)" }
+
+    /// `contentScope` and the state of the library: also changes when a playlist is created,
+    /// renamed or deleted.
+    var libraryScope: String { "\(self.contentScope)-\(self.libraryRevision)" }
 
     var isPlaybackDebugPresented = false
 
@@ -560,6 +568,7 @@ final class AppEnvironment {
             return
         }
         await self.auth.signOut()
+        ArtworkCache.shared.removeAll()
         self.accounts.remove(id)
         await self.switchGoogleAccount(to: self.accounts.accounts.first?.id)
         await AccountRegistry.removeDataStore(id)

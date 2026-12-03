@@ -22,6 +22,13 @@ final class ArtistMixLibrary {
     /// fetched again).
     private var nonMixIds: Set<String>
 
+    /// How long a reading of the account stays good enough for Home.
+    static let refreshInterval: TimeInterval = 10 * 60
+    /// What the last reading was for (account and library revision), and when it succeeded.
+    @ObservationIgnored private var refreshScope: String?
+    @ObservationIgnored private var lastRefresh: Date?
+    @ObservationIgnored private var refreshTask: Task<Bool, Never>?
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.mixes = defaults.data(forKey: Self.cacheKey)
@@ -36,10 +43,45 @@ final class ArtistMixLibrary {
 
     // MARK: - Reading the account
 
+    /// Reads the account again when the last reading is older than `refreshInterval` or was for
+    /// another `scope`. Home's shelf asks each time it appears, and one reading can fetch the
+    /// whole library and up to 60 playlists.
+    func refreshIfNeeded(client: YTMusicClient, scope: String) async {
+        await self.refreshIfNeeded(scope: scope) { await self.refresh(client: client) }
+    }
+
+    /// `read` returns whether the account could be read; a failure is retried on the next call.
+    func refreshIfNeeded(scope: String, now: Date = .now, read: @escaping @MainActor () async -> Bool) async {
+        if scope == self.refreshScope {
+            if let refreshTask {
+                _ = await refreshTask.value
+                return
+            }
+            if let lastRefresh, now.timeIntervalSince(lastRefresh) < Self.refreshInterval { return }
+        }
+        self.refreshTask?.cancel()
+        self.refreshScope = scope
+        self.lastRefresh = nil
+        // Owned by the library, not by the shelf's task: scrolling the shelf away would cancel
+        // it halfway, and the playlists not read yet would be taken for missing.
+        let task = Task { await read() }
+        self.refreshTask = task
+        let succeeded = await task.value
+        guard self.refreshTask == task else { return }
+        self.refreshTask = nil
+        self.lastRefresh = succeeded ? now : nil
+    }
+
+    /// The next `refreshIfNeeded` reads the account again (pull to refresh, ⌘R).
+    func expireRefresh() {
+        self.lastRefresh = nil
+    }
+
     /// Updates the known mixes from the library: covers and titles, drops mixes whose playlist
     /// is gone, and adds mixes created on another device (found by their description).
-    func refresh(client: YTMusicClient) async {
-        guard let content = try? await client.getLibraryContent(), !content.playlists.isEmpty else { return }
+    private func refresh(client: YTMusicClient) async -> Bool {
+        guard let content = try? await client.getLibraryContent() else { return false }
+        guard !content.playlists.isEmpty else { return true }
         let library = Dictionary(
             content.playlists.map { (MediaEntity.watchPlaylistId($0.id), $0) }, uniquingKeysWith: { first, _ in first }
         )
@@ -79,9 +121,12 @@ final class ArtistMixLibrary {
                 if let mix { mixes.append(mix) } else { notMixes.append(id) }
             }
         }
+        // Replaced by a reading for another account: what failed was cancelled, not missing.
+        guard !Task.isCancelled else { return false }
         self.mixes = mixes
         self.nonMixIds.formUnion(notMixes)
         self.persist()
+        return true
     }
 
     // MARK: - Changes

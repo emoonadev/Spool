@@ -219,7 +219,7 @@ private struct MacPickedArtistRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ArtworkView(url: self.artist.thumbnailURL)
+            ArtworkView(url: self.artist.thumbnailURL, size: .row)
                 .frame(width: 28, height: 28)
                 .clipShape(Circle())
             Text(self.artist.name)
@@ -248,7 +248,7 @@ private struct MacBrowserArtistRow: View {
     var body: some View {
         Button(action: self.toggle) {
             HStack(spacing: 10) {
-                ArtworkView(url: self.artist.thumbnailURL)
+                ArtworkView(url: self.artist.thumbnailURL, size: .row)
                     .frame(width: 32, height: 32)
                     .clipShape(Circle())
                 Text(self.artist.name)

@@ -13,7 +13,6 @@ struct NowPlayingView: View {
     @State private var isLyricsPresented = false
     @State private var dragOffset: CGFloat = 0
     @State private var artistToShow: MediaEntity?
-    @State private var isAddToPlaylistPresented = false
 
     var body: some View {
         let state = self.environment.player.state
@@ -35,7 +34,7 @@ struct NowPlayingView: View {
                         .position(x: width / 2, y: top + height * 0.081)
                         .onTapGesture { self.dismiss() }
 
-                    ArtworkView(url: state.artworkURL)
+                    ArtworkView(url: state.artworkURL, size: .full)
                         .aspectRatio(1, contentMode: .fit)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .shadow(color: .black.opacity(0.3), radius: 22, y: 12)
@@ -97,10 +96,7 @@ struct NowPlayingView: View {
             AuthorSheetStack(author: author) { self.artistToShow = nil }
         }
         .sheet(isPresented: self.$isQueuePresented) { QueueView() }
-        .addToPlaylistSheet(
-            isPresented: self.$isAddToPlaylistPresented,
-            videoId: state.videoId ?? "", title: state.title
-        )
+        .addToPlaylistSheet(isActive: self.artistToShow == nil)
         .sheet(isPresented: self.$isLyricsPresented) {
             LyricsSheet(model: self.model)
         }
@@ -138,7 +134,9 @@ struct NowPlayingView: View {
                         }
                     }
                     if self.environment.auth.state == .signedIn {
-                        Button("Add to Playlist…", systemImage: "text.badge.plus") { self.isAddToPlaylistPresented = true }
+                        Button("Add to Playlist…", systemImage: "text.badge.plus") {
+                            self.environment.addToPlaylistSource = .song(videoId: videoId, title: state.title)
+                        }
                     }
                     Button("Play Next", systemImage: "text.insert") { self.environment.player.playNext(videoId: videoId) }
                     Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") {
@@ -311,5 +309,6 @@ private struct AuthorSheetStack: View {
                     }
                 }
         }
+        .addToPlaylistSheet()
     }
 }
