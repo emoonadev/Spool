@@ -83,4 +83,19 @@ enum AdSkip {
     static var isEnabled: Bool {
         UserDefaults.standard.object(forKey: self.storageKey) as? Bool ?? true
     }
+
+    /// The log line for an `ad` message from a page script: either an attempt to skip
+    /// (`tried via seek-end`), or the end of the ad break with how long it lasted, so the log
+    /// shows whether the attempts worked.
+    static func logLine(_ message: [String: Any]) -> String {
+        let via = message["via"] as? String
+        if message["ended"] as? Bool == true {
+            let seconds = ((message["ms"] as? NSNumber)?.doubleValue ?? 0) / 1000
+            let attempts = (message["attempts"] as? NSNumber)?.intValue ?? 0
+            let last = via.flatMap { $0.isEmpty ? nil : ", last: \($0)" } ?? ""
+            return "ad ended after \(String(format: "%.1f", seconds))s (attempts: \(attempts)\(last))"
+        }
+        let duration = (message["duration"] as? NSNumber).map { " (ad \(String(format: "%.1f", $0.doubleValue))s)" } ?? ""
+        return "tried via \(via ?? "?")\(duration)"
+    }
 }

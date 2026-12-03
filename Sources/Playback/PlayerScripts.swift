@@ -385,13 +385,30 @@ enum PlayerScripts {
           // Optional ad skipping: when an ad is playing and the setting is on, press next (the
           // page then moves past the ad). A fallback seeks the ad to its end. Rate limited so a
           // wrong detection can never skip more than one item every few seconds.
+          // Attempts are posted as `tried`; the end of the ad is posted on its own, so the log
+          // shows whether they worked.
           let lastAdSkip = 0;
+          let adStartedAt = 0;
+          let adAttempts = 0;
           const skipAdIfNeeded = () => {
-            if (!window.__kasetAdAutoSkip || !adNow()) { return; }
+            if (!adNow()) {
+              if (adStartedAt) {
+                post({ kind: 'ad', ended: true, ms: Date.now() - adStartedAt, attempts: adAttempts });
+                adStartedAt = 0;
+                adAttempts = 0;
+              }
+              return;
+            }
+            if (!window.__kasetAdAutoSkip) { return; }
+            if (!adStartedAt) { adStartedAt = Date.now(); }
             const now = Date.now();
             if (now - lastAdSkip < 4000) { return; }
             lastAdSkip = now;
-            const skipButton = document.querySelector('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button');
+            adAttempts += 1;
+            // Only a skip button on screen: it stays in the page, hidden, during the countdown,
+            // and a click on it then does nothing (it used to block the other ways).
+            const skipButton = Array.from(document.querySelectorAll('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button'))
+              .find((el) => el.offsetParent !== null);
             if (skipButton) { skipButton.click(); post({ kind: 'ad', via: 'skip-button' }); return; }
             const result = click('next');
             if (result === 'clicked') { post({ kind: 'ad', via: 'next' }); return; }

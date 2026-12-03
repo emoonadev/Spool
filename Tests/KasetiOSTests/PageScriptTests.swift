@@ -148,6 +148,7 @@ struct PageScriptTests {
             ("audioQualityOverride", PlaybackAudioQualityScripts.playbackAudioQualityOverrideScript),
             ("bufferBootstrap", BufferScripts.bootstrap(extended: true)),
             ("audioQualityBootstrap", PlaybackAudioQualityScripts.playbackAudioQualityBootstrapScript(quality: .high)),
+            ("youtubePage", YouTubePlayerScripts.page),
         ]
         for (name, source) in scripts {
             let context = JSContext()!
@@ -156,5 +157,13 @@ struct PageScriptTests {
             context.evaluateScript("new Function(\(PlayerScripts.literal(source)))")
             #expect(context.exception == nil, "\(name) is not valid JavaScript: \(context.exception?.toString() ?? "")")
         }
+    }
+
+    @Test func adLogLinesTellAttemptsFromTheEndOfTheAd() {
+        #expect(AdSkip.logLine(["kind": "ad", "via": "seek-end", "duration": 10.9]) == "tried via seek-end (ad 10.9s)")
+        #expect(AdSkip.logLine(["kind": "ad", "via": "next"]) == "tried via next")
+        #expect(AdSkip.logLine(["kind": "ad", "ended": true, "ms": 19_000, "attempts": 3, "via": "skip-button"])
+            == "ad ended after 19.0s (attempts: 3, last: skip-button)")
+        #expect(AdSkip.logLine(["kind": "ad", "ended": true, "ms": 1500, "attempts": 1]) == "ad ended after 1.5s (attempts: 1)")
     }
 }
