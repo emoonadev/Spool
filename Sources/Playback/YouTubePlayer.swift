@@ -343,7 +343,7 @@ final class YouTubePlayer: NSObject {
                 self.log.log("ad", text)
             }
         case "ad":
-            self.log.log("ad", "skipped via \(message["via"] as? String ?? "?")")
+            self.log.log("ad", AdSkip.logLine(message))
         case "bg":
             self.log.log("yt", "page undid a pause caused by backgrounding")
         case "playerr":

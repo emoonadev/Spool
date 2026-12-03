@@ -156,23 +156,53 @@ enum YouTubePlayerScripts {
             }, 150);
           }, true);
 
-          // Optional ad skipping, as on the music page: the skip button, else seek the ad to its end.
+          // Optional ad skipping. Each pass tries, in order:
+          // 1. seek the ad to its end, whenever its duration is known (the reliable way);
+          // 2. the skip button, only while it is on screen (it stays in the page, hidden, during
+          //    the countdown, and a click on it then does nothing);
+          // 3. for an ad whose duration is not known, play it at 16x until it ends.
+          // Attempts are posted as `tried`; the end of the ad break is posted on its own, so the
+          // log shows whether they worked. The rate is restored when the break ends.
+          const skipButton = () => Array.from(document.querySelectorAll(
+            '.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button, '
+              + '.video-ads button, .ytp-ad-module button, .ytp-ad-player-overlay button'))
+            .find((el) => el.offsetParent !== null && /skip/i.test(el.className || ''));
           let lastAdSkip = 0;
+          let adBreak = null;
           const skipAdIfNeeded = () => {
-            if (!window.__kasetAdAutoSkip || !adNow()) { return; }
-            const now = Date.now();
-            if (now - lastAdSkip < 2000) { return; }
-            lastAdSkip = now;
-            // The skip button's class changes over time: the known ones, then any visible button
-            // with "skip" in its class inside the ad overlay.
-            const button = document.querySelector('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button')
-              || Array.from(document.querySelectorAll('.video-ads button, .ytp-ad-module button, .ytp-ad-player-overlay button'))
-                .find((el) => /skip/i.test(el.className || '') && el.offsetParent);
-            if (button) { button.click(); post({ kind: 'ad', via: 'skip-button' }); return; }
             const m = media();
-            if (m && isFinite(m.duration) && m.duration > 0) {
+            if (!adNow()) {
+              if (adBreak) {
+                if (m && adBreak.rate !== null) { m.playbackRate = adBreak.rate; }
+                post({ kind: 'ad', ended: true, ms: Date.now() - adBreak.at, attempts: adBreak.attempts, via: adBreak.via });
+                adBreak = null;
+              }
+              return;
+            }
+            if (!window.__kasetAdAutoSkip) { return; }
+            if (!adBreak) { adBreak = { at: Date.now(), attempts: 0, via: '', rate: null }; }
+            const now = Date.now();
+            if (now - lastAdSkip < 1000) { return; }
+            lastAdSkip = now;
+            let via = null;
+            if (m && isFinite(m.duration) && m.duration > 0 && m.currentTime < m.duration - 0.25) {
               m.currentTime = m.duration;
-              post({ kind: 'ad', via: 'seek-end' });
+              via = 'seek-end';
+            } else {
+              const button = skipButton();
+              if (button) {
+                button.click();
+                via = 'skip-button';
+              } else if (m && m.playbackRate < 16) {
+                if (adBreak.rate === null) { adBreak.rate = m.playbackRate; }
+                m.playbackRate = 16;
+                via = 'fast-forward';
+              }
+            }
+            if (via) {
+              adBreak.attempts += 1;
+              adBreak.via = via;
+              post({ kind: 'ad', via: via, duration: m && isFinite(m.duration) ? Math.round(m.duration * 10) / 10 : null });
             }
           };
           setInterval(skipAdIfNeeded, 500);

@@ -762,7 +762,7 @@ final class WebPlayer: NSObject {
         case "bg":
             self.log.log("bg", "page undid a pause caused by backgrounding (\(message["via"] as? String ?? "?"))")
         case "ad":
-            self.log.log("ad", "skip via \(message["via"] as? String ?? "?")")
+            self.log.log("ad", AdSkip.logLine(message))
         case "datasaver":
             let from = (message["from"] as? Int).map { " from \($0)p" } ?? ""
             self.log.log("datasaver", "\(message["action"] as? String ?? "?")\(from)")
