@@ -9,7 +9,7 @@ struct HomeView: View {
         NavigationStack(path: self.$path) {
             Group {
                 if let model {
-                    BrowsePageView(model: model, emptyMessage: "No recommendations yet.") {
+                    BrowsePageView(model: model, emptyMessage: "No recommendations yet.", onRefresh: self.refreshMixes) {
                         MixesShelf()
                         NewReleasesShelf()
                     }
@@ -34,10 +34,16 @@ struct HomeView: View {
                 self.path = NavigationPath([entity])
             }
         }
-        .task(id: self.environment.auth.state) {
+        .task(id: self.environment.contentScope) {
             let model = self.model ?? BrowsePageModel(type: .home, client: self.environment.client)
             self.model = model
-            await model.load(force: true)
+            await model.load(scope: self.environment.contentScope)
         }
+    }
+
+    private func refreshMixes() async {
+        guard self.environment.auth.state == .signedIn else { return }
+        self.environment.mixes.expireRefresh()
+        await self.environment.mixes.refreshIfNeeded(client: self.environment.client, scope: self.environment.libraryScope)
     }
 }

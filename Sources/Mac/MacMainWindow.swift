@@ -122,6 +122,7 @@ private struct MacMainContent: View {
         .animation(.easeInOut(duration: 0.25), value: self.shell.sidePanel)
         .queueNoticeBanner()
         .youtubeSaveSheet()
+        .addToPlaylistSheet()
         .task(id: state.videoId) {
             await self.shell.nowPlaying.trackChanged(to: state.videoId)
             self.environment.player.applyVolume()
@@ -237,8 +238,8 @@ private struct MacDetailView: View {
                     MixesShelf()
                     NewReleasesShelf()
                 }
-                .onAppear { self.shell.loadHome(for: self.environment.auth.state) }
-                .onChange(of: self.environment.auth.state) { _, state in self.shell.loadHome(for: state) }
+                .onAppear { self.shell.loadHome(scope: self.environment.contentScope) }
+                .onChange(of: self.environment.contentScope) { _, scope in self.shell.loadHome(scope: scope) }
             case .explore, .charts, .moodsAndGenres, .newReleases:
                 if let type = self.item.browseType {
                     let model = self.shell.browseModel(for: type)

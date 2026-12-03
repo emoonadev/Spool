@@ -66,6 +66,7 @@ struct YouTubeFeedContent: View {
                 }
                 .padding(.horizontal, AdaptiveLayout.horizontalPadding)
             }
+            .onAppear { ArtworkCache.shared.prefetch(self.shortsShelf.prefix(6).map(\.thumbnailURL), size: .card) }
         }
     }
 
@@ -84,6 +85,7 @@ struct YouTubeFeedContent: View {
                 }
                 .padding(.horizontal, AdaptiveLayout.horizontalPadding)
             }
+            .onAppear { ArtworkCache.shared.prefetch(videos.prefix(6).map(\.thumbnailURL), size: .card) }
         }
     }
 }

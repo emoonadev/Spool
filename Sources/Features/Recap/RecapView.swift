@@ -144,7 +144,7 @@ struct RecapView: View {
             ForEach(Array(recap.topArtists.enumerated()), id: \.element.id) { index, artist in
                 HStack(spacing: 12) {
                     Text("\(index + 1)").font(.headline.monospacedDigit()).foregroundStyle(.secondary).frame(width: 22)
-                    ArtworkView(url: artist.artworkURL)
+                    ArtworkView(url: artist.artworkURL, size: .row)
                         .frame(width: 48, height: 48)
                         .clipShape(Circle())
                     VStack(alignment: .leading, spacing: 2) {
@@ -166,7 +166,7 @@ struct RecapView: View {
                 } label: {
                     HStack(spacing: 12) {
                         Text("\(index + 1)").font(.headline.monospacedDigit()).foregroundStyle(.secondary).frame(width: 22)
-                        ArtworkView(url: track.artworkURL)
+                        ArtworkView(url: track.artworkURL, size: .row)
                             .frame(width: 48, height: 48)
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {

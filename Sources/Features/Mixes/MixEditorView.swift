@@ -196,7 +196,7 @@ private struct MixArtistRow: View {
     var body: some View {
         Button(action: self.toggle) {
             HStack(spacing: 12) {
-                ArtworkView(url: self.artist.thumbnailURL)
+                ArtworkView(url: self.artist.thumbnailURL, size: .row)
                     .frame(width: 44, height: 44)
                     .clipShape(Circle())
                 Text(self.artist.name)

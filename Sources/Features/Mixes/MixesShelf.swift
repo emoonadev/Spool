@@ -59,9 +59,9 @@ struct MixesShelf: View {
         } message: {
             Text(self.failureMessage ?? "")
         }
-        .task(id: self.environment.auth.state) {
+        .task(id: self.environment.contentScope) {
             guard self.environment.auth.state == .signedIn else { return }
-            await library.refresh(client: self.environment.client)
+            await library.refreshIfNeeded(client: self.environment.client, scope: self.environment.libraryScope)
         }
     }
 

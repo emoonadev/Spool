@@ -671,13 +671,9 @@ struct YouTubeWatchDetailsView: View {
 
     private func channelRow(details: YouTubeWatchDetails?, state: YouTubePlaybackState) -> some View {
         HStack(spacing: 12) {
-            AsyncImage(url: details?.channel?.thumbnailURL) { phase in
-                if case let .success(image) = phase {
-                    image.resizable().scaledToFill()
-                } else {
-                    Circle().fill(.quaternary)
-                        .overlay(Image(systemName: "person.fill").foregroundStyle(.secondary))
-                }
+            ArtworkView(url: details?.channel?.thumbnailURL, size: .row) {
+                Circle().fill(.quaternary)
+                    .overlay(Image(systemName: "person.fill").foregroundStyle(.secondary))
             }
             .frame(width: 40, height: 40)
             .clipShape(Circle())

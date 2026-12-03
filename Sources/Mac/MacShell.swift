@@ -122,14 +122,10 @@ final class MacShell {
         self.nowPlaying = NowPlayingModel(client: client)
     }
 
-    /// Account the Home page was last loaded for; Home reloads when it changes.
-    @ObservationIgnored private var homeLoadedFor: AuthState?
-
     /// Home reloads when the account changes; otherwise it is loaded once.
-    func loadHome(for state: AuthState) {
-        let force = self.homeLoadedFor != state
-        self.homeLoadedFor = state
-        self.load(.home, force: force)
+    func loadHome(scope: String) {
+        let model = self.browseModel(for: .home)
+        Task { await model.load(scope: scope) }
     }
 
     /// Starts a load owned by the shell, not by the view: SwiftUI can rebuild the detail view
@@ -192,6 +188,8 @@ final class MacShell {
         if let type = self.selection == .home ? .home : self.selection?.browseType {
             self.load(type, force: true)
         }
+        // The stack is rebuilt below: the mixes shelf appears again and reads the account.
+        if self.selection == .home { AppEnvironment.shared.mixes.expireRefresh() }
         if self.selection == .podcasts { self.loadPodcasts(force: true) }
         if self.selection == .youtube(.home) {
             let environment = AppEnvironment.shared

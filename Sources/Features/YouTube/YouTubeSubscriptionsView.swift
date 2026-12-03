@@ -79,12 +79,8 @@ private struct SubscriptionAvatar: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            AsyncImage(url: self.subscription.channel.thumbnailURL) { phase in
-                if case let .success(image) = phase {
-                    image.resizable().scaledToFill()
-                } else {
-                    Circle().fill(.quaternary)
-                }
+            ArtworkView(url: self.subscription.channel.thumbnailURL, size: .row) {
+                Circle().fill(.quaternary)
             }
             .frame(width: Self.size, height: Self.size)
             .clipShape(Circle())

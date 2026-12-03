@@ -2,9 +2,11 @@ import Observation
 import SwiftUI
 
 /// What is being added: one song, or the songs of a playlist/album cover.
-enum AddToPlaylistSource: Equatable {
+enum AddToPlaylistSource: Hashable, Identifiable {
     case song(videoId: String, title: String?)
     case collection(id: String, title: String)
+
+    var id: Self { self }
 
     var displayTitle: String? {
         switch self {
@@ -270,7 +272,7 @@ struct AddToPlaylistSheet: View {
                             Task { await model.add(to: option) }
                         } label: {
                             HStack(spacing: 12) {
-                                ArtworkView(url: option.thumbnailURL)
+                                ArtworkView(url: option.thumbnailURL, size: .row)
                                     .frame(width: 44, height: 44)
                                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                                 VStack(alignment: .leading, spacing: 2) {
@@ -301,17 +303,24 @@ struct AddToPlaylistSheet: View {
 }
 
 extension View {
-    /// Presents the add-to-playlist sheet for a song.
-    func addToPlaylistSheet(isPresented: Binding<Bool>, videoId: String, title: String?) -> some View {
-        self.sheet(isPresented: isPresented) {
-            AddToPlaylistSheet(source: .song(videoId: videoId, title: title))
-        }
+    /// Presents the add-to-playlist sheet when something is waiting for it
+    /// (`AppEnvironment.addToPlaylistSource`). One per screen, not one per row or cover.
+    /// `isActive`: only one presenter at a time (the shell, or what covers it).
+    func addToPlaylistSheet(isActive: Bool = true) -> some View {
+        self.modifier(AddToPlaylistPresenter(isActive: isActive))
     }
+}
 
-    /// Presents the add-to-playlist sheet for every song of a playlist or album.
-    func addToPlaylistSheet(isPresented: Binding<Bool>, collectionId: String, title: String) -> some View {
-        self.sheet(isPresented: isPresented) {
-            AddToPlaylistSheet(source: .collection(id: collectionId, title: title))
+private struct AddToPlaylistPresenter: ViewModifier {
+    @Environment(AppEnvironment.self) private var environment
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        content.sheet(item: Binding(
+            get: { self.isActive ? self.environment.addToPlaylistSource : nil },
+            set: { self.environment.addToPlaylistSource = $0 }
+        )) { source in
+            AddToPlaylistSheet(source: source)
         }
     }
 }

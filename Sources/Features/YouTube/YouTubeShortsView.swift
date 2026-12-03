@@ -205,7 +205,7 @@ private struct ShortPage: View {
         ZStack {
             // The page decides the size; the thumbnail fills it (a fill-scaled image alone would
             // propose its own width).
-            Color.black.overlay { ArtworkView(url: self.short.thumbnailURL) }
+            Color.black.overlay { ArtworkView(url: self.short.thumbnailURL, size: .full) }
             if self.isLive {
                 YouTubeVideoSurface(player: self.player)
                     .allowsHitTesting(false)

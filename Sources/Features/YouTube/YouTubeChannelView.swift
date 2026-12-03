@@ -164,10 +164,8 @@ struct YouTubeChannelView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: Platform.isMac ? 140 : 90)
                     .overlay {
-                        AsyncImage(url: banner) { phase in
-                            if case let .success(image) = phase {
-                                image.resizable().scaledToFill()
-                            }
+                        ArtworkView(url: banner, size: .full) {
+                            Color.clear
                         }
                     }
                     // iPhone and iPad: edge to edge. Mac: a rounded card between the margins.
@@ -176,12 +174,8 @@ struct YouTubeChannelView: View {
             }
 
             HStack(spacing: 16) {
-                AsyncImage(url: page.channel.thumbnailURL) { phase in
-                    if case let .success(image) = phase {
-                        image.resizable().scaledToFill()
-                    } else {
-                        Circle().fill(.quaternary)
-                    }
+                ArtworkView(url: page.channel.thumbnailURL, size: .card) {
+                    Circle().fill(.quaternary)
                 }
                 .frame(width: 80, height: 80)
                 .clipShape(Circle())

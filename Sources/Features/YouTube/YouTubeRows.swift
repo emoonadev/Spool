@@ -48,13 +48,9 @@ struct YouTubeChannelRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            AsyncImage(url: self.channel.thumbnailURL) { phase in
-                if case let .success(image) = phase {
-                    image.resizable().scaledToFill()
-                } else {
-                    Circle().fill(.quaternary)
-                        .overlay(Image(systemName: "person.fill").foregroundStyle(.secondary))
-                }
+            ArtworkView(url: self.channel.thumbnailURL, size: .row) {
+                Circle().fill(.quaternary)
+                    .overlay(Image(systemName: "person.fill").foregroundStyle(.secondary))
             }
             .frame(width: 64, height: 64)
             .clipShape(Circle())

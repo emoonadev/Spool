@@ -30,6 +30,7 @@ struct MainTabView: View {
         }
         .queueNoticeBanner()
         .youtubeSaveSheet(isActive: !self.environment.isVideoPresented)
+        .addToPlaylistSheet(isActive: !self.environment.isNowPlayingPresented && !self.environment.isVideoPresented)
         // A notification opens music content: bring the music tabs forward.
         .onChange(of: NotificationRouter.shared.homeRequest) { self.environment.source = .music }
         .onChange(of: NotificationRouter.shared.pendingEntity) { _, entity in

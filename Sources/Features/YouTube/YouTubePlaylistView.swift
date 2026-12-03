@@ -128,7 +128,7 @@ struct YouTubePlaylistView: View {
         let wide = Platform.isMac
         let layout = wide ? AnyLayout(HStackLayout(alignment: .bottom, spacing: 24)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
         return layout {
-            ArtworkView(url: page.playlist.thumbnailURL)
+            ArtworkView(url: page.playlist.thumbnailURL, size: .full)
                 .aspectRatio(16 / 9, contentMode: .fill)
                 .frame(maxWidth: wide ? 320 : .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
