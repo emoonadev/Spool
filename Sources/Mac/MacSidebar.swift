@@ -14,37 +14,19 @@ struct MacSidebar: View {
 
     var body: some View {
         List {
-            Section {
-                self.row(.search)
-                self.row(.home)
-            }
-
-            Section("Discover") {
-                self.row(.explore)
-                self.row(.charts)
-                self.row(.moodsAndGenres)
-                self.row(.newReleases)
-                self.row(.podcasts)
-            }
-
-            if self.isSignedIn {
-                Section("Collection") {
-                    self.row(.library)
-                    self.row(.likedMusic)
-                    self.row(.history)
-                    self.row(.recap)
-                }
-
-                Section {
-                    ForEach(self.shell.playlists) { playlist in
-                        self.row(.playlist(id: playlist.id, title: playlist.title))
-                    }
-                } header: {
-                    self.playlistsHeader
-                }
+            switch self.environment.source {
+            case .music: self.musicSections
+            case .youtube: self.youTubeSections
             }
         }
         .listStyle(.sidebar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            SourcePicker()
+                .controlSize(.large)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             MacSidebarFooter()
         }
@@ -63,13 +45,76 @@ struct MacSidebar: View {
         }
     }
 
+    @ViewBuilder
+    private var musicSections: some View {
+        Section {
+            self.row(.search)
+            self.row(.home)
+        }
+
+        Section("Discover") {
+            self.row(.explore)
+            self.row(.charts)
+            self.row(.moodsAndGenres)
+            self.row(.newReleases)
+            self.row(.podcasts)
+        }
+
+        if self.isSignedIn {
+            Section("Collection") {
+                self.row(.library)
+                self.row(.likedMusic)
+                self.row(.history)
+                self.row(.recap)
+            }
+
+            Section {
+                ForEach(self.shell.playlists) { playlist in
+                    self.row(.playlist(id: playlist.id, title: playlist.title))
+                }
+            } header: {
+                self.playlistsHeader
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var youTubeSections: some View {
+        Section {
+            self.row(.youtube(.search))
+            self.row(.youtube(.home))
+        }
+
+        Section("Discover") {
+            self.row(.youtube(.explore))
+            self.row(.youtube(.shorts))
+        }
+
+        if self.isSignedIn {
+            Section("Collection") {
+                self.row(.youtube(.subscriptions))
+                self.row(.youtube(.library))
+                self.row(.youtube(.history))
+                self.row(.youtube(.watchLater))
+                self.row(.youtube(.likedVideos))
+            }
+        }
+    }
+
     private func row(_ item: MacSidebarItem) -> some View {
         MacSidebarRow(
             title: item.title,
             systemImage: item.systemImage,
-            isSelected: self.shell.selection == item
+            isSelected: self.shell.selection == item && !self.environment.isVideoPresented
         ) {
-            self.shell.select(item)
+            // The watch screen fills the content column: going somewhere hides it (the video
+            // keeps playing in the player bar).
+            if self.environment.isVideoPresented {
+                self.environment.isVideoPresented = false
+                self.shell.selection = item
+            } else {
+                self.shell.select(item)
+            }
         }
     }
 

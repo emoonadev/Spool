@@ -56,6 +56,7 @@ struct CollectionsView: View {
             .navigationTitle("Collections")
             .entityNavigation(path: self.$path)
             .toolbar {
+                SourceToolbarItem()
                 if self.environment.auth.state == .signedIn, self.selection == .library {
                     ToolbarItem(placement: .trailingBar) {
                         Button("New Playlist", systemImage: "plus") { self.isCreatingPlaylist = true }

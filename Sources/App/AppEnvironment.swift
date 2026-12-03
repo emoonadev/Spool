@@ -13,7 +13,22 @@ final class AppEnvironment {
     let accounts: AccountRegistry
     let auth: AuthStore
     let client: YTMusicClient
+    /// Regular YouTube (the YouTube source), signed with the same Google session.
+    let youtube: YouTubeClient
+    /// YouTube home, loaded once and kept across source switches.
+    let youtubeHome: YouTubeHomeModel
+    /// Details and Up Next of the playing video.
+    let youtubeWatch: YouTubeWatchModel
+    /// YouTube search, kept across source switches.
+    let youtubeSearch: YouTubeSearchModel
+    let youtubeSubscriptions: YouTubeSubscriptionsModel
+    let youtubeExplore: YouTubeExploreModel
+    let youtubeHistory: YouTubeHistoryModel
+    let youtubeLibrary: YouTubeLibraryModel
+    let youtubeShorts: YouTubeShortsModel
     let player: WebPlayer
+    /// The video engine (YouTube source). Never plays at the same time as `player`.
+    let youtubePlayer: YouTubePlayer
     let mixes = ArtistMixLibrary()
     let newReleases = NewReleaseWatcher()
     let listening = ListeningHistory()
@@ -27,6 +42,160 @@ final class AppEnvironment {
     private(set) var accountAvatarURL: URL?
     /// Name of the selected account (macOS sidebar footer).
     private(set) var accountName: String?
+
+    /// The service being browsed. Switching it only changes the screens: playback keeps going.
+    var source: AppSource {
+        didSet {
+            guard self.source != oldValue else { return }
+            self.source.save(to: self.defaults)
+        }
+    }
+
+    @ObservationIgnored private let defaults: UserDefaults
+
+    /// Which engine played last: it owns Now Playing, the lock screen and the media keys.
+    enum ActiveMedia: Equatable {
+        case music, video
+    }
+
+    private(set) var activeMedia: ActiveMedia = .music {
+        didSet {
+            guard self.activeMedia != oldValue else { return }
+            self.player.yieldsSystemControls = self.activeMedia == .video
+            self.youtubePlayer.ownsSystemControls = self.activeMedia == .video
+        }
+    }
+
+    /// The video watch screen.
+    var isVideoPresented = false
+
+    /// A channel or playlist to open on the YouTube navigation stack on screen (from the watch
+    /// screen, a menu); the shell pushes it and clears this.
+    var pendingYouTubeRoute: YouTubeRoute?
+
+    func openYouTube(_ route: YouTubeRoute) {
+        self.isVideoPresented = false
+        self.source = .youtube
+        self.pendingYouTubeRoute = route
+    }
+
+    /// Plays a playlist from `index`: its videos come first in Up Next, in order.
+    func playPlaylist(_ videos: [YouTubeVideo], title: String, startingAt index: Int = 0, shuffled: Bool = false) {
+        var queue = videos
+        if shuffled { queue.shuffle() }
+        guard queue.indices.contains(index) else { return }
+        self.youtubeWatch.setQueue(queue, title: title)
+        self.playVideo(queue[index])
+    }
+
+    /// Opens a YouTube link: a video plays, a short opens the Shorts pager, a channel or a
+    /// playlist opens its page. Returns false for a link that leads nowhere (an unknown handle).
+    @discardableResult
+    func open(_ link: YouTubeLink) async -> Bool {
+        switch link {
+        case let .video(id, startAt):
+            self.source = .youtube
+            self.playVideo(YouTubeVideo(linkedId: id), startAt: startAt)
+        case let .short(id):
+            self.openShorts(at: YouTubeVideo(linkedId: id, isShort: true))
+        case let .channel(id):
+            self.openYouTube(.channel(id: id, name: nil))
+        case let .playlist(id):
+            self.openYouTube(.playlist(id: id, title: nil))
+        case let .handle(handle):
+            guard let id = try? await self.youtube.channelId(forHandle: handle) else { return false }
+            self.openYouTube(.channel(id: id, name: nil))
+        }
+        return true
+    }
+
+    /// A URL handed to the app (`spool://`): opened when it is a YouTube link.
+    func handleOpenURL(_ url: URL) {
+        guard let link = YouTubeLink(url: url) else { return }
+        Task {
+            if await !self.open(link) { self.player.showNotice(String(localized: "This link can't be opened.")) }
+        }
+    }
+
+    /// The video "Save to Playlist…" was asked for: the shell shows the playlist sheet.
+    var videoToSave: YouTubeVideo?
+
+    /// Adds a video to Watch Later, with a short confirmation.
+    func saveToWatchLater(_ video: YouTubeVideo) async {
+        do {
+            try await self.youtube.addToWatchLater(videoId: video.videoId)
+            self.player.showNotice(String(localized: "Saved to Watch Later"))
+        } catch {
+            self.player.showNotice(String(localized: "Couldn't save to Watch Later"))
+        }
+    }
+
+    /// The Shorts pager is on screen and plays its short: an ended short loops.
+    var isShortsPagerActive = false
+
+    /// A short tapped outside the pager (Home's Shorts shelf): the shell shows the pager, which
+    /// starts on it and clears this.
+    var pendingShort: YouTubeVideo?
+
+    func openShorts(at short: YouTubeVideo) {
+        self.isVideoPresented = false
+        self.source = .youtube
+        self.pendingShort = short
+    }
+
+    /// macOS: the video plays in a floating window over every app (`MacPictureInPicture`).
+    var isPictureInPicture = false
+
+    /// Picture in Picture. iOS: the system's, asked of the page's video (WebKit). macOS: a
+    /// floating window that takes the video; the watch screen closes meanwhile.
+    func togglePictureInPicture() {
+        #if os(iOS)
+        self.youtubePlayer.enterPictureInPicture()
+        #else
+        if !self.isPictureInPicture { self.isVideoPresented = false }
+        self.isPictureInPicture.toggle()
+        #endif
+    }
+
+    /// The video fills the window (macOS: window full screen, sidebar and player bar hidden).
+    var isVideoFullScreen = false
+
+    /// A video is what plays (or is paused): the shared transport acts on it.
+    var isVideoActive: Bool {
+        self.activeMedia == .video && self.youtubePlayer.state.videoId != nil
+    }
+
+    // MARK: - Transport of the active engine (menu bar, space bar, player bar)
+
+    func togglePlayback() {
+        if self.isVideoActive { self.youtubePlayer.togglePlayPause() } else { self.player.togglePlayPause() }
+    }
+
+    func skipToNext() {
+        if self.isVideoActive { self.playNextVideo() } else { self.player.next() }
+    }
+
+    func skipToPrevious() {
+        if self.isVideoActive { self.playPreviousVideo() } else { self.player.previous() }
+    }
+
+    func seek(by seconds: TimeInterval) {
+        if self.isVideoActive {
+            self.youtubePlayer.skip(by: seconds)
+        } else {
+            self.player.seek(to: max(0, self.player.state.position() + seconds))
+        }
+    }
+
+    func seek(to seconds: TimeInterval) {
+        if self.isVideoActive { self.youtubePlayer.seek(to: seconds) } else { self.player.seek(to: seconds) }
+    }
+
+    /// One volume for both engines (macOS; iOS uses the system volume).
+    func setVolume(_ value: Double) {
+        self.player.setVolume(value)
+        self.youtubePlayer.setVolume(self.player.volume)
+    }
 
     /// Full-screen Now Playing. Lives here so any screen can open it (e.g. cover quick-play).
     var isNowPlayingPresented = false
@@ -94,14 +263,27 @@ final class AppEnvironment {
         return AccountRegistry.dataStore(for: id)
     }
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        self.source = AppSource.stored(in: defaults)
         let accounts = AccountRegistry()
         self.accounts = accounts
         let auth = AuthStore(vault: accounts.activeVault, dataStore: accounts.activeDataStore)
         self.auth = auth
         self.client = YTMusicClient(auth: auth)
+        self.youtube = YouTubeClient(auth: auth)
+        self.youtubeHome = YouTubeHomeModel(client: self.youtube)
+        self.youtubeWatch = YouTubeWatchModel(client: self.youtube)
+        self.youtubeSearch = YouTubeSearchModel(client: self.youtube)
+        self.youtubeSubscriptions = YouTubeSubscriptionsModel(client: self.youtube)
+        self.youtubeExplore = YouTubeExploreModel(client: self.youtube)
+        self.youtubeHistory = YouTubeHistoryModel(client: self.youtube)
+        self.youtubeLibrary = YouTubeLibraryModel(client: self.youtube)
+        self.youtubeShorts = YouTubeShortsModel(client: self.youtube)
         self.player = WebPlayer(dataStore: { accounts.activeDataStore })
+        self.youtubePlayer = YouTubePlayer(dataStore: { accounts.activeDataStore })
         self.client.brandIdProvider = { accounts.active?.brandId }
+        self.youtube.brandIdProvider = { accounts.active?.brandId }
         let listening = self.listening
         #if os(macOS)
         let trackNotifier = self.trackNotifier
@@ -112,7 +294,119 @@ final class AppEnvironment {
         #else
         self.player.onStateChange = { state, date in listening.playbackChanged(state, at: date) }
         #endif
+        self.observePlayers()
     }
+
+    // MARK: - Music / video arbitration
+
+    /// Plays a YouTube video: music pauses, the video takes the system controls.
+    func playVideo(_ video: YouTubeVideo, opensWatchScreen: Bool = true, startAt position: TimeInterval? = nil) {
+        if self.player.state.isPlaying { self.player.pause() }
+        if self.youtubePlayer.state.videoId != video.videoId {
+            self.youtubeWatch.leaving(self.currentVideo)
+        }
+        self.activeMedia = .video
+        self.youtubePlayer.play(video, at: position)
+        if opensWatchScreen { self.isVideoPresented = true }
+    }
+
+    /// The playing video, with the details the page or the watch page know.
+    var currentVideo: YouTubeVideo? {
+        let state = self.youtubePlayer.state
+        guard let id = state.videoId else { return nil }
+        return state.video ?? YouTubeVideo(
+            videoId: id, title: state.title ?? "", channelName: state.channelName,
+            thumbnailURL: state.thumbnailURL, isLive: state.isLive
+        )
+    }
+
+    /// The first Up Next video (next button, lock screen, autoplay).
+    func playNextVideo() {
+        guard let next = self.youtubeWatch.nextVideo else { return }
+        self.playVideo(next, opensWatchScreen: false)
+    }
+
+    /// Back to the start past the first seconds, else the video watched before.
+    func playPreviousVideo() {
+        if self.youtubePlayer.state.position(at: Date()) > 3 || self.youtubeWatch.history.isEmpty {
+            self.youtubePlayer.seek(to: 0)
+            return
+        }
+        guard let previous = self.youtubeWatch.popPrevious() else { return }
+        self.activeMedia = .video
+        self.youtubePlayer.play(previous)
+    }
+
+    /// A tap on a video: plays it, or only reopens the watch screen when it is already loaded.
+    func openVideo(_ video: YouTubeVideo) {
+        guard self.youtubePlayer.state.videoId == video.videoId else {
+            self.playVideo(video)
+            return
+        }
+        self.isVideoPresented = true
+    }
+
+    /// Closes the video for good (the watch screen's close button): music gets the controls back.
+    func stopVideo() {
+        self.isVideoPresented = false
+        self.isPictureInPicture = false
+        self.youtubePlayer.stop()
+        self.youtubeWatch.reset()
+        self.activeMedia = .music
+    }
+
+    /// Whichever engine starts playing pauses the other one, wherever the start came from
+    /// (a tap, the lock screen, an intent, the page itself). Only a start counts: an engine
+    /// still reporting "playing" while its pause is on the way must not take the controls back.
+    private func observePlayers() {
+        let musicChanged = self.player.onStateChange
+        self.player.onStateChange = { [weak self] state, date in
+            musicChanged?(state, date)
+            guard let self else { return }
+            defer { self.musicWasPlaying = state.isPlaying }
+            guard state.isPlaying, !self.musicWasPlaying else { return }
+            if self.youtubePlayer.state.isPlaying { self.youtubePlayer.pause() }
+            self.activeMedia = .music
+        }
+        self.youtubePlayer.onStateChange = { [weak self] state in
+            guard let self else { return }
+            if state.videoId != self.watchedVideoId {
+                self.watchedVideoId = state.videoId
+                Task { await self.youtubeWatch.videoChanged(to: state.videoId) }
+            }
+            if state.hasEnded, !self.videoHadEnded, !state.isAd {
+                if self.isShortsPagerActive {
+                    // A short loops, as on YouTube: the next one is a swipe away.
+                    self.youtubePlayer.seek(to: 0)
+                    self.youtubePlayer.resume()
+                } else if self.youtubeWatch.autoplay {
+                    self.playNextVideo()
+                }
+            }
+            self.videoHadEnded = state.hasEnded
+            defer { self.videoWasPlaying = state.isPlaying }
+            guard state.isPlaying, !self.videoWasPlaying else { return }
+            if self.player.state.isPlaying { self.player.pause() }
+            self.activeMedia = .video
+        }
+        // While the video owns the system controls, the music player forwards them here.
+        self.player.forwardRemoteCommand = { [weak self] command in
+            guard let self else { return }
+            switch command {
+            case "next": self.playNextVideo()
+            case "previous": self.playPreviousVideo()
+            case "play": self.youtubePlayer.resume()
+            case "pause": self.youtubePlayer.pause()
+            default: self.youtubePlayer.togglePlayPause()
+            }
+        }
+    }
+
+    @ObservationIgnored private var watchedVideoId: String?
+    @ObservationIgnored private var videoHadEnded = false
+
+    @ObservationIgnored private var musicWasPlaying = false
+    @ObservationIgnored private var videoWasPlaying = false
 
     /// Plays an entity without opening its page. Playlists use their id as the queue; an album's
     /// playable `OLAK…` id is only known from its detail, so that is fetched first.
@@ -152,7 +446,9 @@ final class AppEnvironment {
         await self.accountSwitcher.switchSession(to: account, in: self.accounts.activeDataStore)
         self.accounts.update(id) { $0.brandId = account.brandId }
         self.client.resetSessionState()
+        self.youtube.resetSessionState()
         self.player.reload()
+        self.resetVideo()
         self.accountRevision += 1
         await self.refreshAccount()
     }
@@ -165,11 +461,21 @@ final class AppEnvironment {
         self.accounts.setActive(id)
         await self.auth.activate(dataStore: self.accounts.activeDataStore, vault: self.accounts.activeVault)
         self.client.resetSessionState()
+        self.youtube.resetSessionState()
         URLCache.shared.removeAllCachedResponses()
         self.player.reload(clearingSession: true)
+        self.resetVideo()
         self.libraryRevision += 1
         self.accountRevision += 1
         await self.refreshAccount()
+    }
+
+    /// Another account: the video page is rebuilt on its data store, nothing keeps playing.
+    private func resetVideo() {
+        self.isVideoPresented = false
+        self.youtubeWatch.reset()
+        self.youtubePlayer.reload()
+        self.activeMedia = .music
     }
 
     /// Launch work: put the archived session back, and reload the web view if it was missing.
@@ -198,7 +504,10 @@ final class AppEnvironment {
     }
 
     func refreshAccount() async {
-        defer { self.listening.use(accountID: self.accounts.activeID, email: self.accounts.active?.email) }
+        defer {
+            self.listening.use(accountID: self.accounts.activeID, email: self.accounts.active?.email)
+            self.youtubeSearch.use(historyScope: self.accounts.activeID?.uuidString ?? "guest", email: self.accounts.active?.email)
+        }
         guard self.auth.state == .signedIn, let id = self.accounts.activeID else {
             self.accountAvatarURL = nil
             self.accountName = nil

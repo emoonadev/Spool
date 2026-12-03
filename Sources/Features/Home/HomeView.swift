@@ -19,7 +19,10 @@ struct HomeView: View {
             }
             .navigationTitle("Home")
             .entityNavigation(path: self.$path)
-            .toolbar { SettingsToolbarButton() }
+            .toolbar {
+                SourceToolbarItem()
+                SettingsToolbarButton()
+            }
         }
         .onChange(of: NotificationRouter.shared.pendingEntity, initial: true) { _, entity in
             guard let entity else { return }

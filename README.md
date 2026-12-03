@@ -5,17 +5,18 @@
 <h1 align="center">Spool</h1>
 
 <p align="center">
-  A native SwiftUI YouTube Music client for iPhone, iPad and Mac.<br>
+  A native SwiftUI YouTube Music and YouTube client for iPhone, iPad and Mac.<br>
   One codebase, two native layouts, background playback that keeps going.
 </p>
 
 ---
 
-Spool is an unofficial, open-source YouTube Music client for **iPhone, iPad and Mac**, built from
-a single SwiftUI codebase. The interface is fully native (Liquid Glass, iOS 26 / macOS 26), while
-playback is delegated to the real YouTube Music web player running in a hidden web view. That
+Spool is an unofficial, open-source **YouTube Music and YouTube** client for **iPhone, iPad and
+Mac**, built from a single SwiftUI codebase. The interface is fully native (Liquid Glass, iOS 26 / macOS 26), while
+playback is delegated to the real YouTube Music and YouTube web players. That
 gives you background playback, lock-screen and AirPods controls, and an Apple Music-like
-interface, with your own YouTube Music account.
+interface, with your own account. A switch in the navigation bar (sidebar on Mac)
+turns the same app into a YouTube client: feeds, Shorts, comments and a native video player.
 
 > **Disclaimer** – Not affiliated with, endorsed by, or sponsored by YouTube or Google. It uses
 > undocumented endpoints that can change at any time. Use it with your own account and at your
@@ -23,18 +24,23 @@ interface, with your own YouTube Music account.
 
 ## Screenshots
 
+One app, two sources: the switch at the top goes from YouTube Music to YouTube. All captures are in
+guest mode.
+
 ### iPhone &amp; iPad
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/home.png" alt="Home" width="260"></td>
-    <td align="center"><img src="docs/screenshots/discover.png" alt="Discover" width="260"></td>
-    <td align="center"><img src="docs/screenshots/now-playing.png" alt="Now Playing" width="260"></td>
+    <td align="center"><img src="docs/screenshots/ios-music.png" alt="Music home on iPhone" width="200"></td>
+    <td align="center"><img src="docs/screenshots/ios-music-player.png" alt="Music player on iPhone" width="200"></td>
+    <td align="center"><img src="docs/screenshots/ios-youtube.png" alt="YouTube home on iPhone" width="200"></td>
+    <td align="center"><img src="docs/screenshots/ios-youtube-player.png" alt="YouTube player on iPhone" width="200"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Home</b><br>Shelves, tab bar and mini player (guest mode)</sub></td>
-    <td align="center"><sub><b>Discover</b><br>Explore, Charts, Moods, New</sub></td>
-    <td align="center"><sub><b>Now Playing</b><br>Artwork-tinted, Apple Music layout</sub></td>
+    <td align="center"><sub><b>Music home</b></sub></td>
+    <td align="center"><sub><b>Music player</b></sub></td>
+    <td align="center"><sub><b>YouTube home</b></sub></td>
+    <td align="center"><sub><b>YouTube player</b></sub></td>
   </tr>
 </table>
 
@@ -42,12 +48,14 @@ interface, with your own YouTube Music account.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/mac-home.png" alt="macOS Home" width="420"></td>
-    <td align="center"><img src="docs/screenshots/mac-playlist.png" alt="macOS Playlist" width="420"></td>
+    <td align="center"><img src="docs/screenshots/mac-music.png" alt="Music home on Mac" width="280"></td>
+    <td align="center"><img src="docs/screenshots/mac-youtube.png" alt="YouTube home on Mac" width="280"></td>
+    <td align="center"><img src="docs/screenshots/mac-youtube-player.png" alt="YouTube player on Mac" width="280"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Home</b><br>Sidebar, shelves and player bar (guest mode)</sub></td>
-    <td align="center"><sub><b>Playlist</b><br>Playlist page with Play and Shuffle</sub></td>
+    <td align="center"><sub><b>Music home</b></sub></td>
+    <td align="center"><sub><b>YouTube home</b></sub></td>
+    <td align="center"><sub><b>YouTube player</b></sub></td>
   </tr>
 </table>
 
@@ -114,7 +122,7 @@ Comfortable with Xcode? Build it yourself, see [Build and run](#build-and-run).
 
 ## Features
 
-### iPhone &amp; iPad
+### Music on iPhone &amp; iPad
 
 - **Home, Discover, Collections, Search** tabs in the Apple Music layout, with the mini player as the
   tab bar accessory (full pill, compact inline when the bar minimizes).
@@ -142,7 +150,30 @@ Comfortable with Xcode? Build it yourself, see [Build and run](#build-and-run).
 - **Settings:** audio quality, content language, haptics, ad skipping (on by default, can be turned off).
 - **Localized** in English and French.
 
-### Mac
+### YouTube (iPhone, iPad and Mac)
+
+- **Music / YouTube switch:** each source keeps its own tabs and navigation; playback never stops
+  when switching. Only one of music or video plays at a time.
+- **Home** with topic chips and a Shorts shelf, **Explore** (Live, News, Sports, Learning,
+  Fashion & Beauty), **Subscriptions** (your channels, new-upload dots, their latest videos),
+  **Library** (History by day, Watch Later, Liked videos, your playlists), **Search** with
+  suggestions, filters and recent searches.
+- **Video player** with native controls drawn over the picture: Up Next with autoplay, playlists
+  played in order, landscape / full screen, quality, captions and speed (remembered), Picture in
+  Picture (the system's on iPhone and iPad, a floating window on Mac), background audio and
+  lock-screen controls.
+- **Shorts** in a vertical pager that loops each short, with likes, comments and share.
+- **Channel and playlist pages**, with Subscribe, Play and Shuffle. The channel name under any
+  video or playlist opens its page.
+- **Comments:** Top or Newest, threads, like and dislike, write, reply, and swipe your own to
+  edit or delete.
+- **Account actions:** like, dislike, subscribe, save to Watch Later or any playlist (or a new
+  one), remove from watch history.
+- **Links:** a YouTube link pasted in Search opens the video, Short, channel or playlist; Spool also
+  answers `spool://open?url=<link>` (Shortcuts, bookmarks) and, on Mac, *File → Open YouTube Link
+  from Clipboard*.
+
+### Music on Mac
 
 The `KasetMac` target shares the InnerTube client, playback engine and feature screens with
 iOS, with a desktop layout:
@@ -166,7 +197,9 @@ iOS, with a desktop layout:
 
 - The **web view is the single source of truth** for playback and the queue. The native UI never
   keeps its own player state: taps send commands to the page, and what is drawn is the
-  `PlaybackState` mirrored from the page's events and heartbeat.
+  `PlaybackState` mirrored from the page's events and heartbeat. YouTube videos play the same
+  way in a second web view (`YouTubePlayer`, on `www.youtube.com`, cropped to the picture);
+  only one of the two plays at a time.
 - **Everything else goes through the InnerTube API** (Home, Search, browse pages, library, ratings),
   authenticated like the web client: Google cookies archived in the Keychain and `SAPISIDHASH`
   request signing.
@@ -177,7 +210,7 @@ Sources/
   Auth/       cookie archive (Keychain), login, SAPISIDHASH, account switching
   Core/       InnerTube client, models, parsers (adapted from Kaset macOS)
   Playback/   WebPlayer, page scripts, state, Now Playing, audio session
-  Features/   Home, Discover, Collections, Search, Detail, Now Playing, Settings, Shell
+  Features/   Home, Discover, Collections, Search, Detail, Now Playing, YouTube, Settings, Shell
   Mac/        macOS shell: main window, sidebar, player bar, side panel
   Debug/      log and diagnostic screens
 Tests/        parsers (sanitized fixtures), auth, playback state
@@ -192,7 +225,7 @@ approach (background playback, keep-alive, lock-screen controls).
 - Xcode 26
 - An iOS 26 device (iPhone or iPad), and/or a Mac running macOS 26
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
-- A YouTube Music account (Premium is not required)
+- A Google account for your library and subscriptions (optional; Premium is not required)
 
 ## Build and run
 
@@ -241,7 +274,12 @@ See the [roadmap](ROADMAP.md) for what is planned next.
 - Playback depends on selectors and behaviour of the YouTube Music web page. Shuffle/repeat
   state, queue jump/remove and "add to queue" are best effort and can break when the page changes.
 - Queue reordering works by rewriting the affected part of the queue through the page's own menus (the page has no reorder primitive), so moving an entry far down the queue is slow.
-- Video mode, scrobbling and AI features of the macOS app are out of scope for v1.
+- Scrobbling and AI features of the macOS app are out of scope for v1.
+- YouTube videos play in the real `www.youtube.com` page: like music, they depend on its
+  behaviour, and ads that YouTube stitches into the stream may not be skippable (Settings →
+  Developer → Log records what the player shows during an ad).
+- iOS does not let apps claim `youtube.com` links: open them from Search (paste) or with a
+  `spool://` link rather than from Safari or Messages directly.
 - Podcast episodes resume where YouTube Music left them, but the progress shown on show pages is
   the one YouTube Music reports when the page loads; it does not move while an episode plays.
 - Ad skipping is on by default and may go against YouTube's terms of service; it can be turned off in Settings.

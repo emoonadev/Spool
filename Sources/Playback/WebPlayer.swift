@@ -49,6 +49,16 @@ final class WebPlayer: NSObject {
     private(set) var healthReport: PlayerHealthReport?
     /// Called with every state the page reports (the listening recap counts plays from it).
     @ObservationIgnored var onStateChange: ((PlaybackState, Date) -> Void)?
+    /// Set while the video player owns Now Playing and the remote commands (`AppEnvironment`
+    /// arbitrates): this player then publishes nothing and ignores the media keys.
+    /// While yielding, remote commands ("next", "previous", "toggle", "play", "pause") go here.
+    @ObservationIgnored var forwardRemoteCommand: ((String) -> Void)?
+    @ObservationIgnored var yieldsSystemControls = false {
+        didSet {
+            guard self.yieldsSystemControls != oldValue, !self.yieldsSystemControls else { return }
+            self.publishNowPlaying()
+        }
+    }
 
     @ObservationIgnored private let log = SpikeLog.shared
     @ObservationIgnored private let proxy = MessageProxy()
@@ -994,6 +1004,8 @@ final class WebPlayer: NSObject {
     }
 
     private func publishNowPlaying() {
+        // The video player publishes its own entry meanwhile: leave it alone.
+        guard !self.yieldsSystemControls else { return }
         guard self.publishesNowPlaying else {
             self.nowPlaying.clear()
             return
@@ -1031,6 +1043,7 @@ final class WebPlayer: NSObject {
 
     #if os(macOS)
     private func remoteAction(_ name: String, _ action: (WebPlayer) -> Void) -> MPRemoteCommandHandlerStatus {
+        guard !self.yieldsSystemControls else { return self.forward(name) }
         guard Date().timeIntervalSince(self.lastRemoteCommand) > 0.3 else { return .success }
         self.lastRemoteCommand = Date()
         self.log.log("remote", "media key \(name)")
@@ -1039,7 +1052,18 @@ final class WebPlayer: NSObject {
     }
     #endif
 
+    private func forward(_ command: String) -> MPRemoteCommandHandlerStatus {
+        guard Date().timeIntervalSince(self.lastRemoteCommand) > 0.3, let forward = self.forwardRemoteCommand else {
+            return .success
+        }
+        self.lastRemoteCommand = Date()
+        self.log.log("remote", "\(command) → video")
+        forward(command)
+        return .success
+    }
+
     private func remote(_ command: String) -> MPRemoteCommandHandlerStatus {
+        guard !self.yieldsSystemControls else { return self.forward(command) }
         // Guard against WebKit also forwarding the same press.
         guard Date().timeIntervalSince(self.lastRemoteCommand) > 0.6 else { return .success }
         self.lastRemoteCommand = Date()

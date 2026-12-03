@@ -53,7 +53,10 @@ struct DiscoverView: View {
             }
             .navigationTitle("Discover")
             .entityNavigation(path: self.$path)
-            .toolbar { SettingsToolbarButton() }
+            .toolbar {
+                SourceToolbarItem()
+                SettingsToolbarButton()
+            }
         }
         .task(id: self.selection) {
             self.visited.insert(self.selection)

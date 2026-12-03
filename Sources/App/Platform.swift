@@ -132,6 +132,15 @@ enum Platform {
     }
 
     /// Where the debug log lives: Documents on iOS (Files app), ~/Library/Logs/Kaset on macOS.
+    static func copyToPasteboard(_ text: String) {
+        #if os(iOS)
+        UIPasteboard.general.string = text
+        #else
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        #endif
+    }
+
     static var logFolder: URL {
         #if os(macOS)
         let folder = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
@@ -148,6 +157,22 @@ enum Platform {
         true
         #else
         false
+        #endif
+    }
+
+    /// Video full screen: landscape on iPhone (the watch screen goes edge to edge there), the
+    /// window's full screen on the Mac.
+    @MainActor
+    static func setVideoFullScreen(_ on: Bool) {
+        #if os(iOS)
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: on ? .landscape : .portrait)) { _ in }
+        #else
+        AppEnvironment.shared.isVideoFullScreen = on
+        guard let window = NSApp.mainWindow ?? NSApp.keyWindow,
+              window.styleMask.contains(.fullScreen) != on
+        else { return }
+        window.toggleFullScreen(nil)
         #endif
     }
 }

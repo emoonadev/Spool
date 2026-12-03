@@ -28,6 +28,10 @@ targets:
         # Read from build settings so the release workflow can stamp the version.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # spool:// links (Shortcuts, bookmarks): spool://open?url=<a YouTube link>.
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.emoona.kaset
+            CFBundleURLSchemes: [spool]
         UIBackgroundModes:
           - audio
           - fetch
@@ -46,7 +50,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.emoona.kaset
         PRODUCT_NAME: KasetiOS
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "1.5"
+        MARKETING_VERSION: "1.6"
         CURRENT_PROJECT_VERSION: "1"
   # macOS app: same sources, with the original Kaset (macOS) layout — sidebar, player bar at the
   # bottom of the content, lyrics / queue panel on the right. Shell code lives in Sources/Mac.
@@ -61,6 +65,7 @@ targets:
           - Info.plist
           - Features/Shell/MainTabView.swift
           - Features/Shell/MiniPlayerView.swift
+          - Features/YouTube/YouTubeTabView.swift
           - Features/NowPlaying/NowPlayingView.swift
           - Features/NowPlaying/QueueView.swift
           - Mac/KasetMacIcon.icon
@@ -78,6 +83,9 @@ targets:
         CFBundleLocalizations: [en, fr]
         CFBundleDevelopmentRegion: en
         LSApplicationCategoryType: public.app-category.music
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.emoona.kaset.mac
+            CFBundleURLSchemes: [spool]
         NSHumanReadableCopyright: MIT License
     settings:
       base:
@@ -85,7 +93,7 @@ targets:
         PRODUCT_NAME: Spool
         # Icon Composer icon: the iOS AppIcon artwork as two glass layers (docs/icon/make.py).
         ASSETCATALOG_COMPILER_APPICON_NAME: KasetMacIcon
-        MARKETING_VERSION: "1.5"
+        MARKETING_VERSION: "1.6"
         CURRENT_PROJECT_VERSION: "1"
         ENABLE_HARDENED_RUNTIME: NO
         CODE_SIGN_IDENTITY: "-"

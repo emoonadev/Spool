@@ -7,27 +7,32 @@ struct PlaybackCommands: Commands {
 
     private var player: WebPlayer { self.environment.player }
 
+    private var isPlaying: Bool {
+        self.environment.isVideoActive ? self.environment.youtubePlayer.state.isPlaying : self.player.state.isPlaying
+    }
+
     var body: some Commands {
         CommandMenu("Controls") {
             // Space is handled by `SpaceBarMonitor` so it still types in text fields.
-            Button(self.player.state.isPlaying ? "Pause" : "Play") { self.player.togglePlayPause() }
-            Button("Next") { self.player.next() }
+            // These act on whichever engine plays: a video or music.
+            Button(self.isPlaying ? "Pause" : "Play") { self.environment.togglePlayback() }
+            Button("Next") { self.environment.skipToNext() }
                 .keyboardShortcut(.rightArrow, modifiers: .command)
-            Button("Previous") { self.player.previous() }
+            Button("Previous") { self.environment.skipToPrevious() }
                 .keyboardShortcut(.leftArrow, modifiers: .command)
 
             Divider()
 
-            Button("Go Forward 10 Seconds") { self.player.seek(to: self.player.state.position() + 10) }
+            Button("Go Forward 10 Seconds") { self.environment.seek(by: 10) }
                 .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
-            Button("Go Back 10 Seconds") { self.player.seek(to: max(0, self.player.state.position() - 10)) }
+            Button("Go Back 10 Seconds") { self.environment.seek(by: -10) }
                 .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
 
             Divider()
 
-            Button("Increase Volume") { self.player.setVolume(self.player.volume + 0.1) }
+            Button("Increase Volume") { self.environment.setVolume(self.player.volume + 0.1) }
                 .keyboardShortcut(.upArrow, modifiers: .command)
-            Button("Decrease Volume") { self.player.setVolume(self.player.volume - 0.1) }
+            Button("Decrease Volume") { self.environment.setVolume(self.player.volume - 0.1) }
                 .keyboardShortcut(.downArrow, modifiers: .command)
 
             Divider()
@@ -48,6 +53,12 @@ struct PlaybackCommands: Commands {
         }
 
         CommandGroup(after: .sidebar) {
+            Button("Show Video") { self.environment.isVideoPresented.toggle() }
+                .keyboardShortcut("v", modifiers: [.command, .shift])
+                .disabled(!self.environment.isVideoActive)
+            Button("Video Full Screen") { Platform.setVideoFullScreen(!self.environment.isVideoFullScreen) }
+                .keyboardShortcut("f", modifiers: [.command, .control])
+                .disabled(!self.environment.isVideoActive)
             Button("Lyrics") { MacShell.current?.toggle(.lyrics) }
                 .keyboardShortcut("l", modifiers: [.command, .shift])
             Button("Queue") { MacShell.current?.toggle(.queue) }
@@ -67,7 +78,16 @@ struct PlaybackCommands: Commands {
             Divider()
         }
 
-        CommandGroup(replacing: .newItem) {}
+        CommandGroup(replacing: .newItem) {
+            Button("Open YouTube Link from Clipboard") {
+                guard let text = NSPasteboard.general.string(forType: .string), let link = YouTubeLink(string: text) else {
+                    self.environment.player.showNotice(String(localized: "The clipboard has no YouTube link."))
+                    return
+                }
+                Task { await self.environment.open(link) }
+            }
+            .keyboardShortcut("o", modifiers: [.command, .shift])
+        }
     }
 
     private var repeatLabel: String {
@@ -92,7 +112,7 @@ enum SpaceBarMonitor {
             // Local monitors run on the main thread.
             let isTyping = event.window.map { $0.attachedSheet != nil || $0.firstResponder is NSText } ?? true
             guard !isTyping else { return event }
-            MainActor.assumeIsolated { AppEnvironment.shared.player.togglePlayPause() }
+            MainActor.assumeIsolated { AppEnvironment.shared.togglePlayback() }
             return nil
         }
     }

@@ -14,15 +14,23 @@ struct MacPlayerBar: View {
     @Environment(MacShell.self) private var shell
 
     var body: some View {
-        let state = self.environment.player.state
+        // A video, when one is what plays: same bar, the video's details and transport.
+        let isVideo = self.environment.isVideoActive
+        let state = isVideo ? self.environment.youtubePlayer.state.nowPlaying : self.environment.player.state
 
         GeometryReader { proxy in
             let compact = proxy.size.width <= Self.compactBreakpoint
             HStack(spacing: 10) {
-                self.songInfo(state, compact: compact)
-                    .frame(width: compact ? Self.compactSongInfoWidth : Self.songInfoWidth, height: 52)
+                Group {
+                    if isVideo {
+                        MacVideoInfo(compact: compact)
+                    } else {
+                        self.songInfo(state, compact: compact)
+                    }
+                }
+                .frame(width: compact ? Self.compactSongInfoWidth : Self.songInfoWidth, height: 52)
 
-                MacProgressSection(state: state)
+                MacProgressSection(state: state, isVideo: isVideo)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
 
@@ -134,12 +142,22 @@ struct MacPlayerBar: View {
 
     private var options: some View {
         HStack(spacing: 6) {
-            MacBarIconButton(label: "Lyrics", isSelected: self.shell.sidePanel == .lyrics) {
-                self.shell.toggle(.lyrics)
-            } icon: {
-                Image(systemName: "quote.bubble")
-                    .font(.system(size: 15))
-                    .foregroundStyle(self.shell.sidePanel == .lyrics ? Color.brand : .primary)
+            if self.environment.isVideoActive {
+                MacBarIconButton(label: "Show Video", isSelected: self.environment.isVideoPresented) {
+                    self.environment.isVideoPresented.toggle()
+                } icon: {
+                    Image(systemName: "play.rectangle")
+                        .font(.system(size: 15))
+                        .foregroundStyle(self.environment.isVideoPresented ? Color.brand : .primary)
+                }
+            } else {
+                MacBarIconButton(label: "Lyrics", isSelected: self.shell.sidePanel == .lyrics) {
+                    self.shell.toggle(.lyrics)
+                } icon: {
+                    Image(systemName: "quote.bubble")
+                        .font(.system(size: 15))
+                        .foregroundStyle(self.shell.sidePanel == .lyrics ? Color.brand : .primary)
+                }
             }
             MacBarIconButton(label: "Queue", isSelected: self.shell.sidePanel == .queue) {
                 self.shell.toggle(.queue)
@@ -154,6 +172,86 @@ struct MacPlayerBar: View {
     }
 }
 
+// MARK: - Video info
+
+/// The playing video in the bar: thumbnail, title and channel (a click shows the watch screen),
+/// and a menu to share it or close it.
+private struct MacVideoInfo: View {
+    @Environment(AppEnvironment.self) private var environment
+    let compact: Bool
+
+    /// The playing video's channel: from its details once loaded, else from the card it came from.
+    private var channelRoute: YouTubeRoute? {
+        let details = self.environment.youtubeWatch.details
+        if details?.videoId == self.environment.youtubePlayer.state.videoId, let channel = details?.channel {
+            return .channel(id: channel.channelId, name: channel.name)
+        }
+        return self.environment.currentVideo?.channelRoute
+    }
+
+    var body: some View {
+        let state = self.environment.youtubePlayer.state
+
+        HStack(spacing: 8) {
+            Button { self.environment.isVideoPresented = true } label: {
+                HStack(spacing: 8) {
+                    ArtworkView(url: state.thumbnailURL)
+                        .aspectRatio(16 / 9, contentMode: .fill)
+                        .frame(width: 50, height: 28)
+                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    if !self.compact {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(state.title ?? "")
+                                .font(.system(size: 13))
+                                .lineLimit(1)
+                            YouTubeChannelSubtitle(
+                                name: state.isAd ? String(localized: "Advertisement") : (state.channelName ?? ""),
+                                route: state.isAd ? nil : self.channelRoute,
+                                font: .system(size: 11)
+                            )
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Show Video")
+
+            Menu {
+                Button("Show Video", systemImage: "play.rectangle") { self.environment.isVideoPresented = true }
+                if let url = self.environment.currentVideo?.watchURL {
+                    Divider()
+                    ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+                    Button("Copy Link", systemImage: "link") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+                    }
+                }
+                Divider()
+                Toggle("Autoplay", isOn: Bindable(self.environment.youtubeWatch).autoplay)
+                Divider()
+                YouTubePlaybackOptionsMenu()
+                Divider()
+                Button("Close Video", systemImage: "xmark") { self.environment.stopVideo() }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 13))
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .frame(width: 28, height: 28)
+            .help("More")
+        }
+        .padding(.leading, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}
+
 // MARK: - Progress and transport
 
 /// Transport row on top, elapsed / remaining at its sides and the seek lane under it.
@@ -161,6 +259,7 @@ private struct MacProgressSection: View {
     @Environment(AppEnvironment.self) private var environment
 
     let state: PlaybackState
+    var isVideo = false
 
     @State private var dragFraction: Double?
     @State private var pendingSeek: (target: TimeInterval, until: Date)?
@@ -190,40 +289,54 @@ private struct MacProgressSection: View {
                 .frame(width: 28, height: 28)
                 .help("AirPlay")
 
-            MacBarIconButton(label: "Shuffle", isSelected: self.state.isShuffleEnabled) {
-                player.toggleShuffle()
-            } icon: {
-                Image(systemName: "shuffle")
-                    .font(.system(size: 14))
-                    .foregroundStyle(self.state.isShuffleEnabled ? Color.brand : .primary)
+            if self.isVideo {
+                MacBarIconButton(label: "Skip back 10 seconds") { self.environment.seek(by: -YouTubePlayer.skipInterval) } icon: {
+                    Image(systemName: "gobackward.10").font(.system(size: 14))
+                }
+                .disabled(self.state.duration <= 0 || self.state.isAd)
+            } else {
+                MacBarIconButton(label: "Shuffle", isSelected: self.state.isShuffleEnabled) {
+                    player.toggleShuffle()
+                } icon: {
+                    Image(systemName: "shuffle")
+                        .font(.system(size: 14))
+                        .foregroundStyle(self.state.isShuffleEnabled ? Color.brand : .primary)
+                }
+                .disabled(!hasTrack)
             }
-            .disabled(!hasTrack)
 
-            MacBarIconButton(label: "Previous") { player.previous() } icon: {
+            MacBarIconButton(label: "Previous") { self.environment.skipToPrevious() } icon: {
                 Image(systemName: "backward.fill").font(.system(size: 13))
             }
             .disabled(!hasTrack)
 
-            MacBarIconButton(label: self.state.isPlaying ? "Pause" : "Play") { player.togglePlayPause() } icon: {
+            MacBarIconButton(label: self.state.isPlaying ? "Pause" : "Play") { self.environment.togglePlayback() } icon: {
                 Image(systemName: self.state.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 18))
                     .contentTransition(.symbolEffect(.replace))
             }
 
-            MacBarIconButton(label: "Next") { player.next() } icon: {
+            MacBarIconButton(label: "Next") { self.environment.skipToNext() } icon: {
                 Image(systemName: "forward.fill").font(.system(size: 13))
             }
-            .disabled(!hasTrack)
+            .disabled(!hasTrack || (self.isVideo && self.environment.youtubeWatch.nextVideo == nil))
 
-            MacBarIconButton(label: "Repeat", isSelected: self.state.repeatMode != .off) {
-                player.cycleRepeat()
-            } icon: {
-                Image(systemName: self.state.repeatMode == .one ? "repeat.1" : "repeat")
-                    .font(.system(size: 14))
-                    .foregroundStyle(self.state.repeatMode == .off ? .primary : Color.brand)
-                    .contentTransition(.symbolEffect(.replace))
+            if self.isVideo {
+                MacBarIconButton(label: "Skip forward 10 seconds") { self.environment.seek(by: YouTubePlayer.skipInterval) } icon: {
+                    Image(systemName: "goforward.10").font(.system(size: 14))
+                }
+                .disabled(self.state.duration <= 0 || self.state.isAd)
+            } else {
+                MacBarIconButton(label: "Repeat", isSelected: self.state.repeatMode != .off) {
+                    player.cycleRepeat()
+                } icon: {
+                    Image(systemName: self.state.repeatMode == .one ? "repeat.1" : "repeat")
+                        .font(.system(size: 14))
+                        .foregroundStyle(self.state.repeatMode == .off ? .primary : Color.brand)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .disabled(!hasTrack)
             }
-            .disabled(!hasTrack)
 
             MacBarIconButton(label: "Volume") { self.isVolumePresented.toggle() } icon: {
                 Image(systemName: Self.volumeIcon(player.volume))
@@ -283,7 +396,7 @@ private struct MacProgressSection: View {
                                 let target = min(max(value.location.x / width, 0), 1) * duration
                                 self.dragFraction = nil
                                 self.pendingSeek = (target, Date().addingTimeInterval(3))
-                                self.environment.player.seek(to: target)
+                                self.environment.seek(to: target)
                             }
                     )
                 }
@@ -318,6 +431,8 @@ private struct MacProgressSection: View {
 
     static func format(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds))
+        // Videos run past an hour.
+        if total >= 3600 { return String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60) }
         return String(format: "%d:%02d", total / 60, total % 60)
     }
 }
@@ -333,7 +448,7 @@ private struct MacVolumePopover: View {
                 .font(.system(size: 13))
                 .frame(width: 16, height: 16)
             Slider(
-                value: Binding(get: { player.volume }, set: { player.setVolume($0) }),
+                value: Binding(get: { player.volume }, set: { self.environment.setVolume($0) }),
                 in: 0 ... 1
             )
             .rotationEffect(.degrees(-90))

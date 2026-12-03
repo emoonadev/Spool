@@ -1,0 +1,317 @@
+import Observation
+import SwiftUI
+
+/// A channel page's data: its header, and each tab loaded the first time it is shown.
+@MainActor
+@Observable
+final class YouTubeChannelModel {
+    enum Phase: Equatable { case loading, loaded, failed(String) }
+
+    let channelId: String
+    private(set) var page: YouTubeChannelPage?
+    private(set) var phase: Phase = .loading
+    var tab: YouTubeChannelTab = .videos
+    private(set) var videos: YouTubeFeed = .empty
+    private(set) var playlists: [YouTubePlaylist] = []
+    private(set) var playlistsContinuation: String?
+    private(set) var hasLoadedPlaylists = false
+    private(set) var isLoadingMore = false
+
+    private let client: YouTubeClient
+
+    init(channelId: String, client: YouTubeClient) {
+        self.channelId = channelId
+        self.client = client
+    }
+
+    /// Runs in a task of its own, so a rebuild of the view that asked does not cancel it.
+    func load() async {
+        guard self.page == nil else { return }
+        let task = self.loadTask ?? Task { await self.fetch() }
+        self.loadTask = task
+        await task.value
+    }
+
+    private var loadTask: Task<Void, Never>?
+
+    private func fetch() async {
+        do {
+            let result = try await self.client.channelVideos(id: self.channelId)
+            self.page = result.page
+            self.videos = result.videos
+            self.phase = result.page == nil ? .failed(String(localized: "This channel is not available.")) : .loaded
+        } catch {
+            if !(error is CancellationError) { self.phase = .failed(error.localizedDescription) }
+        }
+    }
+
+    /// Subscribes to (or leaves) the channel: shown at once, put back if YouTube refuses.
+    func setSubscribed(_ subscribed: Bool) async throws {
+        guard let previous = self.page?.isSubscribed else { return }
+        self.page?.isSubscribed = subscribed
+        do {
+            try await self.client.setSubscribed(subscribed, channelId: self.channelId)
+        } catch {
+            self.page?.isSubscribed = previous
+            throw error
+        }
+    }
+
+    func select(_ tab: YouTubeChannelTab) async {
+        self.tab = tab
+        guard tab == .playlists, !self.hasLoadedPlaylists else { return }
+        self.hasLoadedPlaylists = true
+        let result = try? await self.client.channelPlaylists(id: self.channelId, params: self.page?.tabParams[.playlists])
+        self.playlists = result?.playlists ?? []
+        self.playlistsContinuation = result?.continuation
+    }
+
+    func loadMoreVideos(after video: YouTubeVideo) async {
+        guard let token = self.videos.continuation, !self.isLoadingMore,
+              self.videos.videos.last?.videoId == video.videoId
+        else { return }
+        self.isLoadingMore = true
+        defer { self.isLoadingMore = false }
+        if let page = try? await self.client.feedContinuation(token) { self.videos.append(page) }
+    }
+
+    func loadMorePlaylists(after playlist: YouTubePlaylist) async {
+        guard let token = self.playlistsContinuation, !self.isLoadingMore,
+              self.playlists.last?.playlistId == playlist.playlistId
+        else { return }
+        self.isLoadingMore = true
+        defer { self.isLoadingMore = false }
+        guard let more = try? await self.client.channelPlaylistsContinuation(token) else { return }
+        let known = Set(self.playlists.map(\.playlistId))
+        self.playlists += more.playlists.filter { !known.contains($0.playlistId) }
+        self.playlistsContinuation = more.continuation
+    }
+}
+
+/// A channel: banner, avatar, name and counts, description, then its videos or playlists.
+struct YouTubeChannelView: View {
+    @Environment(AppEnvironment.self) private var environment
+    let channelId: String
+    let fallbackName: String?
+
+    @State private var model: YouTubeChannelModel?
+    @State private var loadAttempt = 0
+    @State private var isDescriptionExpanded = false
+    @State private var isConfirmingUnsubscribe = false
+
+    private static let gridMinimum: CGFloat = Platform.isMac ? 240 : 300
+
+    var body: some View {
+        Group {
+            if let model {
+                switch model.phase {
+                case .loading:
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                case let .failed(message):
+                    LoadFailureView(message: message) { self.loadAttempt += 1 }
+                case .loaded:
+                    self.content(model)
+                }
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .navigationTitle(self.model?.page?.channel.name ?? self.fallbackName ?? "")
+        .inlineNavigationTitle()
+        // Keyed on an explicit token: keying on the model itself cancelled the load the moment
+        // the model was set.
+        .task(id: self.loadAttempt) {
+            let model = YouTubeChannelModel(channelId: self.channelId, client: self.environment.youtube)
+            self.model = model
+            await model.load()
+        }
+    }
+
+    private func content(_ model: YouTubeChannelModel) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 20) {
+                if let page = model.page {
+                    self.header(page)
+                }
+                HStack(spacing: 8) {
+                    ForEach(YouTubeChannelTab.allCases) { tab in
+                        FilterChip(title: tab == .videos ? "Videos" : "Playlists", isSelected: model.tab == tab) {
+                            Task { await model.select(tab) }
+                        }
+                    }
+                }
+                .padding(.horizontal, AdaptiveLayout.horizontalPadding)
+
+                switch model.tab {
+                case .videos: self.videos(model)
+                case .playlists: self.playlists(model)
+                }
+                if model.isLoadingMore {
+                    ProgressView().frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.bottom, 24)
+        }
+    }
+
+    private func header(_ page: YouTubeChannelPage) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if let banner = page.bannerURL {
+                // The frame decides the size and the image fills it: a fill-scaled image alone
+                // proposes its own width and pushed the banner past the screen edge.
+                Rectangle()
+                    .fill(.quaternary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: Platform.isMac ? 140 : 90)
+                    .overlay {
+                        AsyncImage(url: banner) { phase in
+                            if case let .success(image) = phase {
+                                image.resizable().scaledToFill()
+                            }
+                        }
+                    }
+                    // iPhone and iPad: edge to edge. Mac: a rounded card between the margins.
+                    .clipShape(RoundedRectangle(cornerRadius: Platform.isMac ? 14 : 0, style: .continuous))
+                    .padding(.horizontal, Platform.isMac ? AdaptiveLayout.horizontalPadding : 0)
+            }
+
+            HStack(spacing: 16) {
+                AsyncImage(url: page.channel.thumbnailURL) { phase in
+                    if case let .success(image) = phase {
+                        image.resizable().scaledToFill()
+                    } else {
+                        Circle().fill(.quaternary)
+                    }
+                }
+                .frame(width: 80, height: 80)
+                .clipShape(Circle())
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(page.channel.name)
+                        .font(.title2.weight(.bold))
+                        .lineLimit(2)
+                    if let handle = page.channel.handle {
+                        Text(handle)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    let counts = [page.channel.subscriberCountText, page.videoCountText].compactMap(\.self).joined(separator: " · ")
+                    if !counts.isEmpty {
+                        Text(counts)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
+                if self.environment.auth.state == .signedIn, let subscribed = page.isSubscribed {
+                    self.subscribeButton(isSubscribed: subscribed, name: page.channel.name)
+                }
+            }
+            .padding(.horizontal, AdaptiveLayout.horizontalPadding)
+
+            if let description = page.channel.descriptionSnippet {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { self.isDescriptionExpanded.toggle() }
+                } label: {
+                    Text(description)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(self.isDescriptionExpanded ? nil : 2)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, AdaptiveLayout.horizontalPadding)
+            }
+        }
+        .padding(.top, Platform.isMac || page.bannerURL == nil ? 8 : 0)
+    }
+
+    private func subscribeButton(isSubscribed: Bool, name: String) -> some View {
+        Button {
+            if isSubscribed {
+                self.isConfirmingUnsubscribe = true
+            } else {
+                self.setSubscribed(true)
+            }
+        } label: {
+            Text(isSubscribed ? "Subscribed" : "Subscribe")
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(isSubscribed ? AnyShapeStyle(.quaternary.opacity(0.6)) : AnyShapeStyle(Color.primary), in: Capsule())
+                .foregroundStyle(isSubscribed ? AnyShapeStyle(.primary) : AnyShapeStyle(.background))
+        }
+        .buttonStyle(.plain)
+        .confirmationDialog(Text("Unsubscribe from \(name)?"), isPresented: self.$isConfirmingUnsubscribe, titleVisibility: .visible) {
+            Button("Unsubscribe", role: .destructive) { self.setSubscribed(false) }
+        }
+    }
+
+    private func setSubscribed(_ subscribed: Bool) {
+        guard let model = self.model else { return }
+        Task {
+            do {
+                try await model.setSubscribed(subscribed)
+                self.environment.youtubeSubscriptions.markStale()
+            } catch {
+                self.environment.player.showNotice(String(localized: "Couldn't update the subscription"))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func videos(_ model: YouTubeChannelModel) -> some View {
+        if model.videos.isEmpty {
+            ContentUnavailableView("No videos yet.", systemImage: "play.rectangle")
+        } else {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: Self.gridMinimum), spacing: 16, alignment: .top)],
+                alignment: .leading, spacing: 24
+            ) {
+                ForEach(model.videos.videos) { video in
+                    Button { self.environment.openVideo(video) } label: { VideoCard(video: video) }
+                        .buttonStyle(.plain)
+                        .task { await model.loadMoreVideos(after: video) }
+                }
+            }
+            .padding(.horizontal, AdaptiveLayout.horizontalPadding)
+        }
+    }
+
+    @ViewBuilder
+    private func playlists(_ model: YouTubeChannelModel) -> some View {
+        if !model.hasLoadedPlaylists || (model.playlists.isEmpty && model.isLoadingMore) {
+            ProgressView().frame(maxWidth: .infinity, minHeight: 160)
+        } else if model.playlists.isEmpty {
+            ContentUnavailableView("No playlists.", systemImage: "list.bullet.rectangle")
+        } else {
+            ForEach(model.playlists) { playlist in
+                YouTubePlaylistLink(playlist: playlist)
+                    .task { await model.loadMorePlaylists(after: playlist) }
+            }
+        }
+    }
+}
+
+/// A playlist row that opens the playlist page (a mix plays instead: it has no page).
+struct YouTubePlaylistLink: View {
+    @Environment(AppEnvironment.self) private var environment
+    let playlist: YouTubePlaylist
+
+    var body: some View {
+        if self.playlist.isMix, let first = self.playlist.firstVideoId {
+            Button {
+                self.environment.openVideo(YouTubeVideo(videoId: first, title: self.playlist.title, thumbnailURL: self.playlist.thumbnailURL))
+            } label: {
+                YouTubePlaylistRow(playlist: self.playlist)
+            }
+            .buttonStyle(.plain)
+        } else {
+            NavigationLink(value: YouTubeRoute.playlist(id: self.playlist.playlistId, title: self.playlist.title)) {
+                YouTubePlaylistRow(playlist: self.playlist)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}

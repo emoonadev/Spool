@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "(edited)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(modifié)"
+          }
+        }
+      }
+    },
     "%@" : {
 
     },
@@ -82,6 +92,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ plays since %2$@"
+          }
+        }
+      }
+    },
+    "%@ replies" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ réponses"
           }
         }
       }
@@ -191,6 +211,16 @@
         }
       }
     },
+    "A–Z" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A–Z"
+          }
+        }
+      }
+    },
     "About" : {
       "localizations" : {
         "fr" : {
@@ -218,6 +248,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comptes"
+          }
+        }
+      }
+    },
+    "Ad" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pub"
+          }
+        }
+      }
+    },
+    "Add a comment…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un commentaire…"
+          }
+        }
+      }
+    },
+    "Add a reply…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une réponse…"
           }
         }
       }
@@ -255,7 +315,6 @@
       }
     },
     "Add to Playlist" : {
-      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -361,7 +420,6 @@
       }
     },
     "All" : {
-      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -450,6 +508,27 @@
         }
       }
     },
+    "Autoplay" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture automatique"
+          }
+        }
+      }
+    },
+    "Back to Spool" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir à Spool"
+          }
+        }
+      }
+    },
     "Bad network" : {
       "localizations" : {
         "fr" : {
@@ -481,12 +560,32 @@
         }
       }
     },
+    "Captions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous-titres"
+          }
+        }
+      }
+    },
     "Changes the language of titles and shelves returned by YouTube Music." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Change la langue des titres et des sections renvoyés par YouTube Music."
+          }
+        }
+      }
+    },
+    "Channels" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaînes"
           }
         }
       }
@@ -535,6 +634,16 @@
         }
       }
     },
+    "Close Video" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer la vidéo"
+          }
+        }
+      }
+    },
     "Collections" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -546,6 +655,26 @@
         }
       }
     },
+    "Comments" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commentaires"
+          }
+        }
+      }
+    },
+    "Comments couldn't be loaded." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger les commentaires."
+          }
+        }
+      }
+    },
     "Content language" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -553,6 +682,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langue du contenu"
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier"
+          }
+        }
+      }
+    },
+    "Copy Link" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier le lien"
+          }
+        }
+      }
+    },
+    "Couldn't delete the comment" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de supprimer le commentaire"
           }
         }
       }
@@ -590,6 +750,26 @@
         }
       }
     },
+    "Couldn't post the comment" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de publier le commentaire"
+          }
+        }
+      }
+    },
+    "Couldn't remove from Watch Later" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de retirer de À regarder plus tard"
+          }
+        }
+      }
+    },
     "Couldn't rename the playlist." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -597,6 +777,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de renommer la playlist."
+          }
+        }
+      }
+    },
+    "Couldn't save to Watch Later" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer dans À regarder plus tard"
+          }
+        }
+      }
+    },
+    "Couldn't update the rating" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de mettre à jour l’évaluation"
+          }
+        }
+      }
+    },
+    "Couldn't update the subscription" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de mettre à jour l’abonnement"
           }
         }
       }
@@ -665,6 +875,16 @@
         }
       }
     },
+    "Delete" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer"
+          }
+        }
+      }
+    },
     "Delete Mix" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -694,6 +914,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer la playlist"
+          }
+        }
+      }
+    },
+    "Delete this comment?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer ce commentaire ?"
           }
         }
       }
@@ -782,6 +1012,16 @@
         }
       }
     },
+    "Dislike" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n’aime pas"
+          }
+        }
+      }
+    },
     "Done" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -795,6 +1035,16 @@
     },
     "Each account keeps its own session, library and history. Playback stops when you switch." : {
 
+    },
+    "Edit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier"
+          }
+        }
+      }
     },
     "Edit Mix" : {
       "extractionState" : "stale",
@@ -814,6 +1064,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier le mix…"
+          }
+        }
+      }
+    },
+    "Edit your comment…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifiez votre commentaire…"
+          }
+        }
+      }
+    },
+    "Editing your comment" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modification de votre commentaire"
           }
         }
       }
@@ -838,6 +1108,16 @@
         }
       }
     },
+    "Exit Full Screen" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter le plein écran"
+          }
+        }
+      }
+    },
     "Explore" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -856,6 +1136,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les fans aiment aussi"
+          }
+        }
+      }
+    },
+    "Fashion & Beauty" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode et beauté"
           }
         }
       }
@@ -914,7 +1204,18 @@
         }
       }
     },
+    "Full Screen" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plein écran"
+          }
+        }
+      }
+    },
     "General" : {
+      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -944,6 +1245,16 @@
         }
       }
     },
+    "Go to Channel" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir la chaîne"
+          }
+        }
+      }
+    },
     "Haptic feedback" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -951,6 +1262,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retour haptique"
+          }
+        }
+      }
+    },
+    "Hide" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer"
+          }
+        }
+      }
+    },
+    "Hide replies" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les réponses"
+          }
+        }
+      }
+    },
+    "Hide the video; it keeps playing" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la vidéo, elle continue de jouer"
           }
         }
       }
@@ -1030,6 +1372,16 @@
         }
       }
     },
+    "Just now" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À l’instant"
+          }
+        }
+      }
+    },
     "Kaset works without an account for browsing, search and playback. Sign in to see your library, liked songs and history." : {
 
     },
@@ -1040,6 +1392,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Type"
+          }
+        }
+      }
+    },
+    "Learning" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apprentissage"
           }
         }
       }
@@ -1099,7 +1461,6 @@
       }
     },
     "Like" : {
-      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1142,6 +1503,16 @@
         }
       }
     },
+    "Liked Videos" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vidéos « J’aime »"
+          }
+        }
+      }
+    },
     "Likes the song playing in Kaset." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1163,8 +1534,35 @@
         }
       }
     },
+    "Live" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En direct"
+          }
+        }
+      }
+    },
+    "LIVE" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EN DIRECT"
+          }
+        }
+      }
+    },
     "Log" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Journal"
+          }
+        }
+      }
     },
     "Longer buffer (experimental)" : {
       "extractionState" : "stale",
@@ -1284,6 +1682,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plus"
+          }
+        }
+      }
+    },
+    "Most relevant" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les plus pertinentes"
           }
         }
       }
@@ -1467,6 +1875,26 @@
         }
       }
     },
+    "New videos" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelles vidéos"
+          }
+        }
+      }
+    },
+    "News" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualités"
+          }
+        }
+      }
+    },
     "Next" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1488,12 +1916,32 @@
         }
       }
     },
+    "No comments yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun commentaire pour le moment."
+          }
+        }
+      }
+    },
     "No episodes yet." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun épisode pour l’instant."
+          }
+        }
+      }
+    },
+    "No history yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun historique pour le moment."
           }
         }
       }
@@ -1520,6 +1968,16 @@
         }
       }
     },
+    "No playlists." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune playlist."
+          }
+        }
+      }
+    },
     "No podcasts to show" : {
       "localizations" : {
         "fr" : {
@@ -1537,6 +1995,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas encore de recommandations."
+          }
+        }
+      }
+    },
+    "No Shorts right now." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun Short pour le moment."
           }
         }
       }
@@ -1562,6 +2030,26 @@
         }
       }
     },
+    "No subscriptions." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun abonnement."
+          }
+        }
+      }
+    },
+    "No videos yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune vidéo pour l’instant."
+          }
+        }
+      }
+    },
     "Normal" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1580,6 +2068,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune lecture"
+          }
+        }
+      }
+    },
+    "Nothing here right now." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien pour le moment."
           }
         }
       }
@@ -1681,6 +2179,16 @@
         }
       }
     },
+    "Off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivés"
+          }
+        }
+      }
+    },
     "Open in Kaset" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1756,6 +2264,16 @@
         }
       }
     },
+    "Picture in Picture" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image dans l’image"
+          }
+        }
+      }
+    },
     "Play" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1767,6 +2285,16 @@
         }
       }
     },
+    "Play %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lire %@"
+          }
+        }
+      }
+    },
     "Play ${playlist}" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1774,16 +2302,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lancer ${playlist}"
-          }
-        }
-      }
-    },
-    "Play %@" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lire %@"
           }
         }
       }
@@ -1883,7 +2401,6 @@
       }
     },
     "Playlist" : {
-      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1972,6 +2489,16 @@
         }
       }
     },
+    "Position" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        }
+      }
+    },
     "Previous" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2020,6 +2547,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Publique"
+          }
+        }
+      }
+    },
+    "Quality" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualité"
           }
         }
       }
@@ -2153,6 +2690,16 @@
         }
       }
     },
+    "Remove from Watch Later" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de À regarder plus tard"
+          }
+        }
+      }
+    },
     "Removes the artist from the mix" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2221,6 +2768,26 @@
         }
       }
     },
+    "Reply" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondre"
+          }
+        }
+      }
+    },
+    "Replying to %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réponse à %@"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "fr" : {
@@ -2252,12 +2819,32 @@
         }
       }
     },
+    "Save to Watch Later" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer dans À regarder plus tard"
+          }
+        }
+      }
+    },
     "Saved" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistré"
+          }
+        }
+      }
+    },
+    "Saved to Watch Later" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrée dans À regarder plus tard"
           }
         }
       }
@@ -2326,6 +2913,16 @@
         }
       }
     },
+    "Search YouTube" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher sur YouTube"
+          }
+        }
+      }
+    },
     "Search YouTube Music" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2358,6 +2955,16 @@
         }
       }
     },
+    "Send" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer"
+          }
+        }
+      }
+    },
     "Settings" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2375,6 +2982,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Partager"
+          }
+        }
+      }
+    },
+    "Shorts" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorts"
           }
         }
       }
@@ -2397,6 +3014,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher moins"
+          }
+        }
+      }
+    },
+    "Show more replies" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher plus de réponses"
+          }
+        }
+      }
+    },
+    "Show Video" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la vidéo"
           }
         }
       }
@@ -2459,6 +3097,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connecte-toi pour voir ta bibliothèque, tes titres likés et ton historique."
+          }
+        }
+      }
+    },
+    "Sign in to see your subscriptions, library and history." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecte-toi pour voir tes abonnements, ta bibliothèque et ton historique."
+          }
+        }
+      }
+    },
+    "Sign in to use %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecte-toi pour utiliser %@"
           }
         }
       }
@@ -2565,6 +3223,26 @@
         }
       }
     },
+    "Skip back 10 seconds" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reculer de 10 secondes"
+          }
+        }
+      }
+    },
+    "Skip forward 10 seconds" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avancer de 10 secondes"
+          }
+        }
+      }
+    },
     "Skip recently played" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2577,6 +3255,7 @@
       }
     },
     "Skipping ads is an opt-in and may go against YouTube's terms of service." : {
+      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -2650,12 +3329,52 @@
         }
       }
     },
+    "Sort" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trier"
+          }
+        }
+      }
+    },
+    "Source" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source"
+          }
+        }
+      }
+    },
     "Source: %@" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Source : %@"
+          }
+        }
+      }
+    },
+    "Speed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitesse"
+          }
+        }
+      }
+    },
+    "Sports" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
           }
         }
       }
@@ -2700,6 +3419,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrêter la synchro"
+          }
+        }
+      }
+    },
+    "Stop the video" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la vidéo"
+          }
+        }
+      }
+    },
+    "Subscribe" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’abonner"
+          }
+        }
+      }
+    },
+    "Subscribed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonné"
+          }
+        }
+      }
+    },
+    "Subscriptions" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnements"
           }
         }
       }
@@ -2792,6 +3552,26 @@
         }
       }
     },
+    "This channel is not available." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette chaîne n’est pas disponible."
+          }
+        }
+      }
+    },
+    "This page is coming soon." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette page arrive bientôt."
+          }
+        }
+      }
+    },
     "Title" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2855,13 +3635,43 @@
         }
       }
     },
+    "Unsubscribe" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se désabonner"
+          }
+        }
+      }
+    },
+    "Unsubscribe from %@?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se désabonner de %@ ?"
+          }
+        }
+      }
+    },
     "Up Next" : {
-      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "À suivre"
+          }
+        }
+      }
+    },
+    "Video Full Screen" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vidéo en plein écran"
           }
         }
       }
@@ -2877,12 +3687,42 @@
         }
       }
     },
+    "Videos from the channels you subscribe to show up here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les vidéos des chaînes auxquelles vous êtes abonné apparaissent ici."
+          }
+        }
+      }
+    },
+    "Videos, channels and playlists." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vidéos, chaînes et playlists."
+          }
+        }
+      }
+    },
     "vs. the period before" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "par rapport à la période précédente"
+          }
+        }
+      }
+    },
+    "Watch Later" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À regarder plus tard"
           }
         }
       }
@@ -2931,6 +3771,16 @@
         }
       }
     },
+    "You" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous"
+          }
+        }
+      }
+    },
     "Your library is empty" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2970,6 +3820,156 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos podcasts"
+          }
+        }
+      }
+    },
+    "Your recent YouTube searches are shared through the same folder." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes recherches YouTube récentes sont partagées par le même dossier."
+          }
+        }
+      }
+    },
+    "YouTube" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YouTube"
+          }
+        }
+      }
+    },
+    "Share Log" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager le journal"
+          }
+        }
+      }
+    },
+    "Clear Log" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer le journal"
+          }
+        }
+      }
+    },
+    "Playback events, including what the player shows during YouTube ads. No account data. Share it right after an ad that was not skipped." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les événements de lecture, dont ce qu’affiche le lecteur pendant les pubs YouTube. Aucune donnée de compte. Partagez-le juste après une pub qui n’a pas été sautée."
+          }
+        }
+      }
+    },
+    "Remove from Watch History" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de l’historique"
+          }
+        }
+      }
+    },
+    "Couldn't remove from watch history" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de retirer de l’historique"
+          }
+        }
+      }
+    },
+    "Save to Playlist…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer dans une playlist…"
+          }
+        }
+      }
+    },
+    "Save to…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer dans…"
+          }
+        }
+      }
+    },
+    "Playlist name" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom de la playlist"
+          }
+        }
+      }
+    },
+    "Couldn't update the playlist" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de modifier la playlist"
+          }
+        }
+      }
+    },
+    "Couldn't create the playlist" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer la playlist"
+          }
+        }
+      }
+    },
+    "This link can't be opened." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce lien ne peut pas être ouvert."
+          }
+        }
+      }
+    },
+    "Open YouTube Link from Clipboard" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le lien YouTube du presse-papiers"
+          }
+        }
+      }
+    },
+    "The clipboard has no YouTube link." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le presse-papiers ne contient pas de lien YouTube."
           }
         }
       }

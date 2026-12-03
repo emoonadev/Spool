@@ -1,0 +1,5 @@
+{"onResponseReceivedEndpoints":[{"appendContinuationItemsAction":{"continuationItems":[
+  {"commentViewModel":{"commentKey":"key-r1"}},
+  {"continuationItemRenderer":{"button":{"buttonRenderer":{"text":{"runs":[{"text":"Show more replies"}]},"command":{"continuationCommand":{"token":"fixture-replies-more"}}}}}}]}}],
+ "frameworkUpdates":{"entityBatchUpdate":{"mutations":[
+  {"entityKey":"key-r1","payload":{"commentEntityPayload":{"properties":{"commentId":"cmt-r1","content":{"content":"A reply"},"publishedTime":"1 year ago"},"author":{"displayName":"@replier"},"toolbar":{"likeCountNotliked":"5"}}}}]}}}

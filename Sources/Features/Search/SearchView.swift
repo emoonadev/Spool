@@ -202,7 +202,10 @@ struct SearchView: View {
             }
             .navigationTitle("Search")
             .entityNavigation(path: self.$path)
-            .toolbar { SettingsToolbarButton() }
+            .toolbar {
+                SourceToolbarItem()
+                SettingsToolbarButton()
+            }
         }
         .task {
             if self.model == nil { self.model = SearchViewModel(client: self.environment.client) }
