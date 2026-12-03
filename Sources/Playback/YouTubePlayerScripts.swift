@@ -184,6 +184,17 @@ enum YouTubePlayerScripts {
             const now = Date.now();
             if (now - lastAdSkip < 1000) { return; }
             lastAdSkip = now;
+            // Last resort, for a break still on screen after 8 s: ask the app to load the video
+            // again at its position. A reloaded watch page does not replay the ad break it was
+            // interrupted by (as when moving to the next video and back). Once per break; the app
+            // also limits it per video.
+            if (!adBreak.reloadAsked && now - adBreak.at > 8000) {
+              adBreak.reloadAsked = true;
+              adBreak.attempts += 1;
+              adBreak.via = 'reload';
+              post({ kind: 'ad', via: 'reload', reload: true });
+              return;
+            }
             let via = null;
             if (m && isFinite(m.duration) && m.duration > 0 && m.currentTime < m.duration - 0.25) {
               m.currentTime = m.duration;

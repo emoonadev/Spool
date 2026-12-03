@@ -54,6 +54,8 @@ final class YouTubePlayer: NSObject {
     /// The video just asked for, until the page reports it.
     @ObservationIgnored private var expectedVideoId: String?
     @ObservationIgnored private var expectedSince = Date.distantPast
+    /// The last reload past an ad that could not be skipped, so it never loops on one video.
+    @ObservationIgnored private var lastAdReload: (videoId: String, at: Date)?
     @ObservationIgnored private var remoteTargets: [(MPRemoteCommand, Any)] = []
     #if os(iOS)
     @ObservationIgnored private var playingWhenBackgrounded = false
@@ -152,6 +154,20 @@ final class YouTubePlayer: NSObject {
         guard let url = components.url else { return }
         self.log.log("yt", "load \(video.videoId)")
         self.webView.load(URLRequest(url: url))
+    }
+
+    /// Last resort for an ad that could not be skipped: load the video again at its position.
+    /// The reloaded page does not replay the ad break it was interrupted by. At most once every
+    /// 2 minutes per video, so an ad that comes back does not cause a reload loop.
+    private func reloadPastAd() {
+        guard let video = self.state.video else { return }
+        if let last = self.lastAdReload, last.videoId == video.videoId, Date().timeIntervalSince(last.at) < 120 {
+            self.log.log("ad", "reload skipped: already reloaded \(video.videoId) recently")
+            return
+        }
+        self.lastAdReload = (video.videoId, Date())
+        self.log.log("ad", "reloading \(video.videoId) at \(Int(self.state.position))s")
+        self.play(video, at: self.state.position)
     }
 
     func togglePlayPause() {
@@ -344,6 +360,7 @@ final class YouTubePlayer: NSObject {
             }
         case "ad":
             self.log.log("ad", AdSkip.logLine(message))
+            if message["reload"] as? Bool == true { self.reloadPastAd() }
         case "bg":
             self.log.log("yt", "page undid a pause caused by backgrounding")
         case "playerr":
