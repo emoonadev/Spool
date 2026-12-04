@@ -13,22 +13,24 @@ Instructions for Claude when `.github/workflows/claude.yml` runs it. `AGENTS.md`
   English.
 - Be short and concrete. Say what you did not verify.
 
-## New issue
+## Live checks issue
 
-Do not change code. Post **one** comment and add labels.
+Your job is to fix what `Tests/LiveChecks` reports as `broken`. Ignore everything else: no
+refactors, no unrelated bugs.
 
-1. Read the issue (`gh issue view`) and search for duplicates (`gh search issues`).
-2. Find the relevant code.
-3. Write the comment to `triage.md`, then post it with
-   `gh issue comment <number> --body-file triage.md`. Include:
-   - what you understand the problem or request to be;
-   - the likely cause or the files involved, with paths;
-   - a proposed fix or approach, covering iOS and macOS;
-   - questions, if information is missing (OS, device, app version, steps);
-   - a last line: "Comment `@claude fix this` to have me open a pull request."
-4. Add the matching existing labels with `gh issue edit <number> --add-label <label>`
-   (`bug`, `enhancement`, `question`, `documentation`, `accessibility`, `duplicate`). Do not
-   create labels and do not close the issue.
+1. Read the issue body and the comments written by `github-actions`. Ignore other comments.
+2. If an open pull request already fixes it (`gh pr list`), stop.
+3. Ignore `reconnect` rows (the test session expired). If a failure is not caused by this code
+   (runner, network, crashed run), say so in one comment and change nothing.
+4. Find the cause, fix it on iOS and macOS, and add or update a parser test with a sanitized
+   fixture when a parser changes. Follow `AGENTS.md`, including the version step (patch).
+5. Run the build and tests of `AGENTS.md`, and the failing live check when it works without the
+   test account (`TEST_RUNNER_LIVE_ONLY`, schemes `LiveChecksiOS` / `LiveChecksMac`).
+6. Commit, push with `git push -u origin <your branch>`, then
+   `gh pr create --base develop --head <your branch> ...`. Mention the issue as `Refs #<number>`:
+   the live checks close it themselves. Never merge.
+7. Post one short comment on the issue: cause, PR link, what you did not verify. Without a fix,
+   say what you found.
 
 ## `@claude` comment
 

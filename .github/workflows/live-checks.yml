@@ -161,6 +161,7 @@ jobs:
     permissions:
       contents: read
       issues: write
+      actions: write # to start the Claude workflow
     steps:
       - uses: actions/checkout@v4
 

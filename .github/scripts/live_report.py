@@ -4,7 +4,8 @@
     live_report.py REPORT_DIR [--dry-run]
 
 One issue (label `live-checks`) is open while something is broken: opened at the first failure,
-commented only when the list of failures changes, closed when everything is back. A check that
+commented only when the list of failures changes, closed when everything is back. A new `broken`
+check also starts the Claude workflow, which looks for a fix. A check that
 could not conclude (`unknown`) neither opens the issue nor counts as repaired.
 """
 import json
@@ -102,6 +103,14 @@ def plan(checks, issue, run_url):
     return "update", text, "\n\n".join(lines) or None
 
 
+def needs_fix(checks, issue):
+    """Whether something newly broke in the code. An expired session needs a sign-in, not a fix."""
+    match = STATE.search(issue["body"] or "") if issue else None
+    previous = json.loads(match.group(1)) if match else []
+    new = set(failures(checks, previous)) - set(previous)
+    return any(checks.get(name, {}).get("status") == "broken" for name in new)
+
+
 def gh(*arguments, stdin=None):
     return subprocess.run(["gh", *arguments], input=stdin, text=True, check=True, capture_output=True).stdout
 
@@ -132,14 +141,18 @@ def main():
         return
     if action == "open":
         gh("label", "create", LABEL, "--color", "d73a4a", "--description", "Daily checks against YouTube", "--force")
-        gh("issue", "create", "--title", TITLE, "--label", LABEL, "--assignee", os.environ["OWNER"],
-           "--body-file", "-", stdin=text)
+        url = gh("issue", "create", "--title", TITLE, "--label", LABEL, "--assignee", os.environ["OWNER"],
+                 "--body-file", "-", stdin=text)
+        number = url.strip().rsplit("/", 1)[-1]
     elif action == "update":
         gh("issue", "edit", str(issue["number"]), "--body-file", "-", stdin=text)
     if comment:
         gh("issue", "comment", str(issue["number"]), "--body-file", "-", stdin=comment)
     if action == "close":
         gh("issue", "close", str(issue["number"]))
+    if needs_fix(checks, issue):
+        # Events made with the workflow's token start nothing, except a dispatch.
+        gh("workflow", "run", "claude.yml", "-f", f"issue={issue['number'] if issue else number}")
 
 
 if __name__ == "__main__":
