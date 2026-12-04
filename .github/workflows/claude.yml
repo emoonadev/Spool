@@ -1,7 +1,7 @@
 name: Claude
 
-# Runs Claude Code on GitHub with the maintainer's subscription
-# (secret CLAUDE_CODE_OAUTH_TOKEN, created with `claude setup-token`).
+# Runs Claude Code on GitHub with the maintainer's Anthropic API key (billed per use).
+# Secret: ANTHROPIC_API_KEY.
 #   triage:  a new issue gets an analysis comment and a label.
 #   mention: "@claude ..." in a comment asks a question or requests a change and a PR.
 # The repository is public: only the owner, members and collaborators can start a job.
@@ -31,7 +31,7 @@ jobs:
 
       - uses: anthropics/claude-code-action@v1
         with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: |
             Triage issue #${{ github.event.issue.number }} of ${{ github.repository }}.
             Read .claude/github-bot.md first and follow its "New issue" section.
@@ -70,7 +70,7 @@ jobs:
 
       - uses: anthropics/claude-code-action@v1
         with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           base_branch: develop
           branch_prefix: claude/
           additional_permissions: |
