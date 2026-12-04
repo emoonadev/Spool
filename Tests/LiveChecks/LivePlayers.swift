@@ -74,7 +74,7 @@ enum LivePlayers {
     private static func musicControls(_ player: WebPlayer, blocked: Bool, add: (String, LiveStatus, String) -> Void) async {
         // Without media (bot check), a command that has no effect proves nothing.
         let failure: LiveStatus = blocked ? .unknown : .broken
-        func effect(_ id: String, seconds: Int = 15, _ condition: () -> Bool) async {
+        func effect(_ id: String, seconds: Int = 15, note: String? = nil, _ condition: () -> Bool) async {
             var done = false
             for _ in 0 ..< seconds {
                 player.refreshState()
@@ -83,7 +83,7 @@ enum LivePlayers {
             }
             let state = player.state
             add(id, done ? .ok : failure,
-                done ? "" : "no effect: queue=\(state.queue.count) shuffle=\(state.isShuffleEnabled) repeat=\(state.repeatMode) t=\(Int(state.position))")
+                done ? "" : "no effect: queue=\(state.queue.count) shuffle=\(state.isShuffleEnabled) repeat=\(state.repeatMode) t=\(Int(state.position)) \(note ?? "")")
         }
         func ids() -> [String] { player.state.queue.map(\.videoId) }
 
@@ -96,7 +96,9 @@ enum LivePlayers {
         if let current = player.state.queue.firstIndex(where: \.isCurrent), player.state.queue.count > current + 3 {
             let moved = ids()[current + 2]
             await player.moveQueueEntry(from: current + 2, to: current + 1)
-            await effect("reorderQueue") { ids().indices.contains(current + 1) && ids()[current + 1] == moved }
+            // The app says why it gave up in its notice, which only shows for a moment.
+            let notice = player.queueNotice
+            await effect("reorderQueue", note: notice) { ids().indices.contains(current + 1) && ids()[current + 1] == moved }
         } else {
             add("reorderQueue", failure, "queue too short or no current entry")
         }
