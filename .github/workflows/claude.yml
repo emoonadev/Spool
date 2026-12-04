@@ -2,43 +2,72 @@ name: Claude
 
 # Runs Claude Code on GitHub with the maintainer's Anthropic API key (billed per use).
 # Secret: ANTHROPIC_API_KEY.
-#   triage:  a new issue gets an analysis comment and a label.
-#   mention: "@claude ..." in a comment asks a question or requests a change and a PR.
-# The repository is public: only the owner, members and collaborators can start a job.
+#   fix:     the daily live checks found something broken: Claude opens a PR with a fix.
+#            Started by .github/scripts/live_report.py, or by hand with the issue number.
+#   mention: "@claude ..." in a comment, only when a maintainer asks for something.
+# Other issues are ignored.
 # Bot-specific instructions live in .claude/github-bot.md.
 on:
-  issues:
-    types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "Number of the live checks issue to fix"
+        required: true
   issue_comment:
     types: [created]
   pull_request_review_comment:
     types: [created]
 
 jobs:
-  triage:
-    name: Triage new issue
-    if: >-
-      github.event_name == 'issues' &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  fix:
+    name: Fix live checks issue
+    if: github.event_name == 'workflow_dispatch'
+    # macOS so that Claude can build and test both targets.
+    runs-on: macos-26
+    timeout-minutes: 90
+    concurrency:
+      group: claude-fix
+      cancel-in-progress: false
     permissions:
-      contents: read
+      contents: write
+      pull-requests: write
       issues: write
       id-token: write
+      actions: read
+    env:
+      BRANCH: claude/live-fix-${{ inputs.issue }}-${{ github.run_id }}
     steps:
+      - name: Check the issue number
+        env:
+          ISSUE: ${{ inputs.issue }}
+        run: '[[ "$ISSUE" =~ ^[0-9]+$ ]]'
+
       - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Prepare the branch and tools
+        run: |
+          git switch -c "$BRANCH"
+          brew install xcodegen
 
       - uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The live checks workflow starts this job as github-actions.
+          allowed_bots: github-actions
+          additional_permissions: |
+            actions: read
           prompt: |
-            Triage issue #${{ github.event.issue.number }} of ${{ github.repository }}.
-            Read .claude/github-bot.md first and follow its "New issue" section.
+            The daily live checks reported a breakage in issue #${{ inputs.issue }} of ${{ github.repository }}.
+            Read .claude/github-bot.md first and follow its "Live checks issue" section.
+            Your branch, already checked out, is ${{ env.BRANCH }}.
           claude_args: |
-            --max-turns 40
+            --max-turns 150
             --permission-mode acceptEdits
-            --allowedTools "Read,Grep,Glob,Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search issues:*),Bash(gh label list:*),Bash(gh issue comment ${{ github.event.issue.number }}:*),Bash(gh issue edit ${{ github.event.issue.number }} --add-label:*)"
+            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(xcodegen generate),Bash(xcodebuild:*),Bash(xcrun simctl list:*),Bash(.github/scripts/version.sh:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push -u origin ${{ env.BRANCH }}),Bash(gh issue view ${{ inputs.issue }}:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh run view:*),Bash(gh pr create --base develop:*),Bash(gh issue comment ${{ inputs.issue }}:*)"
 
   mention:
     name: Answer @claude

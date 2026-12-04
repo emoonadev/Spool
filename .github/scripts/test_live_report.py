@@ -73,6 +73,13 @@ class LiveReportTests(unittest.TestCase):
         checks = load(report("iOS", a="reconnect", b="ok"), self.good)
         self.assertIn("live-login.sh", live.plan(checks, None, "url")[1])
 
+    def test_only_new_broken_checks_need_a_fix(self):
+        broken = load(report("iOS", a="broken", b="ok"), self.good)
+        self.assertTrue(live.needs_fix(broken, None))
+        self.assertFalse(live.needs_fix(broken, issue("iOS: a")))
+        expired = load(report("iOS", a="reconnect", b="ok"), self.good)
+        self.assertFalse(live.needs_fix(expired, None))
+
     def test_page_text_cannot_inject_markdown(self):
         self.assertEqual(live.clean("a`b|c\n@d <!--"), "a b c  d  !--")
 
