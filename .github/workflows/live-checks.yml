@@ -13,6 +13,10 @@ on:
   schedule:
     - cron: "17 5 * * *" # every day at 05:17 UTC, after develop is merged into main
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Only the checks whose id matches this regular expression (the issue is left alone)"
+        default: ""
   pull_request:
     paths:
       - .github/workflows/live-checks.yml
@@ -109,6 +113,7 @@ jobs:
       - name: Run the live checks
         env:
           PLATFORM: ${{ matrix.platform }}
+          TEST_RUNNER_LIVE_ONLY: ${{ inputs.only }}
           TEST_RUNNER_LIVE_REPORT_FILE: ${{ github.workspace }}/${{ matrix.platform }}.json
         # The full log stays on the runner: the app logs what it plays and loads.
         run: |
@@ -174,8 +179,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          # A pull request only shows the result: the issue follows develop.
-          DRY_RUN: ${{ github.event_name == 'pull_request' }}
+          # A pull request or a partial run only shows the result.
+          DRY_RUN: ${{ github.event_name == 'pull_request' || inputs.only != '' }}
         run: |
           mkdir -p reports
           if [ "$DRY_RUN" = true ]; then

@@ -15,6 +15,13 @@ import WebKit
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["LIVE_REPORT_FILE"] != nil))
 @MainActor
 struct LiveChecks {
+    /// `LIVE_ONLY`: a regular expression; only the checks whose id matches run.
+    private static let only = ProcessInfo.processInfo.environment["LIVE_ONLY"].flatMap { $0.isEmpty ? nil : $0 }
+
+    static func isSelected(_ id: String) -> Bool {
+        self.only.map { id.range(of: $0, options: .regularExpression) != nil } ?? true
+    }
+
     /// Old, worldwide, with captions, lyrics and comments.
     static let videoId = "dQw4w9WgXcQ"
     static let channelId = "UCuAXFkgsw1L7xaCfnd5JJOw"
@@ -47,19 +54,25 @@ struct LiveChecks {
             let auth = AuthStore(vault: vault, dataStore: store)
             await auth.restore()
             if auth.state == .signedIn {
+                self.account.auth = auth
                 try await self.checkAccount(auth, report)
                 if report.results.contains(where: { $0.id == "account.session" && $0.status == .ok }) {
+                    // Not `auth.state`: the app signs out on any refused request.
+                    playerStore = store
                     writes = LiveAccountWrites(auth: auth, checks: self, report: report)
                     try await writes?.run()
                 }
             } else {
                 try report.add(LiveResult(id: "account.session", status: .reconnect, detail: "no usable session cookie"))
             }
-            if auth.state == .signedIn { playerStore = store }
         }
 
-        try await self.checkTwice(report) { await LivePlayers.music(store: playerStore) }
-        try await self.checkTwice(report) { await LivePlayers.youtube(store: playerStore) }
+        if Self.isSelected("musicPlayer") {
+            try await self.checkTwice(report) { await LivePlayers.music(store: playerStore) }
+        }
+        if Self.isSelected("youtubePlayer") {
+            try await self.checkTwice(report) { await LivePlayers.youtube(store: playerStore) }
+        }
         try await writes?.playHistory()
 
         // Google rotates cookies while the pages run: hand the fresh ones to the next run.
@@ -73,6 +86,16 @@ struct LiveChecks {
 
     // MARK: - Running checks
 
+    /// The signed-in test account's store, for `sessionWorks`.
+    private final class Account { var auth: AuthStore? }
+    private let account = Account()
+
+    private func sessionWorks() async -> Bool {
+        guard let auth = self.account.auth else { return false }
+        let accounts = try? await YTMusicClient(auth: auth, cache: APICache()).fetchAccountsList().accounts
+        return accounts?.isEmpty == false
+    }
+
     /// One request-level check, tried again once before it counts.
     func check(
         _ id: String,
@@ -80,6 +103,7 @@ struct LiveChecks {
         signedIn: Bool = false,
         _ body: () async throws -> (Bool, String)
     ) async throws {
+        guard id == "account.session" || Self.isSelected(id) else { return }
         var result = LiveResult(id: id, status: .unknown, detail: "not run")
         for attempt in 1 ... 2 {
             do {
@@ -87,6 +111,10 @@ struct LiveChecks {
                 result = LiveResult(id: id, status: ok ? .ok : .broken, detail: detail)
             } catch {
                 result = LiveReport.result(id, for: error, signedIn: signedIn)
+                // One refused request does not mean the session is over: ask before saying so.
+                if result.status == .reconnect, id != "account.session", await self.sessionWorks() {
+                    result = LiveResult(id: id, status: .broken, detail: "refused (401/403) although the session works")
+                }
             }
             if result.status == .ok || result.status == .reconnect { break }
             if attempt == 1 { try await Task.sleep(for: .seconds(5)) }
@@ -218,10 +246,6 @@ struct LiveChecks {
     }
 
     private func checkMusicPages(_ music: YTMusicClient, _ report: LiveReport) async throws {
-        try await self.checkMore("music.home.more", report) {
-            _ = try await music.page(.home, forceRefresh: true)
-            return try await music.continuation(for: .home)?.count
-        }
         try await self.checkMore("music.search.more", report) {
             guard let token = try await music.search(query: "love", filter: .songs).continuationToken else { return nil }
             return try await music.getSearchContinuation(token: token).items.count
@@ -261,13 +285,15 @@ struct LiveChecks {
             return (!items.isEmpty, "albums=\(items.count)")
         }
         try await self.check("music.podcast.show", report) {
-            guard let show = try await music.search(query: "TED Talks Daily", filter: .podcasts).podcastShows.first(where: \.hasNavigableId) else {
-                return (false, "no show in search")
+            // Search also returns small shows with a single page: the first long one.
+            let shows = try await music.search(query: "TED Talks Daily", filter: .podcasts).podcastShows.filter(\.hasNavigableId)
+            for show in shows.prefix(6) {
+                let page = try await music.getPodcastShow(browseId: show.id)
+                guard let token = page.continuationToken else { continue }
+                let more = try await music.getPodcastEpisodesContinuation(token: token).episodes.count
+                return (!page.episodes.isEmpty && more > 0, "episodes=\(page.episodes.count) more=\(more)")
             }
-            let page = try await music.getPodcastShow(browseId: show.id)
-            guard let token = page.continuationToken else { return (false, "episodes=\(page.episodes.count), no continuation token") }
-            let more = try await music.getPodcastEpisodesContinuation(token: token).episodes.count
-            return (!page.episodes.isEmpty && more > 0, "episodes=\(page.episodes.count) more=\(more)")
+            return (false, "shows=\(shows.count), none with a second page")
         }
     }
 
@@ -347,6 +373,12 @@ struct LiveChecks {
         try await read("youtube.subscriptions") { try await youtube.subscriptions().videos.count }
         try await read("youtube.channels") { try await youtube.subscribedChannels().count }
         try await read("youtube.history") { try await youtube.history().videos.count }
+        // A guest's second page is empty.
+        try await self.check("account.music.home.more", report, signedIn: true) {
+            _ = try await music.page(.home, forceRefresh: true)
+            let more = try await music.continuation(for: .home)
+            return (more?.isEmpty == false, more.map { "sections=\($0.count)" } ?? "no continuation token")
+        }
         try await self.check("account.youtube.home", report, signedIn: true) {
             let home = try await youtube.home(forceRefresh: true)
             return (!home.feed.isEmpty && !home.chips.isEmpty, "videos=\(home.feed.videos.count) topics=\(home.chips.count)")
