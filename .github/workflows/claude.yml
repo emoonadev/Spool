@@ -1,0 +1,81 @@
+name: Claude
+
+# Runs Claude Code on GitHub with the maintainer's Anthropic API key (billed per use).
+# Secret: ANTHROPIC_API_KEY.
+#   triage:  a new issue gets an analysis comment and a label.
+#   mention: "@claude ..." in a comment asks a question or requests a change and a PR.
+# The repository is public: only the owner, members and collaborators can start a job.
+# Bot-specific instructions live in .claude/github-bot.md.
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+jobs:
+  triage:
+    name: Triage new issue
+    if: >-
+      github.event_name == 'issues' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Triage issue #${{ github.event.issue.number }} of ${{ github.repository }}.
+            Read .claude/github-bot.md first and follow its "New issue" section.
+          claude_args: |
+            --max-turns 40
+            --permission-mode acceptEdits
+            --allowedTools "Read,Grep,Glob,Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search issues:*),Bash(gh label list:*),Bash(gh issue comment ${{ github.event.issue.number }}:*),Bash(gh issue edit ${{ github.event.issue.number }} --add-label:*)"
+
+  mention:
+    name: Answer @claude
+    if: >-
+      (github.event_name == 'issue_comment' || github.event_name == 'pull_request_review_comment') &&
+      contains(github.event.comment.body, '@claude') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    # macOS so that Claude can build and test both targets before opening a PR.
+    runs-on: macos-26
+    timeout-minutes: 60
+    concurrency:
+      group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The version rule compares with released tags and with main.
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          base_branch: develop
+          branch_prefix: claude/
+          additional_permissions: |
+            actions: read
+          claude_args: |
+            --max-turns 150
+            --append-system-prompt "Before anything else, read .claude/github-bot.md and follow it."
+            --allowedTools "Bash(xcodegen generate),Bash(xcodebuild:*),Bash(xcrun simctl list:*),Bash(.github/scripts/version.sh:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr create --base develop:*)"
