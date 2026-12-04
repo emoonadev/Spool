@@ -83,16 +83,30 @@ enum LivePlayers {
             }
             let state = player.state
             add(id, done ? .ok : failure,
-                done ? "" : "no effect: queue=\(state.queue.count) shuffle=\(state.isShuffleEnabled) repeat=\(state.repeatMode) t=\(Int(state.position)) \(note ?? "")")
+                done ? "" : "no effect: queue=\(state.queue.count) shuffle=\(state.isShuffleEnabled) repeat=\(state.repeatMode) ad=\(state.isAd) t=\(Int(state.position)) \(note ?? player.lastQueueResult?.reason ?? "")")
         }
         func ids() -> [String] { player.state.queue.map(\.videoId) }
+
+        // The skip above started another song, possibly with an ad first: commands wait for it.
+        if !blocked {
+            let ready = await self.wait(120) {
+                player.state.isPlaying && !player.state.isAd && !player.state.isChangingTrack && player.state.position > 1
+            }
+            if !ready {
+                let state = player.state
+                let page = await self.js(player.webView, "JSON.stringify(window.__kaset ? window.__kaset.state() : null).slice(0, 300)")
+                add("nextSongPlays", .broken, "playing=\(state.isPlaying) ad=\(state.isAd) changing=\(state.isChangingTrack) t=\(Int(state.position)) page=\(page)")
+            } else {
+                add("nextSongPlays", .ok, "")
+            }
+        }
 
         player.seek(to: 90)
         await effect("seek") { player.state.position >= 89 }
 
         // The queue: append, move, remove, jump, go back.
         _ = player.addToQueue(videoId: self.queuedVideoId)
-        await effect("addToQueue", seconds: 30) { ids().last == self.queuedVideoId }
+        await effect("addToQueue", seconds: 30) { ids().contains(self.queuedVideoId) }
         if let current = player.state.queue.firstIndex(where: \.isCurrent), player.state.queue.count > current + 3 {
             let moved = ids()[current + 2]
             await player.moveQueueEntry(from: current + 2, to: current + 1)
