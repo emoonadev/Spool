@@ -276,7 +276,9 @@ one issue labelled `live-checks` stays open: it is commented when the failures c
 when everything works again. Results that prove nothing (network, bot check) are `unknown` and do
 not raise an alert on their own.
 
-The signed-in checks use a dedicated **test** Google account. Run
+The signed-in checks use a dedicated **test** Google account. They like, subscribe, save, edit
+playlists and comment (only on that account's own unlisted video), read each change back, and undo
+it. Run
 `.github/scripts/live-login.sh` on a Mac to sign it in, and again when the issue says *reconnect*.
 Run the checks on GitHub rather than on your own Mac: their test host is the app itself, with its
 settings and Keychain.

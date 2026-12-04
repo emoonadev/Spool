@@ -107,6 +107,11 @@ enum LivePlayers {
         // The queue: append, move, remove, jump, go back.
         _ = player.addToQueue(videoId: self.queuedVideoId)
         await effect("addToQueue", seconds: 30) { ids().contains(self.queuedVideoId) }
+        if !ids().contains(self.queuedVideoId) {
+            _ = await self.js(player.webView, self.openPlayerMenu)
+            try? await Task.sleep(for: .seconds(3))
+            add("playerMenuDump", .unknown, await self.js(player.webView, self.playerMenuDump))
+        }
         if let current = player.state.queue.firstIndex(where: \.isCurrent), player.state.queue.count > current + 3 {
             let moved = ids()[current + 2]
             await player.moveQueueEntry(from: current + 2, to: current + 1)
@@ -116,11 +121,13 @@ enum LivePlayers {
         } else {
             add("reorderQueue", failure, "queue too short or no current entry")
         }
-        if let index = ids().lastIndex(of: self.queuedVideoId) {
+        // The added song, or the last one when adding failed.
+        let count = ids().count
+        if let index = ids().lastIndex(of: self.queuedVideoId) ?? ids().indices.last, count > 1 {
             player.removeQueueEntry(at: index)
-            await effect("removeFromQueue") { !ids().contains(self.queuedVideoId) }
+            await effect("removeFromQueue") { ids().count == count - 1 }
         } else {
-            add("removeFromQueue", failure, "the added song is not in the queue")
+            add("removeFromQueue", failure, "empty queue")
         }
         if let current = player.state.queue.firstIndex(where: \.isCurrent), player.state.queue.count > current + 2 {
             let target = ids()[current + 2]
@@ -154,6 +161,33 @@ enum LivePlayers {
             add("resume", resumed ? .ok : .broken, "resumed=\(resumed)")
         }
     }
+
+    private static let openPlayerMenu = """
+    (function () {
+      \(PlayerScripts.playerBarLookup)
+      const bar = __kasetPlayerBar();
+      const button = __kasetPlayerBarElement('menu') || (bar && bar.querySelector('ytmusic-menu-renderer button'));
+      if (button) { button.click(); }
+      return button ? 'opened' : 'no menu button';
+    })()
+    """
+
+    /// The open menu's entries: label, then what each one does.
+    private static let playerMenuDump = """
+    (function () {
+      const items = Array.from(document.querySelectorAll('ytmusic-menu-popup-renderer ytmusic-menu-service-item-renderer'));
+      const text = items.map((item) => {
+        const data = item.data || item.__data || {};
+        const endpoint = data.serviceEndpoint || data.navigationEndpoint || data.endpoint || {};
+        const add = endpoint.queueAddEndpoint;
+        return (item.textContent || '').trim().slice(0, 30) + ' = '
+          + (add ? add.queueInsertPosition + ' ' + Object.keys(add.queueTarget || {}).join('+') : Object.keys(endpoint).filter((k) => /Endpoint/.test(k)).join('+'));
+      }).join(' ; ');
+      const popups = Array.from(document.querySelectorAll('ytmusic-menu-popup-renderer')).map((p) => p.children.length).join(',');
+      document.body.click();
+      return 'items=' + items.length + ' popups=' + popups + ' ' + text;
+    })()
+    """
 
     /// Tags, classes and labels of the player bar's buttons: enough to update a selector.
     private static let playerBarDump = """
