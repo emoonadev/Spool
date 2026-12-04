@@ -19,7 +19,7 @@ struct LiveChecks {
     static let videoId = "dQw4w9WgXcQ"
     static let channelId = "UCuAXFkgsw1L7xaCfnd5JJOw"
 
-    @Test(.timeLimit(.minutes(25)))
+    @Test(.timeLimit(.minutes(50)))
     func run() async throws {
         let environment = ProcessInfo.processInfo.environment
         let report = LiveReport(url: URL(fileURLWithPath: try #require(environment["LIVE_REPORT_FILE"])))
@@ -29,9 +29,16 @@ struct LiveChecks {
         let guest = AuthStore(vault: InMemoryCookieVault(), dataStore: guestStore)
         try await self.checkMusicAPI(YTMusicClient(auth: guest, cache: APICache()), report)
         try await self.checkYouTubeAPI(YouTubeClient(auth: guest, cache: APICache()), report)
+        try await self.checkMusicPages(YTMusicClient(auth: guest, cache: APICache()), report)
+        try await self.checkYouTubePages(YouTubeClient(auth: guest, cache: APICache()), report)
+        try await self.check("lyrics.lrclib", report) {
+            let found = await LRCLibClient.search(title: "Never Gonna Give You Up", artist: "Rick Astley", duration: 213)
+            return (found.isAvailable, "available=\(found.isAvailable)")
+        }
 
         // The test account, when the workflow provides its session.
         var playerStore = guestStore
+        var writes: LiveAccountWrites?
         let sessionFile = environment["LIVE_SESSION_FILE"].map { URL(fileURLWithPath: $0) }
         if let sessionFile {
             let vault = InMemoryCookieVault()
@@ -41,6 +48,10 @@ struct LiveChecks {
             await auth.restore()
             if auth.state == .signedIn {
                 try await self.checkAccount(auth, report)
+                if report.results.contains(where: { $0.id == "account.session" && $0.status == .ok }) {
+                    writes = LiveAccountWrites(auth: auth, checks: self, report: report)
+                    try await writes?.run()
+                }
             } else {
                 try report.add(LiveResult(id: "account.session", status: .reconnect, detail: "no usable session cookie"))
             }
@@ -49,6 +60,7 @@ struct LiveChecks {
 
         try await self.checkTwice(report) { await LivePlayers.music(store: playerStore) }
         try await self.checkTwice(report) { await LivePlayers.youtube(store: playerStore) }
+        try await writes?.playHistory()
 
         // Google rotates cookies while the pages run: hand the fresh ones to the next run.
         if let sessionFile, playerStore !== guestStore,
@@ -62,7 +74,7 @@ struct LiveChecks {
     // MARK: - Running checks
 
     /// One request-level check, tried again once before it counts.
-    private func check(
+    func check(
         _ id: String,
         _ report: LiveReport,
         signedIn: Bool = false,
@@ -195,10 +207,123 @@ struct LiveChecks {
         }
     }
 
+    // MARK: - Second pages and deeper pages
+
+    /// Checks a page's continuation: there must be one, and it must bring something.
+    private func checkMore(_ id: String, _ report: LiveReport, _ body: () async throws -> Int?) async throws {
+        try await self.check(id, report) {
+            guard let count = try await body() else { return (false, "no continuation token") }
+            return (count > 0, "more=\(count)")
+        }
+    }
+
+    private func checkMusicPages(_ music: YTMusicClient, _ report: LiveReport) async throws {
+        try await self.checkMore("music.home.more", report) {
+            _ = try await music.page(.home, forceRefresh: true)
+            return try await music.continuation(for: .home)?.count
+        }
+        try await self.checkMore("music.search.more", report) {
+            guard let token = try await music.search(query: "love", filter: .songs).continuationToken else { return nil }
+            return try await music.getSearchContinuation(token: token).items.count
+        }
+        try await self.checkMore("music.playlist.more", report) {
+            // Not every playlist has a second page: the first long one in the results.
+            for playlist in try await music.search(query: "top 500 songs", filter: .playlists).playlists.prefix(6) {
+                if let token = try await music.getPlaylist(id: playlist.id).continuationToken {
+                    return try await music.getPlaylistContinuation(token: token).tracks.count
+                }
+            }
+            return nil
+        }
+        try await self.check("music.moodCategory", report) {
+            let items = try await music.page(.moodsAndGenres).sections.flatMap(\.items)
+            guard let mood = items.lazy.compactMap({ $0.playlist?.resolvedMoodCategoryEndpoint }).first else {
+                return (false, "no category on the moods page")
+            }
+            let page = try await music.getMoodCategory(browseId: mood.browseId, params: mood.params)
+            return (!page.sections.isEmpty, "sections=\(page.sections.count)")
+        }
+        func artist() async throws -> ArtistDetail {
+            guard let found = try await music.search(query: "Daft Punk", filter: .artists).artists.first else {
+                throw YTMusicError.parseError(message: "no artist in search")
+            }
+            return try await music.getArtist(id: found.id)
+        }
+        try await self.check("music.artist.allSongs", report) {
+            let page = try await artist()
+            guard let browseId = page.songsBrowseId else { return (false, "no link to all songs") }
+            let songs = try await music.getArtistSongs(browseId: browseId, params: page.songsParams)
+            return (songs.count > page.songs.count, "songs=\(songs.count)")
+        }
+        try await self.check("music.artist.allAlbums", report) {
+            guard let more = try await artist().moreEndpoints[.albums] else { return (false, "no \"See all\" on albums") }
+            let items = try await music.browseSections(browseId: more.browseId, params: more.params).sections.flatMap(\.items)
+            return (!items.isEmpty, "albums=\(items.count)")
+        }
+        try await self.check("music.podcast.show", report) {
+            guard let show = try await music.search(query: "TED Talks Daily", filter: .podcasts).podcastShows.first(where: \.hasNavigableId) else {
+                return (false, "no show in search")
+            }
+            let page = try await music.getPodcastShow(browseId: show.id)
+            guard let token = page.continuationToken else { return (false, "episodes=\(page.episodes.count), no continuation token") }
+            let more = try await music.getPodcastEpisodesContinuation(token: token).episodes.count
+            return (!page.episodes.isEmpty && more > 0, "episodes=\(page.episodes.count) more=\(more)")
+        }
+    }
+
+    private func checkYouTubePages(_ youtube: YouTubeClient, _ report: LiveReport) async throws {
+        try await self.checkMore("youtube.search.more", report) {
+            guard let token = try await youtube.search(query: "music").continuation else { return nil }
+            return try await youtube.searchContinuation(token).items.count
+        }
+        try await self.checkMore("youtube.shorts.more", report) {
+            guard let token = try await youtube.shorts().continuation else { return nil }
+            return try await youtube.shortsContinuation(token).shorts.count
+        }
+        try await self.checkMore("youtube.watch.more", report) {
+            guard let token = try await youtube.watchDetails(videoId: Self.videoId).relatedContinuation else { return nil }
+            return try await youtube.relatedContinuation(token).videos.count
+        }
+        func comments() async throws -> YouTubeCommentsPage {
+            guard let token = try await youtube.watchDetails(videoId: Self.videoId).commentsContinuation else {
+                throw YTMusicError.parseError(message: "no comments token")
+            }
+            return try await youtube.comments(token)
+        }
+        try await self.checkMore("youtube.comments.more", report) {
+            guard let token = try await comments().continuation else { return nil }
+            return try await youtube.comments(token).comments.count
+        }
+        try await self.checkMore("youtube.comments.newest", report) {
+            guard let token = try await comments().sorts.first(where: { !$0.isSelected })?.continuation else { return nil }
+            return try await youtube.comments(token).comments.count
+        }
+        try await self.checkMore("youtube.comments.replies", report) {
+            guard let token = try await comments().comments.lazy.compactMap(\.repliesContinuation).first else { return nil }
+            return try await youtube.comments(token).comments.count
+        }
+        try await self.checkMore("youtube.channel.videos.more", report) {
+            guard let token = try await youtube.channelVideos(id: Self.channelId).videos.continuation else { return nil }
+            return try await youtube.feedContinuation(token).videos.count
+        }
+        try await self.check("youtube.playlist", report) {
+            guard let playlist = try await youtube.channelPlaylists(id: Self.channelId).playlists.first else {
+                return (false, "no playlist on the channel")
+            }
+            let page = try await youtube.playlist(id: playlist.playlistId)
+            return (!page.videos.isEmpty && !page.playlist.title.isEmpty, "videos=\(page.videos.count)")
+        }
+        try await self.checkMore("youtube.playlist.more", report) {
+            // The channel's uploads, as a playlist: always longer than one page.
+            guard let token = try await youtube.playlist(id: "UU" + Self.channelId.dropFirst(2)).continuation else { return nil }
+            return try await youtube.feedContinuation(token).videos.count
+        }
+    }
+
     // MARK: - Test account (reads)
 
-    /// The account starts empty, so most of these only prove that the signed requests are accepted
-    /// and parse without an error.
+    /// Signed requests are accepted and parse without an error. Most lists are empty here:
+    /// `LiveAccountWrites` fills each one, checks that it shows, and empties it again.
     private func checkAccount(_ auth: AuthStore, _ report: LiveReport) async throws {
         let music = YTMusicClient(auth: auth, cache: APICache())
         let youtube = YouTubeClient(auth: auth, cache: APICache())
@@ -222,6 +347,15 @@ struct LiveChecks {
         try await read("youtube.subscriptions") { try await youtube.subscriptions().videos.count }
         try await read("youtube.channels") { try await youtube.subscribedChannels().count }
         try await read("youtube.history") { try await youtube.history().videos.count }
+        try await self.check("account.youtube.home", report, signedIn: true) {
+            let home = try await youtube.home(forceRefresh: true)
+            return (!home.feed.isEmpty && !home.chips.isEmpty, "videos=\(home.feed.videos.count) topics=\(home.chips.count)")
+        }
+        try await self.check("account.youtube.home.more", report, signedIn: true) {
+            guard let token = try await youtube.home().feed.continuation else { return (false, "no continuation token") }
+            let more = try await youtube.feedContinuation(token).videos.count
+            return (more > 0, "more=\(more)")
+        }
         try await read("youtube.playlists") { try await youtube.libraryPlaylists().count }
         try await self.check("account.youtube.actions", report, signedIn: true) {
             let page = try await youtube.watchDetails(videoId: Self.videoId)

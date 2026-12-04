@@ -13,6 +13,7 @@ import AppKit
 enum LivePlayers {
     private static let videoId = LiveChecks.videoId
     private static let nextVideoId = "djV11Xbc914"
+    private static let queuedVideoId = "9bZkp7q19f0"
 
     // MARK: - YouTube Music
 
@@ -65,12 +66,77 @@ enum LivePlayers {
         player.next()
         let moved = await self.wait(20) { player.state.videoId != nil && player.state.videoId != self.videoId }
         add("skipToNext", moved ? .ok : .broken, "moved=\(moved)")
+        await self.musicControls(player, blocked: blocked, add: add)
+        return results
+    }
+
+    /// Every other command the app sends to the Music page, by its effect on the page's state.
+    private static func musicControls(_ player: WebPlayer, blocked: Bool, add: (String, LiveStatus, String) -> Void) async {
+        // Without media (bot check), a command that has no effect proves nothing.
+        let failure: LiveStatus = blocked ? .unknown : .broken
+        func effect(_ id: String, seconds: Int = 15, _ condition: () -> Bool) async {
+            var done = false
+            for _ in 0 ..< seconds {
+                player.refreshState()
+                try? await Task.sleep(for: .seconds(1))
+                if condition() { done = true; break }
+            }
+            let state = player.state
+            add(id, done ? .ok : failure,
+                done ? "" : "no effect: queue=\(state.queue.count) shuffle=\(state.isShuffleEnabled) repeat=\(state.repeatMode) t=\(Int(state.position))")
+        }
+        func ids() -> [String] { player.state.queue.map(\.videoId) }
+
+        player.seek(to: 90)
+        await effect("seek") { player.state.position >= 89 }
+
+        // The queue: append, move, remove, jump, go back.
+        _ = player.addToQueue(videoId: self.queuedVideoId)
+        await effect("addToQueue", seconds: 30) { ids().last == self.queuedVideoId }
+        if let current = player.state.queue.firstIndex(where: \.isCurrent), player.state.queue.count > current + 3 {
+            let moved = ids()[current + 2]
+            await player.moveQueueEntry(from: current + 2, to: current + 1)
+            await effect("reorderQueue") { ids().indices.contains(current + 1) && ids()[current + 1] == moved }
+        } else {
+            add("reorderQueue", failure, "queue too short or no current entry")
+        }
+        if let index = ids().lastIndex(of: self.queuedVideoId) {
+            player.removeQueueEntry(at: index)
+            await effect("removeFromQueue") { !ids().contains(self.queuedVideoId) }
+        } else {
+            add("removeFromQueue", failure, "the added song is not in the queue")
+        }
+        if let current = player.state.queue.firstIndex(where: \.isCurrent), player.state.queue.count > current + 2 {
+            let target = ids()[current + 2]
+            player.playQueueEntry(at: current + 2)
+            await effect("jumpInQueue", seconds: 20) { player.state.videoId == target }
+            // The first press can restart the song: the second one goes back.
+            let before = player.state.videoId
+            player.previous()
+            try? await Task.sleep(for: .seconds(4))
+            if player.state.videoId == before { player.previous() }
+            await effect("previous", seconds: 20) { player.state.videoId != before }
+        } else {
+            add("jumpInQueue", failure, "queue too short or no current entry")
+        }
+
+        let wasRepeating = player.state.repeatMode
+        player.cycleRepeat()
+        await effect("repeatMode") { player.state.repeatMode != wasRepeating }
+        let wasShuffled = player.state.isShuffleEnabled, order = ids()
+        player.toggleShuffle()
+        // Depending on the page's version, the button stays on or only reorders the queue.
+        await effect("shuffleQueue") { player.state.isShuffleEnabled != wasShuffled || ids() != order }
+
         if !blocked {
+            _ = await self.wait(15) { player.state.isPlaying }
             player.pause()
             let paused = await self.wait(8) { !player.state.isPlaying }
             add("pause", paused ? .ok : .broken, "paused=\(paused)")
+            player.resume()
+            let resumed = await self.wait(10) { player.state.isPlaying }
+            add("resume", resumed ? .ok : .broken, "resumed=\(resumed)")
         }
-        return results
     }
 
     /// Tags, classes and labels of the player bar's buttons: enough to update a selector.
@@ -137,6 +203,36 @@ enum LivePlayers {
         add("videoExtraction", extracted == "true" ? .ok : .broken, extracted)
         let title = state.title?.isEmpty == false
         add("title", title ? .ok : .broken, "present=\(title)")
+
+        // The choices are remembered by the app: back to the defaults at the end.
+        defer {
+            YouTubePlaybackPreferences.quality = nil
+            YouTubePlaybackPreferences.rate = 1
+            UserDefaults.standard.removeObject(forKey: YouTubePlaybackPreferences.captionsKey)
+        }
+        func option(_ id: String, _ condition: () -> Bool) async {
+            var done = false
+            for _ in 0 ..< 10 where !done {
+                try? await Task.sleep(for: .seconds(2))
+                await player.refreshOptions()
+                done = condition()
+            }
+            let now = player.options
+            add(id, done ? .ok : .broken, done ? "" : "quality=\(now.quality ?? "-") captions=\(now.captionLanguage ?? "-") rate=\(now.rate)")
+        }
+        if let level = options.qualities.first(where: { $0 != options.quality && ["medium", "small", "large"].contains($0) }) {
+            player.setQuality(level)
+            await option("setQuality") { player.options.quality == level }
+        }
+        if let track = options.captionTracks.first {
+            player.setCaptions(track.languageCode)
+            await option("setCaptions") { player.options.captionLanguage == track.languageCode }
+            player.setCaptions(nil)
+            await option("captionsOff") { player.options.captionLanguage == nil }
+        }
+        player.setRate(1.5)
+        await option("setRate") { player.options.rate == 1.5 }
+        player.setRate(1)
 
         _ = await self.js(player.webView, "window.__spool ? window.__spool.seek(60) : 'no-page'")
         try? await Task.sleep(for: .seconds(4))
