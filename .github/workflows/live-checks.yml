@@ -1,0 +1,190 @@
+name: Live checks
+
+# Once a day, runs the app's real clients, parsers, scripts and players against YouTube and
+# YouTube Music, and keeps one issue open (label `live-checks`) while something is broken.
+#
+# - The unit tests use saved responses: they stay green when YouTube changes. These do not.
+# - The test account's session (secrets LIVE_SESSION and LIVE_SESSION_KEY) comes from
+#   .github/scripts/live-login.sh. Without it, only the guest checks run.
+# - Google refreshes the session's cookies during a run. The fresh ones are kept for the next run
+#   in the Actions cache, encrypted: the repository is public.
+# - Logs are public too: only the checks' names, counts and technical states are printed.
+on:
+  schedule:
+    - cron: "17 5 * * *" # every day at 05:17 UTC, after develop is merged into main
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only the checks whose id matches this regular expression (the issue is left alone)"
+        default: ""
+  pull_request:
+    paths:
+      - .github/workflows/live-checks.yml
+      - .github/scripts/live_report.py
+      - .github/scripts/test_live_report.py
+      - Tests/LiveChecks/**
+
+concurrency:
+  # One at a time: two runs must not refresh the same session.
+  group: live-checks
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Live (${{ matrix.platform }})
+    runs-on: macos-26
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [iOS, macOS]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          if [ "$PLATFORM" = iOS ]; then
+            RUNTIME=$(xcrun simctl list runtimes available -j \
+              | jq -r '[.runtimes[] | select(.platform == "iOS")] | sort_by(.version | split(".") | map(tonumber)) | last | .identifier')
+            UDID=$(xcrun simctl create "Live iPhone" com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$RUNTIME")
+            xcrun simctl bootstatus "$UDID" -b > /dev/null
+            echo "SCHEME=LiveChecksiOS" >> "$GITHUB_ENV"
+            echo "DESTINATION=platform=iOS Simulator,id=$UDID" >> "$GITHUB_ENV"
+            SCHEME=LiveChecksiOS DESTINATION="platform=iOS Simulator,id=$UDID"
+          else
+            echo "SCHEME=LiveChecksMac" >> "$GITHUB_ENV"
+            echo "DESTINATION=platform=macOS" >> "$GITHUB_ENV"
+            SCHEME=LiveChecksMac DESTINATION="platform=macOS"
+          fi
+          xcodebuild build-for-testing -quiet -project KasetiOS.xcodeproj -scheme "$SCHEME" \
+            -destination "$DESTINATION" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO
+
+      # One platform only: the same session used from two machines at once looks like theft.
+      - name: Find the test account's session
+        id: session
+        if: matrix.platform == 'iOS'
+        env:
+          LIVE_SESSION: ${{ secrets.LIVE_SESSION }}
+        run: |
+          if [ -z "$LIVE_SESSION" ]; then
+            echo "No test account: guest checks only."
+            exit 0
+          fi
+          # A new sign-in changes the id, so an older refreshed session is not picked up.
+          echo "id=$(printf '%s' "$LIVE_SESSION" | shasum -a 256 | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the refreshed session
+        if: steps.session.outputs.id
+        uses: actions/cache/restore@v4
+        with:
+          path: live-session.enc
+          key: live-session-${{ steps.session.outputs.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: live-session-${{ steps.session.outputs.id }}-
+
+      - name: Open the session
+        if: steps.session.outputs.id
+        env:
+          LIVE_SESSION: ${{ secrets.LIVE_SESSION }}
+          LIVE_SESSION_KEY: ${{ secrets.LIVE_SESSION_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          FILE="$RUNNER_TEMP/live-session"
+          if [ -f live-session.enc ] && openssl enc -d -aes-256-cbc -pbkdf2 -pass env:LIVE_SESSION_KEY \
+            -in live-session.enc -out "$FILE" 2> /dev/null; then
+            echo "Using the session refreshed by the last run."
+          else
+            printf '%s' "$LIVE_SESSION" | base64 -d > "$FILE"
+            echo "Using the session from the sign-in."
+          fi
+          echo "TEST_RUNNER_LIVE_SESSION_FILE=$FILE" >> "$GITHUB_ENV"
+
+      - name: Run the live checks
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          TEST_RUNNER_LIVE_ONLY: ${{ inputs.only }}
+          TEST_RUNNER_LIVE_REPORT_FILE: ${{ github.workspace }}/${{ matrix.platform }}.json
+        # The full log stays on the runner: the app logs what it plays and loads.
+        run: |
+          xcodebuild test-without-building -project KasetiOS.xcodeproj -scheme "$SCHEME" \
+            -destination "$DESTINATION" -parallel-testing-enabled NO -derivedDataPath build/dd \
+            > "$RUNNER_TEMP/live.log" 2>&1 || echo "::warning::xcodebuild exited with $?"
+          grep -E "Test run with|\*\* TEST" "$RUNNER_TEMP/live.log" || true
+          jq -r '.results[] | "\(.status)\t\(.id)\t\(.detail)"' "$PLATFORM.json"
+
+      - name: Seal the refreshed session
+        id: seal
+        if: always() && steps.session.outputs.id
+        env:
+          LIVE_SESSION_KEY: ${{ secrets.LIVE_SESSION_KEY }}
+        run: |
+          set -euo pipefail
+          rm -f live-session.enc
+          # Only a session that still works replaces the previous one.
+          if jq -e '.finished and any(.results[]; .id == "account.session" and .status == "ok")' iOS.json > /dev/null; then
+            openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:LIVE_SESSION_KEY \
+              -in "$RUNNER_TEMP/live-session" -out live-session.enc
+            echo "sealed=true" >> "$GITHUB_OUTPUT"
+          fi
+          rm -f "$RUNNER_TEMP/live-session"
+
+      - name: Keep the refreshed session
+        if: always() && steps.seal.outputs.sealed
+        uses: actions/cache/save@v4
+        with:
+          path: live-session.enc
+          key: live-session-${{ steps.session.outputs.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-${{ matrix.platform }}
+          path: ${{ matrix.platform }}.json
+          if-no-files-found: ignore
+
+  report:
+    name: Live report
+    needs: check
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the report script
+        run: python3 -m unittest discover -s .github/scripts
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: live-*
+          path: reports
+          merge-multiple: true
+
+      - name: Update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # A pull request or a partial run only shows the result.
+          DRY_RUN: ${{ github.event_name == 'pull_request' || inputs.only != '' }}
+        run: |
+          mkdir -p reports
+          if [ "$DRY_RUN" = true ]; then
+            python3 .github/scripts/live_report.py reports --dry-run
+          else
+            python3 .github/scripts/live_report.py reports
+          fi
