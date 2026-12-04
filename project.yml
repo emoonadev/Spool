@@ -50,7 +50,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.emoona.kaset
         PRODUCT_NAME: KasetiOS
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "1.7.0"
+        MARKETING_VERSION: "1.7.1"
         CURRENT_PROJECT_VERSION: "1"
   # macOS app: same sources, with the original Kaset (macOS) layout — sidebar, player bar at the
   # bottom of the content, lyrics / queue panel on the right. Shell code lives in Sources/Mac.
@@ -93,7 +93,7 @@ targets:
         PRODUCT_NAME: Spool
         # Icon Composer icon: the iOS AppIcon artwork as two glass layers (docs/icon/make.py).
         ASSETCATALOG_COMPILER_APPICON_NAME: KasetMacIcon
-        MARKETING_VERSION: "1.7.0"
+        MARKETING_VERSION: "1.7.1"
         CURRENT_PROJECT_VERSION: "1"
         ENABLE_HARDENED_RUNTIME: NO
         CODE_SIGN_IDENTITY: "-"
@@ -108,3 +108,37 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: dev.emoona.kaset.tests
+  # Daily checks of the app's real clients, parsers and players against YouTube, hosted in each
+  # app (.github/workflows/live-checks.yml). Not part of the unit tests.
+  LiveChecksiOS:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests/LiveChecks
+    dependencies:
+      - target: KasetiOS
+    scheme:
+      testTargets:
+        - LiveChecksiOS
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.emoona.kaset.livechecks
+  LiveChecksMac:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - Tests/LiveChecks
+    dependencies:
+      - target: KasetMac
+    scheme:
+      testTargets:
+        - LiveChecksMac
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.emoona.kaset.mac.livechecks
+        # The Mac app's product is named Spool, not KasetMac.
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Spool.app/Contents/MacOS/Spool
+        BUNDLE_LOADER: $(TEST_HOST)

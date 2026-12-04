@@ -267,6 +267,20 @@ xcodebuild test \
 Parser tests run against sanitized fixtures. Never commit cookies, tokens or captured
 personal responses; fixtures use placeholders only.
 
+### Live checks
+
+The unit tests use saved responses, so they stay green when YouTube changes something. Once a day,
+[`live-checks.yml`](.github/workflows/live-checks.yml) runs the app's real clients, parsers, page
+scripts and players against YouTube and YouTube Music, on iOS and macOS. While something is broken,
+one issue labelled `live-checks` stays open: it is commented when the failures change and closes
+when everything works again. Results that prove nothing (network, bot check) are `unknown` and do
+not raise an alert on their own.
+
+The signed-in checks use a dedicated **test** Google account. Run
+`.github/scripts/live-login.sh` on a Mac to sign it in, and again when the issue says *reconnect*.
+Run the checks on GitHub rather than on your own Mac: their test host is the app itself, with its
+settings and Keychain.
+
 See the [roadmap](ROADMAP.md) for what is planned next.
 
 ## Known limitations
