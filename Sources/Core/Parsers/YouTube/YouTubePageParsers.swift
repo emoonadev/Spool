@@ -35,10 +35,12 @@ enum YouTubeChannelParser {
         )
         let banner = (((header?["banner"] as? [String: Any])?["imageBannerViewModel"] as? [String: Any])?["image"]
             as? [String: Any])?["sources"] as? [[String: Any]]
-        // The header's subscribe button (`subscribeButtonViewModel`) carries the state; a guest
-        // gets a sign-in button instead.
+        // The header's subscribe button (`subscribeButtonViewModel`) names the entity holding the
+        // state. Its own `subscribeState` only goes with the label it shows: "Subscribe" reads
+        // `false` even when subscribed. A guest gets a sign-in button instead.
         let subscribe = ResponseTreeSearch.firstDictionary(named: "subscribeButtonViewModel", in: data["header"] ?? [:])
-        let state = ((subscribe?["subscribeButtonContent"] as? [String: Any])?["subscribeState"] as? [String: Any])?["subscribed"]
+        let state = self.subscriptionState(key: subscribe?["stateEntityStoreKey"] as? String, in: data)
+            ?? ((subscribe?["subscribeButtonContent"] as? [String: Any])?["subscribeState"] as? [String: Any])?["subscribed"]
             as? Bool
         return YouTubeChannelPage(
             channel: channel,
@@ -56,6 +58,15 @@ enum YouTubeChannelParser {
         self.collectPlaylists(in: data["contents"] ?? data["onResponseReceivedActions"] ?? [:], into: &playlists, continuation: &continuation)
         var seen = Set<String>()
         return (playlists.filter { seen.insert($0.playlistId).inserted }, continuation)
+    }
+
+    /// `subscribed` of the `subscriptionStateEntity` with this key, in the framework updates.
+    private static func subscriptionState(key: String?, in data: [String: Any]) -> Bool? {
+        let batch = (data["frameworkUpdates"] as? [String: Any])?["entityBatchUpdate"] as? [String: Any]
+        guard let key, let mutations = batch?["mutations"] as? [[String: Any]] else { return nil }
+        return mutations.lazy
+            .compactMap { ($0["payload"] as? [String: Any])?["subscriptionStateEntity"] as? [String: Any] }
+            .first { $0["key"] as? String == key }?["subscribed"] as? Bool
     }
 
     /// Texts of the header's metadata rows, in order.
