@@ -88,6 +88,70 @@ struct PageScriptTests {
         #expect(report.failing.allSatisfy { !$0.needsTrack })
     }
 
+    @Test("Add to queue uses the page's own entry, and appends through Play next when YouTube answers it with nothing",
+          arguments: [true, false])
+    func addToQueueEndsUpLast(endEntryWorks: Bool) throws {
+        let context = JSContext()!
+        context.exceptionHandler = { context, exception in context?.exception = exception }
+        context.evaluateScript("const endEntryWorks = \(endEntryWorks);" + Self.queuePage)
+        context.evaluateScript(PlayerScripts.addToQueue(videoId: "NEW"))
+        context.evaluateScript("__run(30000)")
+
+        #expect(context.exception == nil, "addToQueue threw: \(context.exception?.toString() ?? "")")
+        #expect(context.evaluateScript("__queue.join()").toString() == "NOW,LATER,NEW")
+        #expect(context.evaluateScript("__results.map((r) => r.success + ':' + r.reason).join()").toString()
+            == (endEntryWorks ? "true:queue-readback-confirmed" : "true:queue-appended"))
+        #expect(context.evaluateScript("__clicks.join()").toString() == (endEntryWorks ? "end" : "end,next"))
+    }
+
+    /// A queue of two songs and the player's menu, with a manual clock.
+    private static let queuePage = """
+    var __now = 0, __timers = [], __results = [], __clicks = [], __queue = ['NOW', 'LATER'];
+    Date.now = () => __now;
+    var setTimeout = (fn, ms) => __timers.push({ at: __now + (ms || 0), fn: fn });
+    function __run(until) {
+        while (__timers.length) {
+            __timers.sort((a, b) => a.at - b.at);
+            if (__timers[0].at > until) { return; }
+            const timer = __timers.shift();
+            __now = timer.at;
+            timer.fn();
+        }
+    }
+    var window = { webkit: { messageHandlers: { kaset: { postMessage: (m) => __results.push(m) } } } };
+    const store = {
+        getState: () => ({ queue: { items: __queue } }),
+        dispatch: (a) => { if (a.type === 'ADD_ITEMS') { __queue.splice(a.payload.index, 0, ...a.payload.items); } }
+    };
+    function entry(name, position, index) {
+        const target = { videoId: 'NOW' };
+        return {
+            data: { serviceEndpoint: { queueAddEndpoint: { queueInsertPosition: position, queueTarget: target } } },
+            click: () => {
+                const video = target.videoId;
+                __clicks.push(name);
+                setTimeout(() => {
+                    store.dispatch({ type: 'SET_QUEUE_CONTEXT_PARAMS' });
+                    if (name === 'next' || endEntryWorks) {
+                        store.dispatch({ type: 'ADD_ITEMS', payload: { index: index(), items: [video] } });
+                    }
+                }, 200);
+            }
+        };
+    }
+    const entries = [
+        entry('next', 'INSERT_AFTER_CURRENT_VIDEO', () => 1),
+        entry('end', 'INSERT_AT_END', () => __queue.length)
+    ];
+    const bar = { querySelector: () => ({ click: () => {} }) };
+    var document = {
+        body: { click: () => {} },
+        querySelector: (s) => s === 'ytmusic-player-queue' ? { queue: { store: store } } : (s.includes('player-bar') ? bar : null),
+        querySelectorAll: (s) => s.includes('menu-popup') ? entries : __queue.map((id) => ({ data: { videoId: id } })),
+        getElementById: () => ({ getVideoData: () => ({ video_id: 'NOW' }) })
+    };
+    """
+
     /// "Remove from playlist" is listed first and would delete from the user's playlist.
     @Test func queueRemovalNeverPicksRemoveFromPlaylist() {
         let context = JSContext()!
