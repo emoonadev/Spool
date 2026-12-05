@@ -355,8 +355,10 @@ struct LiveChecks {
         let youtube = YouTubeClient(auth: auth, cache: APICache())
 
         try await self.check("account.session", report, signedIn: true) {
-            let accounts = try await music.fetchAccountsList().accounts
-            return (!accounts.isEmpty, "accounts=\(accounts.count)")
+            let list = try await music.fetchAccountsList()
+            // Google ends a session without refusing the request.
+            if list.isSignedOut { throw YTMusicError.authExpired }
+            return (!list.accounts.isEmpty, "accounts=\(list.accounts.count)")
         }
         // The session is over: every other read would fail for the same reason.
         guard report.results.last?.status == .ok else { return }

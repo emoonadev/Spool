@@ -413,7 +413,7 @@ enum LibraryContentParser {
             && self.trackingValue(for: "browse_id", in: data) == "FEmusic_liked_albums"
     }
 
-    private static func trackingValue(for key: String, in data: [String: Any]) -> String? {
+    static func trackingValue(for key: String, in data: [String: Any]) -> String? {
         guard let responseContext = data["responseContext"] as? [String: Any],
               let serviceTrackingParams = responseContext["serviceTrackingParams"] as? [[String: Any]]
         else {

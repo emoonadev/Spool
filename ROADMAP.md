@@ -74,7 +74,7 @@ Legend: `[x]` shipped · `[ ]` planned.
   - Longer buffer (*Settings → Bad network*, relaunch): do the `[buffer] … ahead=` log lines
     go well past ~25-35 s? If not, YouTube's `enable_server_driven_readahead` probably caps it
   - `yt-navigate` fallback: a play from the app logs `yt-navigate watch …` with no page load
-    after it; send the `[router] ytmusic-app: …` line
+    after it
   - Locking while paused, then play: the track comes back at its position
   - New releases: the morning background refresh logs `[releases] background: checked …`
     (iOS picks the time, from 7:00); the notification shows at 8:00

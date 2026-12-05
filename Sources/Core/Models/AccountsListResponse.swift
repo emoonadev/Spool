@@ -35,6 +35,9 @@ public struct AccountsListResponse: Sendable {
     /// All available accounts (primary and brand accounts).
     public let accounts: [UserAccount]
 
+    /// YouTube answered as to a guest: the session is over, although the request succeeded.
+    public let isSignedOut: Bool
+
     // MARK: - Computed Properties
 
     /// The currently selected/active account.
@@ -56,8 +59,10 @@ public struct AccountsListResponse: Sendable {
     /// - Parameters:
     ///   - googleEmail: The Google email from the response header.
     ///   - accounts: Array of parsed UserAccount objects.
-    public init(googleEmail: String?, accounts: [UserAccount]) {
+    ///   - isSignedOut: Whether YouTube treated the request as a guest's.
+    public init(googleEmail: String?, accounts: [UserAccount], isSignedOut: Bool = false) {
         self.googleEmail = googleEmail
         self.accounts = accounts
+        self.isSignedOut = isSignedOut
     }
 }

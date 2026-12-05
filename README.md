@@ -281,7 +281,8 @@ playlists and comment (only on that account's own unlisted video), read each cha
 it. Run
 `.github/scripts/live-login.sh` on a Mac to sign it in, and again when the issue says *reconnect*.
 Run the checks on GitHub rather than on your own Mac: their test host is the app itself, with its
-settings and Keychain.
+settings and Keychain. Only runs of `develop` use the test account; pull requests are checked as a
+guest.
 
 See the [roadmap](ROADMAP.md) for what is planned next.
 

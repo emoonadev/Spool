@@ -6,6 +6,8 @@ name: Live checks
 # - The unit tests use saved responses: they stay green when YouTube changes. These do not.
 # - The test account's session (secrets LIVE_SESSION and LIVE_SESSION_KEY) comes from
 #   .github/scripts/live-login.sh. Without it, only the guest checks run.
+# - Only runs of develop use the account: a pull request cannot see or hand back develop's cache,
+#   so it would play an outdated session, which Google then ends. Pull requests run as a guest.
 # - Google refreshes the session's cookies during a run. The fresh ones are kept for the next run
 #   in the Actions cache, encrypted: the repository is public.
 # - Logs are public too: only the checks' names, counts and technical states are printed.
@@ -73,7 +75,7 @@ jobs:
       # One platform only: the same session used from two machines at once looks like theft.
       - name: Find the test account's session
         id: session
-        if: matrix.platform == 'iOS'
+        if: matrix.platform == 'iOS' && github.ref == 'refs/heads/develop'
         env:
           LIVE_SESSION: ${{ secrets.LIVE_SESSION }}
         run: |
