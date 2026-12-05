@@ -23,7 +23,9 @@ enum AccountsListParser {
               let sections = multiPageMenuRenderer["sections"] as? [[String: Any]]
         else {
             self.logger.debug("AccountsListParser: Failed to navigate to sections. Top keys: \(json.keys.sorted())")
-            return AccountsListResponse(googleEmail: nil, accounts: [])
+            // A guest gets a 200 with no menu at all.
+            let isSignedOut = LibraryContentParser.trackingValue(for: "logged_in", in: json) == "0"
+            return AccountsListResponse(googleEmail: nil, accounts: [], isSignedOut: isSignedOut)
         }
 
         var googleEmail: String?

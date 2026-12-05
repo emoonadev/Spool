@@ -88,6 +88,36 @@ struct PageScriptTests {
         #expect(report.failing.allSatisfy { !$0.needsTrack })
     }
 
+    /// "Remove from playlist" is listed first and would delete from the user's playlist.
+    @Test func queueRemovalNeverPicksRemoveFromPlaylist() {
+        let context = JSContext()!
+        context.evaluateScript(PlayerScripts.removeFromQueueEntry)
+        context.evaluateScript("""
+        const entries = [
+          { textContent: 'Remove from playlist', data: { serviceEndpoint: { playlistEditEndpoint: {} } } },
+          { textContent: 'Remove from queue', data: { serviceEndpoint: { removeFromQueueEndpoint: {} } } }
+        ];
+        """)
+        #expect(context.evaluateScript("entries.findIndex(__kasetIsRemoveFromQueueEntry)").toInt32() == 1)
+        // Without data, only the full label counts.
+        #expect(context.evaluateScript("__kasetIsRemoveFromQueueEntry({ textContent: 'Remove from playlist' })").toBool() == false)
+        #expect(context.evaluateScript("__kasetIsRemoveFromQueueEntry({ textContent: 'Retirer de la file d’attente' })").toBool())
+    }
+
+    @Test func controlsMissingFromTheNarrowMiniPlayerComeFromThePlayerPage() {
+        let context = JSContext()!
+        context.evaluateScript("""
+        const document = { querySelector: (selector) => selector.startsWith('ytmusic-player') ? 'page:' + selector : null };
+        const emptyBar = { querySelector: () => null };
+        """)
+        context.evaluateScript(PlayerScripts.playerBarLookup)
+        #expect(context.evaluateScript("__kasetPlayerBarElement('previous', emptyBar)").toString()
+            == "page:ytmusic-player-controls .previous-button")
+        #expect(context.evaluateScript("__kasetPlayerBarElement('menu', emptyBar)").toString()
+            .hasSuffix("context-menu-button button"))
+        #expect(context.evaluateScript("__kasetPlayerBarElement('title', emptyBar)").isNull)
+    }
+
     /// The player switches video before the web app updates the Media Session: the state must
     /// never pair the new video with the previous track's title or artwork.
     @Test func stateNeverPairsANewVideoWithThePreviousTracksMetadata() throws {

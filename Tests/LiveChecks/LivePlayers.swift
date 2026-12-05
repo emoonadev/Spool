@@ -67,6 +67,15 @@ enum LivePlayers {
         let moved = await self.wait(20) { player.state.videoId != nil && player.state.videoId != self.videoId }
         add("skipToNext", moved ? .ok : .broken, "moved=\(moved)")
         await self.musicControls(player, blocked: blocked, add: add)
+        // The app reloads the page when its in-page navigation does nothing, which hides the
+        // breakage: a mark left on the document tells the two apart.
+        _ = await self.js(player.webView, "window.__liveDocument = 'kept'")
+        let target = player.state.videoId == self.videoId ? self.nextVideoId : self.videoId
+        player.play(videoId: target)
+        let reached = await self.wait(20) { player.state.videoId == target }
+        let document = await self.js(player.webView, "String(window.__liveDocument)")
+        let inPage = reached && document == "kept"
+        add("inPageNavigation", inPage ? .ok : (blocked ? .unknown : .broken), inPage ? "" : "reached=\(reached) document=\(document)")
         return results
     }
 

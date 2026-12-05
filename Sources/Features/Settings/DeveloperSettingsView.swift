@@ -19,7 +19,7 @@ struct DeveloperSettingsView: View {
             }
 
             Section("Diagnostics") {
-                NavigationLink {
+                DiagnosticsLink {
                     PlayerHealthView(player: self.environment.player)
                 } label: {
                     let failing = self.environment.player.healthReport?.failing.count ?? 0
@@ -31,8 +31,16 @@ struct DeveloperSettingsView: View {
                 }
                 Button("Inspect queue (log)") { self.environment.player.inspectQueue() }
                 Button("Inspect buffer (log)") { self.environment.player.inspectBuffer() }
-                NavigationLink("Playback debug") { PlaybackDebugView(player: self.environment.player) }
-                NavigationLink("API debug") { APIDebugView(client: self.environment.client, player: self.environment.player) }
+                DiagnosticsLink {
+                    PlaybackDebugView(player: self.environment.player)
+                } label: {
+                    Text("Playback debug")
+                }
+                DiagnosticsLink {
+                    APIDebugView(client: self.environment.client, player: self.environment.player)
+                } label: {
+                    Text("API debug")
+                }
             }
 
             Section {
@@ -53,4 +61,34 @@ struct DeveloperSettingsView: View {
         .formStyle(.grouped)
         #endif
     }
+}
+
+/// Opens a diagnostics page: pushed on iOS, in a sheet on macOS. In the Settings window, a pushed
+/// page adds a back button before the tabs and moves the selection highlight to the wrong one.
+private struct DiagnosticsLink<Destination: View, Title: View>: View {
+    @ViewBuilder let destination: () -> Destination
+    @ViewBuilder let label: () -> Title
+
+    #if os(macOS)
+    @State private var isPresented = false
+
+    var body: some View {
+        Button { self.isPresented = true } label: { self.label() }
+            .sheet(isPresented: self.$isPresented) {
+                NavigationStack {
+                    self.destination()
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Done") { self.isPresented = false }
+                            }
+                        }
+                }
+                .frame(width: 560, height: 520)
+            }
+    }
+    #else
+    var body: some View {
+        NavigationLink(destination: self.destination, label: self.label)
+    }
+    #endif
 }
