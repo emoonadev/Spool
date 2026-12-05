@@ -1,6 +1,6 @@
 ---
 name: verify-feature
-description: Verify the feature or fix currently being worked on by driving the real Spool app on the iOS simulator and on macOS with the agent-device CLI, saving screenshots as evidence, or a screen recording when asked. Use it whenever the user wants to check, test, verify, demo or see a change in the running app ("verify this feature", "does it work?", "show me", "take screenshots", "record a video of it", in any language), even if they do not name a tool. Also use it before reporting a UI change as done. Not for unit tests or code review.
+description: Verify the feature or fix currently being worked on by driving the real Spool app on the iOS simulator and on macOS with the agent-device CLI, saving screenshots as evidence, or a screen recording when asked, and uploading them to an assets/ branch. Use it whenever the user wants to check, test, verify, demo or see a change in the running app ("verify this feature", "does it work?", "show me", "take screenshots", "record a video of it", in any language), even if they do not name a tool. Also use it before reporting a UI change as done. Not for unit tests or code review.
 ---
 
 # Verify a feature in the running app
@@ -107,7 +107,26 @@ You cannot watch an MP4, so Read the contact sheet to confirm the recording show
 The sheet samples frames: do not claim anything about animation smoothness from it. Always
 stop a recording you started, including after a failed step.
 
-## 5. Close and report
+## 5. Upload the captures
+
+Publish the run's captures to the branch `assets/<run>`, so the user can open them on a phone:
+
+```bash
+.claude/skills/verify-feature/scripts/upload-assets.sh build/verify/<run> ios-01-search.png mac-01-health.png
+```
+
+It prints the link to give the user. **The repository is public** and an upload cannot be fully
+taken back, so name each file yourself, never a whole folder, and only after opening it:
+
+- iOS simulator captures are fine when the app is signed out. Signed in, treat them like the Mac.
+- Mac captures only when they show no account data: no name, avatar, playlists, history,
+  library, recommendations or playing track. Settings screens are usually fine.
+- Never upload logs, reports or anything else; the script only takes images and videos.
+
+List in the report what stayed local and why. The user removes a branch with
+`git push origin --delete assets/<run>`. Never open a pull request from it.
+
+## 6. Close and report
 
 ```bash
 .claude/skills/verify-feature/scripts/session.sh stop ios    # or: mac
@@ -120,10 +139,10 @@ Report in the user's language:
 
 - A table with one row per checklist step and a column per platform: passed, failed, or not
   checked (with the reason). Never mark a step passed without an observation that shows it.
-- The absolute paths of the screenshots and recordings.
+- The link to the `assets/<run>` branch, and the absolute paths of the screenshots and recordings.
 - For a failure: what you expected, what you saw, and the likely cause. Do not change the
   code unless the user asked you to.
 - Anything the run changed on the user's account.
 
-Screenshots of the Mac app can show personal data (account name, playlists). Keep them local;
+Screenshots of the Mac app can show personal data (account name, playlists). Those stay local;
 check with the user before attaching one to a pull request or sending it anywhere.
