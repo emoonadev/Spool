@@ -227,8 +227,8 @@ final class WebPlayer: NSObject {
         components.queryItems = items
         guard let url = components.url else { return }
         // With a document already loaded, navigate inside it through the web app's own router
-        // (as kaset does): no new document to download, boot and run, so playback starts much
-        // sooner than with a full page load. Falls back to the load if the router is missing.
+        // (see `watchEndpointScript`): no new document to download, boot and run, so playback starts
+        // much sooner than with a full page load. Falls back to the load if that has no effect.
         if let videoId, self.hasLoadedPage {
             let endpoint = PlayerScripts.watchEndpointScript(videoId: videoId, playlistId: playlistId)
             self.webView.evaluateJavaScript(endpoint) { [weak self] result, _ in
@@ -240,12 +240,14 @@ final class WebPlayer: NSObject {
                         return
                     }
                     self.log.log("cmd", "\(via) watch v=\(videoId) list=\(playlistId ?? "-")")
-                    if via != "resolveCommand" { self.logRouterCandidatesOnce() }
                     // An event nobody handles fails silently: load the page if the track did not change.
                     try? await Task.sleep(for: .seconds(3))
                     // A newer play request owns the page now; checking this one would reload a stale track.
                     guard request == self.playRequest, self.state.videoId != videoId else { return }
                     self.log.log("cmd", "\(via) did not start \(videoId), loading the watch page")
+                    // The load replaces the page: read its names first.
+                    await self.logRouterCandidatesOnce()
+                    guard request == self.playRequest else { return }
                     self.webView.load(URLRequest(url: url))
                 }
             }
@@ -259,12 +261,11 @@ final class WebPlayer: NSObject {
     /// Increments on every `play`; lets the delayed navigation check tell it was superseded.
     @ObservationIgnored private var playRequest = 0
 
-    private func logRouterCandidatesOnce() {
+    private func logRouterCandidatesOnce() async {
         guard !self.loggedRouterCandidates else { return }
         self.loggedRouterCandidates = true
-        self.webView.evaluateJavaScript(PlayerScripts.routerCandidatesScript) { [weak self] result, _ in
-            Task { @MainActor in self?.log.log("router", "ytmusic-app: \((result as? String) ?? "?")") }
-        }
+        let result = try? await self.webView.evaluateJavaScript(PlayerScripts.routerCandidatesScript)
+        self.log.log("router", "ytmusic-app: \((result as? String) ?? "?")")
     }
 
     /// Plays the song followed by its radio (YouTube Music's endless queue of similar songs).

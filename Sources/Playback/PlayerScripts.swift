@@ -21,8 +21,10 @@ enum PlayerScripts {
         title: '.ytmusic-player-bar.title, .ytmusicTrackInfoTitle',
         byline: '.ytmusic-player-bar.byline, .ytmusicTrackInfoByline',
         thumbnail: '.ytmusic-player-bar .thumbnail img, ytmusic-player-bar .image, img.ytmusicTrackInfoThumbnail',
-        playPause: '.play-pause-button.ytmusic-player-bar, .ytmusicPlayerControlsPlayPauseButton button',
-        next: '.next-button.ytmusic-player-bar, .ytmusicPlayerControlsNextButton button',
+        playPause: '.play-pause-button.ytmusic-player-bar, .ytmusicPlayerControlsPlayPauseButton button, '
+            + '.ytMusicSmallViewportMiniplayerPlayPauseButton button',
+        next: '.next-button.ytmusic-player-bar, .ytmusicPlayerControlsNextButton button, '
+            + '.ytMusicSmallViewportMiniplayerNextButton button',
         previous: '.previous-button.ytmusic-player-bar, .ytmusicPlayerControlsPreviousButton button',
         menu: '.middle-controls-buttons.ytmusic-player-bar ytmusic-menu-renderer button, '
             + '.ytMusicMiniPlayerMenuButton button',
@@ -30,17 +32,40 @@ enum PlayerScripts {
         likeButton: 'like-button-view-model button',
         dislikeButton: 'dislike-button-view-model button'
     };
+    // The narrow mini player only has play/pause and next: the rest sits on the player page.
+    const __kasetPlayerPageSelectors = {
+        playPause: 'ytmusic-player-controls .play-pause-button',
+        next: 'ytmusic-player-controls .next-button',
+        previous: 'ytmusic-player-controls .previous-button',
+        menu: 'ytmusic-player-page ytmusic-menu-renderer.context-menu-button button'
+    };
     function __kasetPlayerBar() {
         return document.querySelector('[slot="player-bar"]') || document.querySelector('ytmusic-player-bar');
     }
     function __kasetPlayerBarElement(name, playerBar = __kasetPlayerBar()) {
-        return playerBar ? playerBar.querySelector(__kasetPlayerBarSelectors[name]) : null;
+        if (!playerBar) { return null; }
+        const onPage = __kasetPlayerPageSelectors[name];
+        return playerBar.querySelector(__kasetPlayerBarSelectors[name])
+            || (onPage ? document.querySelector(onPage) : null);
     }
     """
 
-    /// Starts a track inside the loaded web app, without a page load: through the router
-    /// (`ytmusic-app.resolveCommand`, as kaset does) or, where that method is gone, by firing the
-    /// app's own `yt-navigate` event. Returns the mechanism used, or `false` when neither exists;
+    /// Whether a menu entry removes the track from the queue. "Remove from playlist" sits above
+    /// it and edits the user's playlist, so the word "remove" alone must never match.
+    static let removeFromQueueEntry = """
+    function __kasetIsRemoveFromQueueEntry(entry) {
+        const data = entry.data || entry.__data || null;
+        if (data) {
+            try { return JSON.stringify(data).indexOf('removeFromQueue') !== -1; } catch (e) { return false; }
+        }
+        return /remove from queue|(retirer|supprimer) de la file|quitar de la (fila|cola)|aus der warteschlange entfernen/i
+            .test(entry.textContent || '');
+    }
+    """
+
+    /// Starts a track inside the loaded web app, without a page load: by firing the app's own
+    /// `yt-navigate` event, or through the older router (`ytmusic-app.resolveCommand`, as kaset
+    /// does) where a page still has it. Returns the mechanism used, or `false` when neither exists;
     /// the caller checks that the track really changed.
     static func watchEndpointScript(videoId: String, playlistId: String?) -> String {
         let list = playlistId.map { ", playlistId: \(self.literal($0))" } ?? ""
@@ -83,8 +108,8 @@ enum PlayerScripts {
         """
     }
 
-    /// Names on `ytmusic-app` that look like a navigation entry point; logged when the router
-    /// is missing so a replacement can be found.
+    /// Names on `ytmusic-app` that look like a navigation entry point; logged when in-page
+    /// navigation did not work so a replacement can be found.
     static let routerCandidatesScript = """
     (function () {
       const app = document.querySelector('ytmusic-app');
@@ -105,6 +130,7 @@ enum PlayerScripts {
         (function () {
           if (window.__kaset) { return; }
           \(self.playerBarLookup)
+          \(self.removeFromQueueEntry)
 
           const post = (o) => {
             try { o.t = Date.now(); window.webkit.messageHandlers.\(self.bridgeName).postMessage(o); } catch (e) {}
@@ -248,13 +274,16 @@ enum PlayerScripts {
           const barEl = () => document.querySelector('ytmusic-player-bar');
           // Newer web player: `ytmusic-wiz-player-controls` with `.ytmusicPlayerControls…Button` wrappers.
           const wizButton = (name) => document.querySelector('.ytmusicPlayerControls' + name + 'Button button');
+          // Narrow layout: shuffle and repeat are on the player page's controls.
+          const pageControls = () => document.querySelector('ytmusic-player-controls');
+          const pageButton = (cls) => { const c = pageControls(); return c ? c.querySelector(cls) : null; };
           const shuffleButton = () => {
             const b = barEl();
-            return (b ? b.querySelector('.shuffle') : null) || wizButton('Shuffle');
+            return (b ? b.querySelector('.shuffle') : null) || wizButton('Shuffle') || pageButton('.shuffle');
           };
           const repeatButton = () => {
             const b = barEl();
-            return (b ? b.querySelector('.repeat') : null) || wizButton('Repeat');
+            return (b ? b.querySelector('.repeat') : null) || wizButton('Repeat') || pageButton('.repeat');
           };
           const shuffleOn = () => {
             const b = shuffleButton();
@@ -262,7 +291,7 @@ enum PlayerScripts {
             return b.getAttribute('aria-pressed') === 'true' || b.hasAttribute('active') || b.classList.contains('active');
           };
           const repeatMode = () => {
-            const b = barEl();
+            const b = barEl() || (wizButton('Repeat') ? null : pageControls());
             const raw = b ? (b.getAttribute('repeat-mode_') || b.getAttribute('repeat-mode') || '') : '';
             const v = raw.toUpperCase();
             if (v) { return v === 'ALL' ? 'all' : (v === 'ONE' ? 'one' : 'off'); }
@@ -568,23 +597,6 @@ enum PlayerScripts {
               play.click();
               return 'clicked';
             },
-            removeQueueIndex: (i) => {
-              const items = Array.from(document.querySelectorAll(QUEUE_ITEMS));
-              const el = items[i];
-              if (!el) { return 'missing:queue-item'; }
-              const menuButton = el.querySelector('ytmusic-menu-renderer button, ytmusic-menu-renderer tp-yt-paper-icon-button');
-              if (!menuButton) { return 'missing:menu'; }
-              menuButton.click();
-              let tries = 0;
-              const timer = setInterval(() => {
-                tries += 1;
-                const entries = Array.from(document.querySelectorAll('ytmusic-menu-popup-renderer ytmusic-menu-service-item-renderer'));
-                const target = entries.find((e) => /remove from queue|retirer de la file|remove/i.test(e.textContent || ''));
-                if (target) { clearInterval(timer); target.click(); return; }
-                if (tries > 20) { clearInterval(timer); document.body.click(); }
-              }, 100);
-              return 'menu-opened';
-            },
             // Awaitable removal used by queue editing: opens the entry's own menu, presses
             // "Remove from queue" and resolves once the queue shrank. On failure the result
             // carries what was found, so the app can show *why*.
@@ -618,14 +630,6 @@ enum PlayerScripts {
               try { el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); } catch (e) {}
               menuButton.click();
 
-              const isRemoveEntry = (e) => {
-                try {
-                  const d = e.data || e.__data || null;
-                  if (d && JSON.stringify(d).indexOf('removeFromQueue') !== -1) { return true; }
-                } catch (err) {}
-                return /remove from queue|retirer de la file|remove|supprimer|retirer|quitar|entfernen/i.test(e.textContent || '');
-              };
-
               let tries = 0;
               const poll = setInterval(() => {
                 tries += 1;
@@ -634,7 +638,7 @@ enum PlayerScripts {
                   + 'tp-yt-paper-listbox ytmusic-menu-service-item-renderer, '
                   + 'ytmusic-menu-service-item-renderer'
                 ));
-                const target = entries.find(isRemoveEntry);
+                const target = entries.find(__kasetIsRemoveFromQueueEntry);
                 if (target) {
                   clearInterval(poll);
                   target.click();
@@ -769,8 +773,10 @@ enum PlayerScripts {
               const apiOk = !!api && typeof api.seekTo === 'function' && typeof api.getVideoData === 'function';
               add('playerApi', apiOk, api ? (api.id || api.tagName || 'playerApi') + (apiOk ? '' : ' without seekTo/getVideoData') : 'absent', false);
               const app = document.querySelector('ytmusic-app');
-              add('router', app && typeof app.resolveCommand === 'function',
-                app ? (typeof app.resolveCommand === 'function' ? '' : 'resolveCommand missing (yt-navigate fallback)') : 'no ytmusic-app', false);
+              // Either entry point: the router, or the handler behind the `yt-navigate` event.
+              const routes = !!app && (typeof app.resolveCommand === 'function' || typeof app.handleNavigationEndpoint === 'function');
+              add('router', routes,
+                routes ? (typeof app.resolveCommand === 'function' ? 'resolveCommand' : 'yt-navigate') : (app ? 'no navigation handler' : 'no ytmusic-app'), false);
               const md = navigator.mediaSession && navigator.mediaSession.metadata;
               add('mediaSession', md && md.title, md && md.title ? md.title : 'no metadata', true);
               let bar = null;
@@ -784,7 +790,8 @@ enum PlayerScripts {
               });
               const sb = shuffleButton();
               add('shuffle', sb, sb ? 'on=' + shuffleOn() : 'not found', false);
-              const repeatAttr = (bar && (bar.hasAttribute('repeat-mode_') || bar.hasAttribute('repeat-mode'))) || !!wizButton('Repeat');
+              const repeatAttr = (bar && (bar.hasAttribute('repeat-mode_') || bar.hasAttribute('repeat-mode'))) || !!wizButton('Repeat')
+                || !!(pageControls() && pageControls().hasAttribute('repeat-mode'));
               add('repeat', repeatButton() && repeatAttr, (repeatButton() ? 'button' : 'no button') + ', ' + (repeatAttr ? 'mode=' + repeatMode() : 'no repeat-mode attribute'), false);
               let menu = null;
               try { menu = __kasetPlayerBarElement('menu'); } catch (e) {}
