@@ -23,6 +23,9 @@ struct LiveResult: Codable {
     let detail: String
 }
 
+/// The session belongs to someone else than the test account: nothing may be done with it.
+struct LiveWrongAccount: Error {}
+
 /// Collects the results and rewrites the report after each one, so a crash keeps what was found.
 @MainActor
 final class LiveReport {
@@ -64,6 +67,9 @@ final class LiveReport {
 
     /// Sorts a thrown error: what says nothing about the app's code is `unknown`.
     static func result(_ id: String, for error: Error, signedIn: Bool) -> LiveResult {
+        if error is LiveWrongAccount {
+            return LiveResult(id: id, status: .reconnect, detail: "not the test account")
+        }
         if error is CancellationError || error is URLError {
             return LiveResult(id: id, status: .unknown, detail: "network error")
         }
