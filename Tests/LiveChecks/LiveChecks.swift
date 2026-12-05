@@ -22,6 +22,10 @@ struct LiveChecks {
         self.only.map { id.range(of: $0, options: .regularExpression) != nil } ?? true
     }
 
+    /// The only account the signed-in checks may touch: they like, subscribe, edit playlists and
+    /// comment. Any other session stops at `account.session`.
+    static let testAccountHandle = "@spool-live-check-app"
+
     /// Old, worldwide, with captions, lyrics and comments.
     static let videoId = "dQw4w9WgXcQ"
     static let channelId = "UCuAXFkgsw1L7xaCfnd5JJOw"
@@ -358,6 +362,10 @@ struct LiveChecks {
             let list = try await music.fetchAccountsList()
             // Google ends a session without refusing the request.
             if list.isSignedOut { throw YTMusicError.authExpired }
+            let handle = (list.selectedAccount ?? list.accounts.first)?.handle
+            guard handle?.caseInsensitiveCompare(Self.testAccountHandle) == .orderedSame else {
+                throw LiveWrongAccount()
+            }
             return (!list.accounts.isEmpty, "accounts=\(list.accounts.count)")
         }
         // The session is over: every other read would fail for the same reason.
