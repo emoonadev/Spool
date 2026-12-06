@@ -111,6 +111,24 @@ struct Recap: Equatable, Sendable {
         return self.minutesByHour.firstIndex(of: max)
     }
 
+    /// Every track of `plays` with its play count and time, ranked like the recap's top songs (plays, then time).
+    static func rankedTracks(_ plays: [ListenedPlay]) -> [TrackStat] {
+        var tracks: [String: (play: ListenedPlay, count: Int, seconds: TimeInterval)] = [:]
+        for play in plays {
+            let entry = tracks[play.videoId]
+            // Keep the latest metadata (titles get fixed, artwork changes size).
+            tracks[play.videoId] = (play, (entry?.count ?? 0) + 1, (entry?.seconds ?? 0) + play.seconds)
+        }
+        return tracks.values.sorted {
+            $0.count != $1.count ? $0.count > $1.count : $0.seconds > $1.seconds
+        }.map {
+            TrackStat(
+                videoId: $0.play.videoId, title: $0.play.title, artist: $0.play.artist,
+                artworkURL: $0.play.artworkURL, plays: $0.count, seconds: $0.seconds
+            )
+        }
+    }
+
     init(
         plays log: [ListenedPlay], interval: RecapInterval, calendar: Calendar = .current,
         artistLimit: Int = 5, trackLimit: Int = 10
@@ -122,21 +140,8 @@ struct Recap: Equatable, Sendable {
         self.seconds = plays.reduce(0) { $0 + $1.seconds }
         self.plays = plays.count
 
-        var tracks: [String: (play: ListenedPlay, count: Int, seconds: TimeInterval)] = [:]
-        for play in plays {
-            let entry = tracks[play.videoId]
-            // Keep the latest metadata (titles get fixed, artwork changes size).
-            tracks[play.videoId] = (play, (entry?.count ?? 0) + 1, (entry?.seconds ?? 0) + play.seconds)
-        }
-        let rankedTracks = tracks.values.sorted {
-            $0.count != $1.count ? $0.count > $1.count : $0.seconds > $1.seconds
-        }
-        self.topTracks = rankedTracks.prefix(trackLimit).map {
-            TrackStat(
-                videoId: $0.play.videoId, title: $0.play.title, artist: $0.play.artist,
-                artworkURL: $0.play.artworkURL, plays: $0.count, seconds: $0.seconds
-            )
-        }
+        let ranked = Self.rankedTracks(plays)
+        self.topTracks = Array(ranked.prefix(trackLimit))
 
         var artists: [String: (seconds: TimeInterval, plays: Int)] = [:]
         for play in plays where !play.artist.isEmpty {
@@ -145,7 +150,7 @@ struct Recap: Equatable, Sendable {
         }
         self.artistCount = artists.count
         let artworkByArtist = Dictionary(
-            rankedTracks.map { ($0.play.artist, $0.play.artworkURL) }, uniquingKeysWith: { first, _ in first }
+            ranked.map { ($0.artist, $0.artworkURL) }, uniquingKeysWith: { first, _ in first }
         )
         self.topArtists = artists
             .sorted { $0.value.seconds != $1.value.seconds ? $0.value.seconds > $1.value.seconds : $0.key < $1.key }
