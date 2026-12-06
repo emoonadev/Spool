@@ -1,6 +1,9 @@
 ---
 name: verify-feature
-description: Verify the feature or fix currently being worked on by driving the real Spool app on the iOS simulator and on macOS with the agent-device CLI, saving screenshots as evidence, or a screen recording when asked, and uploading them to an assets/ branch. Use it whenever the user wants to check, test, verify, demo or see a change in the running app ("verify this feature", "does it work?", "show me", "take screenshots", "record a video of it", in any language), even if they do not name a tool. Also use it before reporting a UI change as done. Not for unit tests or code review.
+context: fork
+agent: verifier
+argument-hint: "what to verify, platforms (default: iOS and macOS), recording or screenshots, report language"
+description: Verify the feature or fix currently being worked on by driving the real Spool app on the iOS simulator and on macOS with the agent-device CLI, saving screenshots as evidence, or a screen recording when asked, and uploading them to an assets/ branch. Use it whenever the user wants to check, test, verify, demo or see a change in the running app ("verify this feature", "does it work?", "show me", "take screenshots", "record a video of it", in any language), even if they do not name a tool. Also use it before reporting a UI change as done. Not for unit tests or code review. Runs in the `verifier` subagent (Sonnet), which does not see the conversation: pass what to verify as arguments.
 ---
 
 # Verify a feature in the running app
@@ -8,13 +11,21 @@ description: Verify the feature or fix currently being worked on by driving the 
 Drive the build of **this checkout** and prove what the user would see. Tests and a successful
 build do not show that a button is there or that tapping it does the right thing.
 
+This skill runs in the `verifier` subagent (`.claude/agents/verifier.md`, Sonnet), so that the
+snapshots and screenshots stay out of the main conversation. The subagent does not see the
+conversation and cannot ask the user anything. The caller passes in the arguments: what to
+verify (the feature, where it lives, what it should do), the platforms, screenshots or a
+recording, and the language of the report. Whatever needs the user (an approval, the keychain
+password, a missing description) is reported back to the caller, who asks.
+
 Requirements: `agent-device` (`npm install -g agent-device`), Xcode, XcodeGen. Run
 `agent-device help workflow` if a command below behaves differently from what you expect.
 
 ## 1. Decide what to check
 
-- Take the feature from the conversation. Otherwise read the change:
-  `git diff origin/develop...HEAD --stat` and `git status`. If neither shows a feature, ask.
+- Take the feature from the arguments. Otherwise read the change:
+  `git diff origin/develop...HEAD --stat` and `git status`. If neither shows a feature, stop and
+  report that you could not tell what to verify.
 - Read the changed views to find where the feature lives and what its labels are.
 - Write a short checklist before touching the app: each step, and what should be on screen
   after it. Deciding the expected result first stops you from accepting whatever appears.
@@ -36,14 +47,15 @@ On macOS, run **every** command through `.claude/skills/verify-feature/scripts/m
 of `agent-device`, without `--session` (for example `mac.sh snapshot -i`). It selects the native
 backend (the default one hangs on this app) and a separate daemon that actually reads that setting.
 
-If macOS asks for the keychain password when the Mac build launches, tell the user to choose
-**Always Allow**: the build is signed with their development certificate, so it should be asked
+If macOS asks for the keychain password when the Mac build launches, report it so the caller
+tells the user to choose **Always Allow**: the build is signed with their development certificate, so it should be asked
 only once. Never ask for the password in chat.
 
 **The Mac app is signed in to the user's real account.** Navigating is safe. Playing or
 searching changes their history, recent searches and queue, so do it only when the feature
 needs it, and say so in the report. Anything that writes to the account (like, subscribe,
-comment, playlist edit, delete) needs the user's approval first. Prefer the iOS simulator
+comment, playlist edit, delete) needs the user's approval, which you cannot ask for: skip that
+step, mark it *not checked (needs approval)* and say so in the report. Prefer the iOS simulator
 for such flows.
 
 ## 3. Navigate
@@ -135,14 +147,14 @@ List in the report what stayed local and why. The user removes a branch with
 Run it even when a step failed. It shuts down a simulator it booted and reopens the user's
 installed Spool if it had to quit it.
 
-Report in the user's language:
+Report in the language of the arguments (or the one they name):
 
 - A table with one row per checklist step and a column per platform: passed, failed, or not
   checked (with the reason). Never mark a step passed without an observation that shows it.
 - The link to the `assets/<run>` branch, and the absolute paths of the screenshots and recordings.
 - For a failure: what you expected, what you saw, and the likely cause. Do not change the
-  code unless the user asked you to.
+  code: you have no edit tools, and the caller decides what to do.
 - Anything the run changed on the user's account.
 
 Screenshots of the Mac app can show personal data (account name, playlists). Those stay local;
-check with the user before attaching one to a pull request or sending it anywhere.
+the caller checks with the user before attaching one to a pull request or sending it anywhere.
