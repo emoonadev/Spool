@@ -136,31 +136,37 @@ before you add a third copy.
   clones; never raise them to make a PR pass, except for an enum duplicate the user accepted
   with *Not now* (see *Refactor candidates*).
 
-## Claude Code: model per phase
+## Claude Code: phases run in subagents
 
 This section applies to interactive Claude Code sessions only. Automated runs (GitHub Actions,
 `.claude/github-bot.md`) and other agents ignore it.
 
-| Phase | Model |
-| --- | --- |
-| Planning, architecture, obscure bug diagnosis, multi-file refactor, unclear task | Opus |
-| UI and UX design of a feature, or design review of a UI change (`/product-designer`) | Opus, through the `product-designer` subagent |
-| Reviewing a finished change with a clean context, before the PR (`reviewer`) | Opus |
-| Implementing an existing plan, tests, mechanical changes, CI-guided fixes | Sonnet |
-| Exploration, search, catalog descriptions | Haiku (or Sonnet), through subagents |
-| Driving the running app to verify a feature (`/verify-feature`) | Sonnet, through the `verifier` subagent |
+The main session orchestrates: it talks with the user, asks the questions only the user can
+answer, hands each phase to the subagent that fits it, and chains the phases of the workflow
+without waiting to be told. The work itself runs in subagents, each on the model fixed in
+`.claude/agents/`, whatever model the main session runs on.
 
-The project default is `opusplan` (`.claude/settings.json`): plan mode runs on Opus and
-execution on Sonnet. Subagents have their model fixed in `.claude/agents/` (`explorer`,
-`reuse-scout` and `catalog-describer` on Haiku, `implementer` and `verifier` on Sonnet, `architect`,
-`product-designer` and `reviewer` on Opus).
+| Phase | Subagent | Model |
+| --- | --- | --- |
+| Exploration, search, how something works today | `explorer` | Haiku |
+| Finding code to reuse before writing new code | `reuse-scout` | Haiku |
+| Catalog descriptions | `catalog-describer` | Haiku |
+| UI and UX design of a feature, or design review of a UI change | `product-designer` (`/product-designer`) | Opus |
+| Planning, architecture, obscure bug diagnosis, multi-file refactor, unclear task | `architect` | Opus |
+| Implementing a plan, tests, mechanical changes, CI-guided fixes, commits | `implementer` | Sonnet |
+| Reviewing a finished change with a clean context, before the PR | `reviewer` | Opus |
+| Driving the running app to verify a feature | `verifier` (`/verify-feature`) | Sonnet |
+
+The project default is `opusplan` (`.claude/settings.json`) for the main session. It does not
+decide who does the work: never ask the user to switch models for a phase the table covers;
+delegate it.
 
 Keep discovery off Opus. When planning, read the code map and the catalog first, then hand the
 open questions (how does X work today, which files does Y touch) to the `explorer` agent and
 plan from its summary. Open a file yourself only to settle a detail the summary leaves unclear.
 
 Commits and PR descriptions carry the attribution pinned in `.claude/settings.json`
-(`Co-Authored-By: Claude Sonnet 5.5`): the code is written in the Sonnet phase. Update that line
+(`Co-Authored-By: Claude Sonnet 5.5`): the code is written by the `implementer` (Sonnet). Update that line
 when the Sonnet version changes.
 
 `/verify-feature` runs in the `verifier` subagent (`context: fork` in its skill), which keeps the
@@ -173,17 +179,23 @@ or review), the feature in the user's words, the platforms and the reply languag
 review mode, the brief and the captures). Ask the user its open questions before planning, and
 give the resulting brief to the `architect` agent.
 
-Before starting a task:
+How the main session runs a task:
 
-1. Identify its phase from the table.
-2. Compare it with the model you are running on.
-3. If they do not match, do not start. Say which phase you identified and which model fits, and
-   ask the user to switch (`/model`, or plan mode under `opusplan`). Do no part of the work in the
-   meantime.
-4. The only exception: the user explicitly asks you to continue on the current model. That
-   applies to the current task only, not to the next ones.
-5. Check again along the way: if implementation reveals a design problem, or the same failure
-   survives two attempts on Sonnet, stop and ask the user to switch to Opus.
+1. Identify the phases the task needs, in workflow order (design, plan, implement, review,
+   verify, PR), and run each one in its subagent. Pass each subagent what it needs, since it
+   does not see the conversation: the request in the user's words, the decisions already taken,
+   and the path of the brief or plan it builds on. Save a plan to a file before handing it to
+   the `implementer`.
+2. Stop only for what the user must decide: open questions from a brief or a plan, refactor
+   candidates, the verification choice (workflow, step 8). Then continue without waiting for a
+   "go".
+3. The main session does only the small glue itself: branches, pushes, the PR, reading a
+   subagent's report and relaying what matters. It does not write feature code itself.
+4. Check again along the way: if the `implementer` reports a design problem, or the same
+   failure survives two attempts, hand it back to the `architect`, then give the corrected
+   plan to the `implementer`.
+5. The user can always ask for a phase to run in the main session instead; that applies to the
+   current task only.
 
 ## Workflow
 
