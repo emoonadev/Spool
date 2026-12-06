@@ -60,23 +60,30 @@ struct AdSkipScriptTests {
 
     @Test func musicClicksTheSkipButtonWhenItIsOnScreen() {
         let context = self.boot(PlayerScripts.page)
-        context.evaluateScript("__ad = true; __skip.offsetParent = {}; tick();")
+        context.evaluateScript("__media.duration = NaN; __ad = true; __skip.offsetParent = {}; tick();")
         #expect(self.number(context, "__skip.clicks") == 1)
         #expect(self.number(context, "__next.clicks") == 0)
         #expect(self.vias(context) == "skip-button")
     }
 
-    @Test func musicPressesNextWhenThereIsNoSkipButton() {
+    @Test func musicSeeksToTheEndOfTheAdAndNeverPressesNext() {
         let context = self.boot(PlayerScripts.page)
         context.evaluateScript("__ad = true; tick();")
-        #expect(self.number(context, "__next.clicks") == 1)
-        #expect(self.number(context, "__media.currentTime") == 0)
-        #expect(self.vias(context) == "next")
+        #expect(self.number(context, "__next.clicks") == 0)
+        #expect(self.number(context, "__media.currentTime") == 14)
+        #expect(self.vias(context) == "seek-end")
+    }
+
+    @Test func musicDoesNothingToAnAdWithoutDurationOrSkipButton() {
+        let context = self.boot(PlayerScripts.page)
+        context.evaluateScript("__media.duration = NaN; __ad = true; tick();")
+        #expect(self.number(context, "__next.clicks") == 0)
+        #expect(self.number(context, "\(self.attempts).length") == 0)
     }
 
     @Test func musicAttemptsAreThrottledToOneEveryFourSeconds() {
         let context = self.boot(PlayerScripts.page)
-        context.evaluateScript("__ad = true; __skip.offsetParent = {}; tick();")
+        context.evaluateScript("__media.duration = NaN; __ad = true; __skip.offsetParent = {}; tick();")
         context.evaluateScript("__now += 3999; tick();")
         #expect(self.number(context, "\(self.attempts).length") == 1)
         context.evaluateScript("__now += 2; tick();")

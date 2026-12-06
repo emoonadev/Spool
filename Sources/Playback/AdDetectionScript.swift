@@ -95,7 +95,6 @@ enum AdDetectionScript {
                     button.click();
                     return 'skip-button';
                 },
-                next: () => (o.next && o.next() === 'clicked' ? 'next' : null),
                 fastForward: (m) => {
                     if (m && m.playbackRate < 16) {
                         if (adBreak.rate === null) { adBreak.rate = m.playbackRate; }
@@ -148,8 +147,8 @@ enum AdDetectionScript {
     }
 }
 
-/// "Skip ads automatically" preference. Off by default: skipping ads may go against
-/// YouTube's terms, so it is an explicit opt-in.
+/// "Skip ads automatically" preference. On by default; it can be turned off in Settings, and
+/// skipping ads may go against YouTube's terms.
 enum AdSkip {
     static let storageKey = "settings.adAutoSkip"
 

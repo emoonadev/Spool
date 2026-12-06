@@ -447,15 +447,16 @@ enum PlayerScripts {
             } catch (e) {}
           })();
 
-          // Optional ad skipping (shared with the video page): the skip button when it is on
-          // screen, then Next, then a seek to the end of the ad. Rate limited so a wrong detection
-          // can never skip more than one item every few seconds. Attempts are posted as `tried`;
-          // the end of the ad is posted on its own, so the log shows whether they worked.
+          // Optional ad skipping (shared with the video page): seek the ad to its end, or press
+          // its skip button when it is on screen. Next skips the track the ad comes with: never
+          // use it. Rate limited so a wrong detection cannot act more than once every few seconds.
+          // Attempts are posted as `tried`; the end of the ad is posted on its own, so the log
+          // shows whether they worked.
           __kasetAdSkipper({
             adNow: adNow, media: media, post: post, throttleMs: 4000,
-            steps: ['skipButton', 'next', 'seekEnd'],
+            steps: ['seekEnd', 'skipButton'],
             skipButtons: '.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button',
-            skipButtonClass: null, next: () => click('next'), reloadAfterMs: null
+            skipButtonClass: null, reloadAfterMs: null
           });
 
           // "Are you still listening?" (ytmusic-you-there-renderer) after a long session without

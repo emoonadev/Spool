@@ -168,7 +168,7 @@ enum YouTubePlayerScripts {
             steps: ['seekEnd', 'skipButton', 'fastForward'],
             skipButtons: '.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button, '
               + '.video-ads button, .ytp-ad-module button, .ytp-ad-player-overlay button',
-            skipButtonClass: /skip/i, next: null, reloadAfterMs: 8000
+            skipButtonClass: /skip/i, reloadAfterMs: 8000
           });
 
           // Ad diagnostics, for the shared log (Settings › Developer): what the player shows while
