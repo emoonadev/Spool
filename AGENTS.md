@@ -144,6 +144,7 @@ This section applies to interactive Claude Code sessions only. Automated runs (G
 | Phase | Model |
 | --- | --- |
 | Planning, architecture, obscure bug diagnosis, multi-file refactor, unclear task | Opus |
+| Reviewing a finished change with a clean context, before the PR (`reviewer`) | Opus |
 | Implementing an existing plan, tests, mechanical changes, CI-guided fixes | Sonnet |
 | Exploration, search, catalog descriptions | Haiku (or Sonnet), through subagents |
 | Driving the running app to verify a feature (`/verify-feature`) | Sonnet, through the `verifier` subagent |
@@ -189,9 +190,10 @@ Before starting a task:
    the catalog, then checks that every symbol has a description and that duplicated code stays
    under the threshold. This is the same check CI runs. Then build both targets and run the
    tests (see below).
-5. Update `README.md` (features, limitations) and `ROADMAP.md` (move items to *Shipped*) when
+5. Get a review with a clean context (see *Review before the PR*) and fix what it finds.
+6. Update `README.md` (features, limitations) and `ROADMAP.md` (move items to *Shipped*) when
    the change affects them.
-6. Open a PR against `develop` (rule 4). Keep it focused on one topic. The maintainer reviews
+7. Open a PR against `develop` (rule 4). Keep it focused on one topic. The maintainer reviews
    and merges it; the daily job ships it to `main`.
 
 ### Build and test
@@ -215,6 +217,42 @@ xcodebuild build \
 CI (`.github/workflows/ci.yml`) runs the same two jobs on every PR and on every push to
 `develop` and `main`. Both must pass.
 
+### Review before the PR
+
+Build, tests and the reuse check show that the code does what its author wrote. They do not show
+what the author forgot, and the author's own re-reading shares the same blind spots. So the
+finished change gets a review by someone who did not write it, with a clean context.
+
+- **In Claude Code**: run the `reviewer` agent (Opus, read-only) in a subagent, so it does not
+  see the session. Give it only the request, in the user's words, and the base branch if it is
+  not `origin/develop`; not your reasoning, which would give it your blind spots. Fix the
+  defects it reports, or say in the PR why you did not.
+- **Anyone else**: have a person or another agent that did not write the change read the diff
+  against the checklist below.
+
+Review checklist (apply every item the change touches):
+
+1. **Account and state.** A screen that loads personal data reloads when the account, the
+   channel, the sign-in state or the library changes (`contentScope`, `libraryScope`), not only
+   on sign-in. Check it with the screen already open, and with the Mac sidebar, whose views stay
+   mounted. Check the signed-out and guest states.
+2. **Cancellation and lifecycle.** A `try?` or a catch-all must not turn a `CancellationError`
+   (row scrolled away, view closed, task replaced) into a lasting state such as "no more pages".
+   Results that arrive after the scope changed are dropped. No unstructured `Task {}` that
+   outlives its view, no duplicate load on appear.
+3. **Both platforms.** The macOS counterpart exists (sidebar, shell, window) and behaves the same;
+   views excluded from `KasetMac` are not referenced from shared code.
+4. **Failure, empty and slow.** Offline, an error with a retry, an empty list, a partial page, a
+   response with a missing field. Strings in English and French.
+5. **Refactors.** The behaviour is unchanged, including the defects the old code had: moving a
+   bug into a shared helper spreads it. Every caller is checked.
+6. **Duplication.** Code or types that copy existing ones are extracted, or listed under
+   *Refactor candidates* with the user's agreement.
+7. **Privacy.** No cookies, tokens, account identifiers or personal responses in code, logs or
+   fixtures. Writes to the user's account are deliberate.
+8. **Tests.** They cover the behaviour that can break (the edge and the failure), not only the
+   happy path, and they fail if the change is reverted.
+
 ### Commits
 
 - Short imperative subject line, under about 72 characters (`Add sleep timer to Now Playing`).
@@ -232,6 +270,7 @@ Include:
   reason (rule 1).
 - **Testing**: what you built and ran, on which platforms and devices.
 - Screenshots for UI changes, on both platforms when the UI differs.
+- **Review**: that the clean-context review ran, and what it found and you fixed or left.
 - **Refactor candidates** (when there are any): duplicated code noticed but left for later, with
   paths.
 
