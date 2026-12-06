@@ -10,13 +10,14 @@ final class PodcastShowModel {
 
     let id: String
     private(set) var show: PodcastShow?
-    private(set) var episodes: [PodcastEpisode] = []
     private(set) var isSaved = false
     private(set) var phase: Phase = .loading
-    private(set) var isLoadingMore = false
     private(set) var isSaving = false
-    private var continuationToken: String?
+    private let pager = EpisodePager()
     private let client: YTMusicClient
+
+    var episodes: [PodcastEpisode] { self.pager.episodes }
+    var isLoadingMore: Bool { self.pager.isLoadingMore }
 
     init(id: String, client: YTMusicClient) {
         self.id = id
@@ -28,9 +29,8 @@ final class PodcastShowModel {
         do {
             let detail = try await self.client.getPodcastShow(browseId: self.id)
             self.show = detail.show
-            self.episodes = detail.episodes
             self.isSaved = detail.isSubscribed
-            self.continuationToken = detail.continuationToken
+            self.pager.reset(detail.episodes, continuationToken: detail.continuationToken)
             self.phase = .loaded
         } catch is CancellationError {
         } catch {
@@ -39,19 +39,10 @@ final class PodcastShowModel {
     }
 
     func loadMoreIfNeeded(after episode: PodcastEpisode) async {
-        guard self.episodes.last?.id == episode.id, let token = self.continuationToken, !self.isLoadingMore else { return }
-        self.isLoadingMore = true
-        defer { self.isLoadingMore = false }
-        guard let more = try? await self.client.getPodcastEpisodesContinuation(token: token) else {
-            self.continuationToken = nil
-            return
-        }
-        let known = Set(self.episodes.map(\.id))
         let title = self.show?.title
-        self.episodes += more.episodes
-            .filter { !known.contains($0.id) }
-            .map { $0.withShow(title: title, browseId: self.id) }
-        self.continuationToken = more.continuationToken
+        await self.pager.loadMoreIfNeeded(after: episode) {
+            try await self.client.getPodcastEpisodesContinuation(token: $0)
+        } adapt: { $0.withShow(title: title, browseId: self.id) }
     }
 
     /// Saves or removes the show from the library; `false` when YouTube Music refused.
