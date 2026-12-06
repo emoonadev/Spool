@@ -42,19 +42,26 @@ final class ListeningHistory {
     @ObservationIgnored private var hasUnsavedChanges = false
     @ObservationIgnored private let spikeLog = SpikeLog.shared
 
-    /// Bumped whenever the log changes in a way an artist's figures can show.
+    /// Bumped when a play is added or the log is merged or replaced: the artist caches then start over.
     @ObservationIgnored private var logRevision = 0
     @ObservationIgnored private var artistCacheRevision = 0
-    @ObservationIgnored private var artistCache: [ArtistCacheKey: ArtistListening?] = [:]
+    @ObservationIgnored private var artistCache: [ArtistCacheKey: ArtistBase] = [:]
 
     private struct ArtistCacheKey: Hashable {
         let ids: Set<String>
         let name: String
     }
 
+    /// An artist's plays other than the one in progress, which is added on each read.
+    private struct ArtistBase {
+        let matched: [ListenedPlay]
+        let logStart: Date?
+        let inProgressID: UUID?
+    }
+
     var plays: [ListenedPlay] { self.log.plays }
 
-    /// The artist's all-time listening from this account's log, for their page; recomputed only when a play is added, a minute more is listened, or the log is merged or replaced.
+    /// The artist's all-time listening from this account's log, for their page; the finished plays are cached until a play is added or the log is merged or replaced, and the play in progress is added on each read.
     func artistListening(ids: Set<String>, name: String) -> ArtistListening? {
         // Read the log on every call so the calling view keeps observing it.
         let plays = self.log.plays
@@ -63,10 +70,28 @@ final class ListeningHistory {
             self.artistCacheRevision = self.logRevision
         }
         let key = ArtistCacheKey(ids: ids, name: name)
-        if let cached = self.artistCache[key] { return cached }
-        let stats = ArtistListening(plays: plays, artistIds: ids, name: name)
-        self.artistCache[key] = .some(stats)
-        return stats
+        let base: ArtistBase
+        if let cached = self.artistCache[key] {
+            base = cached
+        } else {
+            let inProgressID = self.tracker.isRecorded ? self.tracker.current?.id : nil
+            base = ArtistBase(
+                matched: ArtistListening.matching(plays, artistIds: ids, name: name, excluding: inProgressID),
+                logStart: plays.map(\.startedAt).min(),
+                inProgressID: inProgressID
+            )
+            self.artistCache[key] = base
+        }
+        guard let logStart = base.logStart else { return nil }
+        var matched = base.matched
+        // The play in progress sits at the end of the log.
+        if let id = base.inProgressID, let play = plays.last(where: { $0.id == id }) {
+            var creditCache: [String: Bool] = [:]
+            if ArtistListening.matches(play, artistIds: ids, normalizedName: ArtistListening.normalized(name), creditCache: &creditCache) {
+                matched.append(play)
+            }
+        }
+        return ArtistListening(matched: matched, logStart: logStart)
     }
 
     /// Starts as a guest; `use(accountID:email:)` loads an account's history. `fileURL` loads a
@@ -128,9 +153,6 @@ final class ListeningHistory {
     func playbackChanged(_ state: PlaybackState, at date: Date) {
         guard self.fileURL != nil, let play = self.tracker.update(with: state, at: date) else { return }
         if let index = self.log.plays.lastIndex(where: { $0.id == play.id }) {
-            if Int(self.log.plays[index].seconds / 60) != Int(play.seconds / 60) || self.log.plays[index].artistIds != play.artistIds {
-                self.logRevision += 1
-            }
             self.log.plays[index] = play
             self.hasUnsavedChanges = true
             if date.timeIntervalSince(self.lastSave) >= Self.saveInterval { self.save() }

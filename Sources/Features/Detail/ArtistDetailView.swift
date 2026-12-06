@@ -355,10 +355,10 @@ struct ArtistListeningSection: View {
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
                     : AnyLayout(HStackLayout(alignment: .top, spacing: 28))
                 layout {
-                    self.figure("\(stats.plays)", caption: stats.plays == 1 ? String(localized: "listening.playsCaption.one") : String(localized: "listening.playsCaption.other"))
-                    self.figure("\(stats.minutes)", caption: stats.minutes == 1 ? String(localized: "listening.minutesCaption.one") : String(localized: "listening.minutesCaption.other"))
+                    self.figure(Text(stats.plays, format: .number), caption: String(localized: "listening.playsCaption \(stats.plays)"))
+                    self.figure(Text(stats.minutes, format: .number), caption: String(localized: "listening.minutesCaption \(stats.minutes)"))
                     self.figure(
-                        stats.firstPlayed.formatted(date: .abbreviated, time: .omitted),
+                        Text(stats.firstPlayed.formatted(date: .abbreviated, time: .omitted)),
                         caption: stats.isCountedSince ? String(localized: "Counted since") : String(localized: "First played")
                     )
                 }
@@ -379,9 +379,9 @@ struct ArtistListeningSection: View {
         }
     }
 
-    private func figure(_ value: String, caption: String) -> some View {
+    private func figure(_ value: Text, caption: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.title3.bold()).fontDesign(.rounded).foregroundStyle(Color.primary)
+            value.font(.title3.bold()).fontDesign(.rounded).foregroundStyle(Color.primary)
             Text(caption).font(.caption).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)

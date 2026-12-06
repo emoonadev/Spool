@@ -286,6 +286,18 @@ struct ArtistListeningTests {
         #expect(favourite.videoId == "y" && favourite.plays == 2)
     }
 
+    @Test func exactTiesRankByMostRecentPlayThenVideoId() throws {
+        let log = [
+            Self.play("A", video: "x", day: 1, seconds: 100), Self.play("A", video: "x", day: 2, seconds: 100),
+            Self.play("A", video: "y", day: 1, seconds: 100), Self.play("A", video: "y", day: 5, seconds: 100),
+            Self.play("A", video: "w", day: 5, seconds: 100), Self.play("A", video: "w", day: 3, seconds: 100),
+        ]
+        for _ in 0..<5 {
+            #expect(Recap.rankedTracks(log.shuffled()).map(\.videoId) == ["w", "y", "x"])
+        }
+        #expect(try #require(Self.stats(log, name: "A")).favourite?.videoId == "w")
+    }
+
     @Test func countedSinceDependsOnTheLogsFirstWeek() throws {
         // The log starts with another artist on day 0.
         let early = try #require(Self.stats([Self.play("Z"), Self.play("A", day: 3)], name: "A"))
@@ -321,6 +333,28 @@ struct ListeningHistoryTests {
         return state
     }
 
+    @Test func minutesIncludeThePlayInProgressWithoutWaitingForItsOwnMinute() throws {
+        let history = self.history()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        func feed(_ video: String, duration: TimeInterval, from: TimeInterval, to end: TimeInterval) {
+            var t = from
+            while t <= end {
+                var state = self.state(video, at: t - from)
+                state.duration = duration
+                history.playbackChanged(state, at: start.addingTimeInterval(t))
+                t += 2
+            }
+        }
+        feed("one", duration: 300, from: 0, to: 48)
+        // A short song counts after 10 s: 48 + 10 s is still under a minute.
+        feed("two", duration: 20, from: 50, to: 60)
+        #expect(try #require(history.artistListening(ids: Self.ids, name: "A")).plays == 2)
+        #expect(try #require(history.artistListening(ids: Self.ids, name: "A")).minutes == 0)
+        // The second play grows past the minute of the total; its own minute did not change.
+        feed("two", duration: 20, from: 50, to: 64)
+        #expect(try #require(history.artistListening(ids: Self.ids, name: "A")).minutes == 1)
+    }
+
     @Test func reflectsANewPlayAndACrossedMinuteAndCachesBetween() throws {
         let history = self.history()
         let start = Date(timeIntervalSince1970: 1_800_000_000)
@@ -337,9 +371,11 @@ struct ListeningHistoryTests {
         let first = try #require(history.artistListening(ids: Self.ids, name: "A"))
         #expect(first.plays == 1 && first.minutes == 0)
 
-        // Nothing crossed a minute yet: same value.
-        feed(until: 50)
+        // Nothing changed: same value. The play in progress is counted as it grows.
         #expect(history.artistListening(ids: Self.ids, name: "A") == first)
+        feed(until: 50)
+        let grown = try #require(history.artistListening(ids: Self.ids, name: "A"))
+        #expect(grown.plays == 1 && grown.seconds > first.seconds && grown.minutes == 0)
 
         feed(until: 70)
         #expect(try #require(history.artistListening(ids: Self.ids, name: "A")).minutes == 1)
