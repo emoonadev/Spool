@@ -90,6 +90,12 @@ struct ArtistDetailView: View {
                             self.header(detail, model: model)
                         }
                         self.topSongs(detail)
+                        if self.environment.auth.state == .signedIn, detail.profileKind != .profile {
+                            ArtistListeningSection(
+                                artistIds: Set([model.id, detail.artist.id, detail.channelId ?? ""].compactMap(Artist.publicChannelId(for:))),
+                                name: detail.artist.name
+                            )
+                        }
                         if detail.orderedSections.isEmpty {
                             // Same fallback as kaset: when the page has no ordered sections the
                             // typed collections are shown in a fixed order.
@@ -330,5 +336,54 @@ struct ArtistSongsView: View {
         } catch {
             self.phase = .failed(error.localizedDescription)
         }
+    }
+}
+
+/// "Your listening" on an artist page: plays, minutes and first play from the on-device play log, and the most played song.
+struct ArtistListeningSection: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    let artistIds: Set<String>
+    let name: String
+
+    var body: some View {
+        if let stats = self.environment.listening.artistListening(ids: self.artistIds, name: self.name) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Your listening").font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader)
+                let layout = self.dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                    : AnyLayout(HStackLayout(alignment: .top, spacing: 28))
+                layout {
+                    self.figure("\(stats.plays)", caption: stats.plays == 1 ? String(localized: "listening.playsCaption.one") : String(localized: "listening.playsCaption.other"))
+                    self.figure("\(stats.minutes)", caption: stats.minutes == 1 ? String(localized: "listening.minutesCaption.one") : String(localized: "listening.minutesCaption.other"))
+                    self.figure(
+                        stats.firstPlayed.formatted(date: .abbreviated, time: .omitted),
+                        caption: stats.isCountedSince ? String(localized: "Counted since") : String(localized: "First played")
+                    )
+                }
+                if let favourite = stats.favourite {
+                    TrackRow(
+                        song: Song(
+                            id: favourite.videoId, title: favourite.title, artists: [],
+                            thumbnailURL: favourite.artworkURL, videoId: favourite.videoId
+                        ),
+                        subtitle: String(localized: "Most played · \(favourite.plays) plays")
+                    ) {
+                        self.environment.player.startRadio(videoId: favourite.videoId)
+                    }
+                }
+            }
+            .frame(maxWidth: Platform.isMac ? 760 : .infinity, alignment: .leading)
+            .padding(.horizontal, AdaptiveLayout.horizontalPadding)
+        }
+    }
+
+    private func figure(_ value: String, caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.title3.bold()).fontDesign(.rounded).foregroundStyle(Color.primary)
+            Text(caption).font(.caption).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
