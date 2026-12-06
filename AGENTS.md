@@ -130,7 +130,7 @@ before you add a third copy.
 - **Guardrails.** `.github/scripts/check-reuse.sh` fails when the catalog is stale, when a new
   symbol has no description, when a group of enums with the same cases grows beyond
   `.reuse-baseline.json` (the short duplicates jscpd cannot see, like the load `Phase` enums),
-  or when duplicated lines in `Sources/` go above the threshold in `.jscpd.json` (jscpd). Run it before every PR (Workflow, step 4); CI runs the same script, so
+  or when duplicated lines in `Sources/` go above the threshold in `.jscpd.json` (jscpd). Run it before every PR (Workflow, step 5); CI runs the same script, so
   nothing depends on a tool you use. Claude Code also reports clones in the code you just wrote
   through a hook, as you edit. Lower the threshold and the baseline when you remove
   clones; never raise them to make a PR pass, except for an enum duplicate the user accepted
@@ -144,6 +144,7 @@ This section applies to interactive Claude Code sessions only. Automated runs (G
 | Phase | Model |
 | --- | --- |
 | Planning, architecture, obscure bug diagnosis, multi-file refactor, unclear task | Opus |
+| UI and UX design of a feature, or design review of a UI change (`/product-designer`) | Opus, through the `product-designer` subagent |
 | Reviewing a finished change with a clean context, before the PR (`reviewer`) | Opus |
 | Implementing an existing plan, tests, mechanical changes, CI-guided fixes | Sonnet |
 | Exploration, search, catalog descriptions | Haiku (or Sonnet), through subagents |
@@ -151,8 +152,8 @@ This section applies to interactive Claude Code sessions only. Automated runs (G
 
 The project default is `opusplan` (`.claude/settings.json`): plan mode runs on Opus and
 execution on Sonnet. Subagents have their model fixed in `.claude/agents/` (`explorer`,
-`reuse-scout` and `catalog-describer` on Haiku, `implementer` and `verifier` on Sonnet, `architect`
-on Opus).
+`reuse-scout` and `catalog-describer` on Haiku, `implementer` and `verifier` on Sonnet, `architect`,
+`product-designer` and `reviewer` on Opus).
 
 Keep discovery off Opus. When planning, read the code map and the catalog first, then hand the
 open questions (how does X work today, which files does Y touch) to the `explorer` agent and
@@ -166,6 +167,11 @@ when the Sonnet version changes.
 snapshots and screenshots out of the main conversation. The subagent cannot see the conversation
 or ask the user: pass what to verify, the platforms and the report language as arguments, and it
 reports back anything that needs the user.
+
+`/product-designer` runs in the `product-designer` subagent the same way. Pass the mode (design
+or review), the feature in the user's words, the platforms and the reply language (and, in
+review mode, the brief and the captures). Ask the user its open questions before planning, and
+give the resulting brief to the `architect` agent.
 
 Before starting a task:
 
@@ -183,23 +189,31 @@ Before starting a task:
 
 1. Branch from `develop` with a descriptive prefix: `feat/`, `fix/`, `refactor/`, `perf/`,
    `docs/`, `ci/`, `chore/` (for example `feat/sleep-timer`).
-2. Make the change on both platforms (rule 1) and choose the version step (rule 2).
-3. Run `xcodegen generate` after adding, removing or moving files. The Xcode project is
+2. **Design first** when the change adds or changes something the user sees (a screen, a
+   sheet, a control, a menu, an empty or error state): run `/product-designer` in design mode
+   before planning, settle its open questions with the user, and build from its brief. It
+   follows Apple's Human Interface Guidelines on iPhone, iPad and Mac, stays inside Spool's
+   existing design language, and gives the Mac a different layout only when the screen size
+   or the input method requires it.
+3. Make the change on both platforms (rule 1) and choose the version step (rule 2).
+4. Run `xcodegen generate` after adding, removing or moving files. The Xcode project is
    generated and not committed.
-4. Before opening the PR, run `.github/scripts/check-reuse.sh` (needs Node.js): it regenerates
+5. Before opening the PR, run `.github/scripts/check-reuse.sh` (needs Node.js): it regenerates
    the catalog, then checks that every symbol has a description and that duplicated code stays
    under the threshold. This is the same check CI runs. Then build both targets and run the
    tests (see below).
-5. Get a review with a clean context (see *Review before the PR*) and fix what it finds.
-6. Update `README.md` (features, limitations) and `ROADMAP.md` (move items to *Shipped*) when
+6. Get a review with a clean context (see *Review before the PR*) and fix what it finds.
+7. Update `README.md` (features, limitations) and `ROADMAP.md` (move items to *Shipped*) when
    the change affects them.
-7. **Verify**, when the change has behaviour the user can see (not for tooling, docs or a pure
+8. **Verify**, when the change has behaviour the user can see (not for tooling, docs or a pure
    refactor): ask the user whether to run `/verify-feature` or to verify by hand. Do not choose
    for them. If they pick the skill, run it (the `verifier` subagent): pass what to verify, the
    platforms and the report language, and read its result. It stores the captures on an
    `assets/<run>` branch and writes the Markdown that embeds them (`pr-assets.md`) for the PR. If
    they verify by hand, wait for their answer, and write in *Testing* that they verified it.
-8. Open the PR against `develop` (rule 4) yourself, without asking, as the last step of the
+   When step 2 produced a design brief, then run `/product-designer` in review mode with the
+   brief and the captures (the skill's, or screenshots the user gives), and fix what it finds.
+9. Open the PR against `develop` (rule 4) yourself, without asking, as the last step of the
    flow, and give the user its link. Put `pr-assets.md` under *Verification* in the description
    when the skill ran. Keep it focused on one topic. You never merge it: the maintainer reviews
    and merges it; the daily job ships it to `main`.
@@ -281,7 +295,8 @@ Include:
   (`pr-assets.md`), or that the maintainer verified it by hand. Mac captures only if they show no
   account data: the repository is public.
 - Screenshots for UI changes, on both platforms when the UI differs.
-- **Review**: that the clean-context review ran, and what it found and you fixed or left.
+- **Review**: that the clean-context review ran (and the design review, for a UI change), and
+  what it found and you fixed or left.
 - **Refactor candidates** (when there are any): duplicated code noticed but left for later, with
   paths.
 
