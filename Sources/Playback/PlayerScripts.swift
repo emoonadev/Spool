@@ -234,23 +234,30 @@ enum PlayerScripts {
             const n = el.querySelector(sel);
             return n ? n.textContent.trim() : '';
           };
-          // Same reading as kaset's queue injection: the video id sits at a varying depth.
-          const firstVideoId = (root) => {
+          // Bounded depth-first walk over a renderer's data (the fields sit at a varying depth):
+          // `pick(node)` returns a value to stop with, or undefined/null to keep searching.
+          const findInData = (root, pick) => {
             const seen = new Set();
             const visit = (value, depth) => {
-              if (!value || typeof value !== 'object' || depth > 7 || seen.has(value)) { return ''; }
+              if (!value || typeof value !== 'object' || depth > 7 || seen.has(value)) { return undefined; }
               seen.add(value);
-              for (const [key, child] of Object.entries(value)) {
-                if ((key === 'videoId' || key === 'video_id') && typeof child === 'string' && child) { return child; }
-              }
+              const picked = pick(value);
+              if (picked !== undefined && picked !== null) { return picked; }
               for (const child of Object.values(value)) {
                 const found = visit(child, depth + 1);
-                if (found) { return found; }
+                if (found !== undefined && found !== null) { return found; }
               }
-              return '';
+              return undefined;
             };
             return visit(root, 0);
           };
+          // Same reading as kaset's queue injection: the video id sits at a varying depth.
+          const firstVideoId = (root) => findInData(root, (node) => {
+            for (const [key, child] of Object.entries(node)) {
+              if ((key === 'videoId' || key === 'video_id') && typeof child === 'string' && child) { return child; }
+            }
+            return undefined;
+          }) || '';
           const QUEUE_ITEMS = 'ytmusic-player-queue-item, ytmusic-player-queue-item-renderer, '
             + 'ytmusic-player-queue ytmusic-responsive-list-item-renderer';
           const queueItemIsCurrent = (el) => {

@@ -234,6 +234,31 @@ struct PageScriptTests {
         #expect(context.exception == nil, "page script threw: \(context.exception?.toString() ?? "")")
     }
 
+    /// The queue reads each item's video id at whatever depth the renderer holds it.
+    @Test func queueReadsVideoIdsAtAnyDepth() throws {
+        let context = self.makeContext()
+        context.evaluateScript("""
+        function URLSearchParams() { this.get = function () { return null; }; }
+        var __player = { getVideoData: function () { return { video_id: 'A', title: 'Song A', author: 'X' }; } };
+        document.getElementById = function (id) { return id === 'movie_player' ? __player : null; };
+        var __deep = { a: { b: { c: { d: { e: { videoId: 'DEEP' } } } } } };
+        var __tooDeep = { a: { b: { c: { d: { e: { f: { g: { h: { videoId: 'LOST' } } } } } } } } };
+        var __first = { videoId: 'TOP', nested: { videoId: 'OTHER' } };
+        var __items = [{ data: __deep }, { __data: __first }, { data: __tooDeep }, { data: { video_id: 'SNAKE' } }];
+        document.querySelectorAll = function (s) {
+          return s.includes('ytmusic-player-queue-item') ? __items.map(function (d) {
+            return Object.assign({ hasAttribute: function () { return false; }, getAttribute: function () { return null; },
+              classList: { contains: function () { return false; } }, querySelector: function () { return null; } }, d);
+          }) : [];
+        };
+        """)
+        context.evaluateScript(PlayerScripts.page)
+        let json = try #require(context.evaluateScript("JSON.stringify(window.__kaset.state(null, true).queue)").toString())
+        let items = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]])
+        #expect(items.map { $0["videoId"] as? String } == ["DEEP", "TOP", "", "SNAKE"])
+        #expect(context.exception == nil, "page script threw: \(context.exception?.toString() ?? "")")
+    }
+
     @Test func injectedScriptsAreSyntacticallyValid() {
         let scripts: [(String, String)] = [
             ("playNext", PlayerScripts.playNext(videoId: "abc", afterVideoId: "def", attempt: 1)),

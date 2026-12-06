@@ -141,6 +141,21 @@ struct RecapTests {
         #expect(recap.change.map { abs($0 - (19 * 60 - 180) / 180.0) < 0.001 } == true)
     }
 
+    @Test func rankedTracksOrderByPlaysThenSecondsAndAggregateRepeats() {
+        let plays = [
+            Self.play("long", "A", Self.date(10, 1), minutes: 10),
+            Self.play("twice", "B", Self.date(10, 2), minutes: 1),
+            Self.play("twice", "B", Self.date(10, 3), minutes: 1),
+            Self.play("short", "C", Self.date(10, 4), minutes: 2),
+        ]
+        let ranked = Recap.rankedTracks(plays)
+        #expect(ranked.map(\.videoId) == ["twice", "long", "short"])
+        #expect(ranked[0].plays == 2)
+        #expect(ranked[0].seconds == 120)
+        #expect(ranked[1].plays == 1 && ranked[1].seconds == 600)
+        #expect(Recap.rankedTracks([]).isEmpty)
+    }
+
     @Test func noNewArtistsWhenTheLogStartedDuringThePeriod() {
         let log = [Self.play("a", "A", Self.date(10, 2))]
         let interval = RecapInterval(period: .month, containing: Self.date(10, 15), calendar: Self.calendar)
