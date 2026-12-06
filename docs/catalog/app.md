@@ -5,7 +5,55 @@
 `Symbol (kind) | file | what it is for | tags`
 
 - `AppEnvironment` (class) | App/AppEnvironment.swift | Owns the long-lived services. | #app
+- `AppEnvironment.accountAvatarURL` (var) | App/AppEnvironment.swift | Photo of the selected account, for the navigation bar button. | #app #state
+- `AppEnvironment.accountName` (var) | App/AppEnvironment.swift | Name of the selected account (macOS sidebar footer). | #app #state
+- `AppEnvironment.accountRevision` (var) | App/AppEnvironment.swift | Bumped after every switch of Google account or channel, so screens showing personal content (and the account pickers) reload. | #app #state
 - `AppEnvironment.ActiveMedia` (enum) | App/AppEnvironment.swift | Which engine played last: it owns Now Playing, the lock screen and the media keys. | #app
+- `AppEnvironment.addAccount()` (func) | App/AppEnvironment.swift | Signs in to another Google account, kept alongside the existing ones. | #app #state
+- `AppEnvironment.addToPlaylistSource` (var) | App/AppEnvironment.swift | The song, playlist or album "Add to Playlist…" was asked for: the screen in front shows the sheet (`addToPlaylistSheet`). | #app #state
+- `AppEnvironment.contentScope` (var) | App/AppEnvironment.swift | Who the API currently answers for: changes on sign-in, sign-out and account switches. | #app #state
+- `AppEnvironment.currentVideo` (var) | App/AppEnvironment.swift | The playing video, with the details the page or the watch page know. | #app #state
+- `AppEnvironment.handleOpenURL(_:)` (func) | App/AppEnvironment.swift | A URL handed to the app (`spool://`): opened when it is a YouTube link. | #app #state
+- `AppEnvironment.isLoginPresented` (var) | App/AppEnvironment.swift | Presents the sign-in sheet. | #app #state
+- `AppEnvironment.isNowPlayingPresented` (var) | App/AppEnvironment.swift | Full-screen Now Playing. | #app #state
+- `AppEnvironment.isPictureInPicture` (var) | App/AppEnvironment.swift | macOS: the video plays in a floating window over every app (`MacPictureInPicture`). | #app #state
+- `AppEnvironment.isShortsPagerActive` (var) | App/AppEnvironment.swift | The Shorts pager is on screen and plays its short: an ended short loops. | #app #state
+- `AppEnvironment.isVideoActive` (var) | App/AppEnvironment.swift | A video is what plays (or is paused): the shared transport acts on it. | #app #state
+- `AppEnvironment.isVideoFullScreen` (var) | App/AppEnvironment.swift | The video fills the window (macOS: window full screen, sidebar and player bar hidden). | #app #state
+- `AppEnvironment.isVideoPresented` (var) | App/AppEnvironment.swift | The video watch screen. | #app #state
+- `AppEnvironment.libraryRevision` (var) | App/AppEnvironment.swift | Bumped after the user's library changes (playlist created, renamed, deleted) so the Library screen reloads. | #app #state
+- `AppEnvironment.libraryScope` (var) | App/AppEnvironment.swift | `contentScope` and the state of the library: also changes when a playlist is created, renamed or deleted. | #app #state
+- `AppEnvironment.likedFromOutside` (var) | App/AppEnvironment.swift | Last song liked by an intent, so an open Now Playing shows the heart. | #app #state
+- `AppEnvironment.loginAccountID` (var) | App/AppEnvironment.swift | The data store of the sign-in in progress. | #app #state
+- `AppEnvironment.loginDataStore` (var) | App/AppEnvironment.swift | The data store of the sign-in in progress. | #app #state
+- `AppEnvironment.loginFinished()` (func) | App/AppEnvironment.swift | The sign-in sheet reached music.youtube.com: if its store holds a session, it becomes a new account and the active one. | #app #state
+- `AppEnvironment.open(_:)` (func) | App/AppEnvironment.swift | Opens a YouTube link: a video plays, a short opens the Shorts pager, a channel or a playlist opens its page. | #app #state
+- `AppEnvironment.openVideo(_:)` (func) | App/AppEnvironment.swift | A tap on a video: plays it, or only reopens the watch screen when it is already loaded. | #app #state
+- `AppEnvironment.pendingShort` (var) | App/AppEnvironment.swift | A short tapped outside the pager (Home's Shorts shelf): the shell shows the pager, which starts on it and clears this. | #app #state
+- `AppEnvironment.pendingYouTubeRoute` (var) | App/AppEnvironment.swift | A channel or playlist to open on the YouTube navigation stack on screen (from the watch screen, a menu); the shell pushes it and clears this. | #app #youtube #state
+- `AppEnvironment.playEntity(_:opensNowPlaying:)` (func) | App/AppEnvironment.swift | Plays an entity without opening its page. | #app #state
+- `AppEnvironment.playNextVideo()` (func) | App/AppEnvironment.swift | The first Up Next video (next button, lock screen, autoplay). | #app #state
+- `AppEnvironment.playPlaylist(_:title:startingAt:shuffled:)` (func) | App/AppEnvironment.swift | Plays a playlist from `index`: its videos come first in Up Next, in order. | #app #state
+- `AppEnvironment.playPreviousVideo()` (func) | App/AppEnvironment.swift | Back to the start past the first seconds, else the video watched before. | #app #state
+- `AppEnvironment.playVideo(_:opensWatchScreen:startAt:)` (func) | App/AppEnvironment.swift | Plays a YouTube video: music pauses, the video takes the system controls. | #app #state
+- `AppEnvironment.restoreSession()` (func) | App/AppEnvironment.swift | Runs once, whoever asks first: the launch, or an intent that arrives before it. | #app #state
+- `AppEnvironment.saveToWatchLater(_:)` (func) | App/AppEnvironment.swift | Adds a video to Watch Later, with a short confirmation. | #app #state
+- `AppEnvironment.setVolume(_:)` (func) | App/AppEnvironment.swift | One volume for both engines (macOS; iOS uses the system volume). | #app #state
+- `AppEnvironment.shared` (let) | App/AppEnvironment.swift | The one instance: the app's scene and the intents, which the system can run before any window exists, have to share the same player. | #app #state
+- `AppEnvironment.signInAgain()` (func) | App/AppEnvironment.swift | The active account's session expired: sign in again into that account's store. | #app #state
+- `AppEnvironment.signOut()` (func) | App/AppEnvironment.swift | Signs the active account out and removes it from the device, then moves to the next account, or to the guest when it was the last one. | #app #state
+- `AppEnvironment.source` (var) | App/AppEnvironment.swift | The service being browsed. | #app #state
+- `AppEnvironment.start()` (func) | App/AppEnvironment.swift | Launch work: put the archived session back, and reload the web view if it was missing. | #app #state
+- `AppEnvironment.stopVideo()` (func) | App/AppEnvironment.swift | Closes the video for good (the watch screen's close button): music gets the controls back. | #app #state
+- `AppEnvironment.switchAccount(to:)` (func) | App/AppEnvironment.swift | Switches personal/brand identity within the active Google account: web session first, then API scope, then the player. | #app #state
+- `AppEnvironment.switchGoogleAccount(to:)` (func) | App/AppEnvironment.swift | Makes another Google account (or the guest, `nil`) active. | #app #state
+- `AppEnvironment.togglePictureInPicture()` (func) | App/AppEnvironment.swift | Picture in Picture. | #app #state
+- `AppEnvironment.videoToSave` (var) | App/AppEnvironment.swift | The video "Save to Playlist…" was asked for: the shell shows the playlist sheet. | #app #state
+- `AppEnvironment.youtube` (let) | App/AppEnvironment.swift | Regular YouTube (the YouTube source), signed with the same Google session. | #app #state
+- `AppEnvironment.youtubeHome` (let) | App/AppEnvironment.swift | YouTube home, loaded once and kept across source switches. | #app #state
+- `AppEnvironment.youtubePlayer` (let) | App/AppEnvironment.swift | The video engine (YouTube source). | #app #state
+- `AppEnvironment.youtubeSearch` (let) | App/AppEnvironment.swift | YouTube search, kept across source switches. | #app #state
+- `AppEnvironment.youtubeWatch` (let) | App/AppEnvironment.swift | Details and Up Next of the playing video. | #app #state
 - `AppDelegate` (class) | App/KasetApp.swift | Notification taps. | #app
 - `KasetApp` (struct) | App/KasetApp.swift | SwiftUI app entry point: builds the iOS window or macOS main window and settings, with the shared environment. | #app
 - `Platform` (enum) | App/Platform.swift | Small platform switches for code shared by the iOS and macOS apps. | #platform
@@ -36,6 +84,14 @@
 - `PlaybackDebugView` (struct) | Debug/PlaybackDebugView.swift | K4 verification screen: transport, state readout, queue, play-next, log. | #debug #view
 - `PlayerHealthView` (struct) | Debug/PlayerHealthView.swift | Which parts of the YouTube Music page the app drives still respond. | #debug #view
 - `SpikeLog` (class) | Debug/SpikeLog.swift | Timestamped log that is mirrored to `Documents/spike-log.txt` and flushed on every line, so it survives the app being killed in the background. | #debug
+- `AppEnvironment.firstSong(matching:)` (func) | Intents/AppEnvironment+Intents.swift | The song a text most likely means: YouTube Music's first song result. | #intents #state
+- `AppEnvironment.intentPlaylists()` (func) | Intents/AppEnvironment+Intents.swift | Playlists that can be started from outside the app, Liked Music first. | #intents #state
+- `AppEnvironment.likePlayingSong()` (func) | Intents/AppEnvironment+Intents.swift | Likes the song playing and returns its title; `nil` when nothing is playing. | #intents #state
+- `AppEnvironment.musicItems(forImageLines:)` (func) | Intents/AppEnvironment+Intents.swift | Results for the text read in an image, best query first and without duplicates. | #intents #state
+- `AppEnvironment.openFromOutside(_:)` (func) | Intents/AppEnvironment+Intents.swift | Opens an item the way a notification does: a song plays, the rest opens on Home. | #intents #state
+- `AppEnvironment.playableIntentPlaylists(_:)` (func) | Intents/AppEnvironment+Intents.swift | Moods and uploads are not playlists a `watch?list=` can start; Liked Music is always there. | #intents #state
+- `AppEnvironment.playingVideoId` (var) | Intents/AppEnvironment+Intents.swift | The song really playing. | #intents #state
+- `AppEnvironment.playSong(_:)` (func) | Intents/AppEnvironment+Intents.swift | Plays a song followed by its radio and shows it. | #intents #state
 - `KasetShortcuts` (struct) | Intents/KasetShortcuts.swift | The phrases Siri knows without any setup, and the actions shown first in Shortcuts. | #intents
 - `MusicItemEntity` (struct) | Intents/MusicEntities.swift | A search result offered outside the app (Visual Intelligence). | #intents
 - `MusicItemEntityQuery` (struct) | Intents/MusicEntities.swift | App Intents query that rebuilds music item entities from their identifiers for Siri and Shortcuts. | #intents

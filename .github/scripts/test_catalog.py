@@ -66,5 +66,60 @@ class ParseTests(unittest.TestCase):
         self.assertNotIn("make", symbols)
 
 
+class EnumTests(unittest.TestCase):
+    def cases(self, body):
+        return catalog.enum_cases(catalog.mask(body))
+
+    def test_cases_ignore_raw_values_nested_types_and_functions(self):
+        body = (
+            "    case idle, loading\n    case loaded\n    case failed(String)\n    case big = 3\n"
+            "    case multi(\n        Int,\n        String\n    )\n"
+            "    struct Inner { case notThis }\n    func f() { let case_ = 1 }\n"
+        )
+        self.assertEqual(
+            self.cases(body),
+            ["idle", "loading", "loaded", "failed(String)", "big", "multi(Int,String)"],
+        )
+
+    def test_groups_enums_with_the_same_cases_in_any_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "Sources").mkdir()
+            files = []
+            for name, source in {
+                "A.swift": "final class A { enum Phase: Equatable { case idle, loading, loaded, failed(String) } }",
+                "B.swift": "final class B {\n enum Phase {\n  case failed(String)\n  case loaded\n  case loading\n  case idle\n }\n}",
+                "C.swift": "enum Other { case loading, loaded, failed(String) }\nenum Tiny { case a, b }\nenum Tiny2 { case a, b }",
+            }.items():
+                (root / "Sources" / name).write_text(source)
+                files.append(root / "Sources" / name)
+            old, catalog.ROOT = catalog.ROOT, root
+            try:
+                groups = catalog.enum_groups(files)
+            finally:
+                catalog.ROOT = old
+        self.assertEqual(list(groups), ["failed(String)|idle|loaded|loading"])
+        self.assertEqual(groups["failed(String)|idle|loaded|loading"], ["A.swift: Phase", "B.swift: Phase"])
+
+
+class HubMemberTests(unittest.TestCase):
+    def test_documented_members_of_a_hub_type_are_listed(self):
+        symbols = parse(
+            "final class AppEnvironment {\n"
+            "    /// Who the API answers for.\n    var scope: String { \"\" }\n"
+            "    /// Bumped on every switch.\n    private(set) var revision = 0\n"
+            "    var undocumented = 1\n"
+            "    /// Hidden.\n    private var secret = 2\n"
+            "    /// Signs out.\n    func signOut() async { let local = 1 }\n}\n"
+            "final class Other {\n    /// Not a hub.\n    var x = 1\n}\n",
+            declared={"AppEnvironment", "Other"},
+        )
+        self.assertEqual(
+            sorted(n for n in symbols if n.startswith("AppEnvironment.")),
+            ["AppEnvironment.revision", "AppEnvironment.scope", "AppEnvironment.signOut()"],
+        )
+        self.assertNotIn("Other.x", symbols)
+
+
 if __name__ == "__main__":
     unittest.main()
