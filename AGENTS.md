@@ -138,14 +138,25 @@ This section applies to interactive Claude Code sessions only. Automated runs (G
 | Planning, architecture, obscure bug diagnosis, multi-file refactor, unclear task | Opus |
 | Implementing an existing plan, tests, mechanical changes, CI-guided fixes | Sonnet |
 | Exploration, search, catalog descriptions | Haiku (or Sonnet), through subagents |
+| Driving the running app to verify a feature (`/verify-feature`) | Sonnet, through the `verifier` subagent |
 
 The project default is `opusplan` (`.claude/settings.json`): plan mode runs on Opus and
 execution on Sonnet. Subagents have their model fixed in `.claude/agents/` (`explorer`,
-`reuse-scout` and `catalog-describer` on Haiku, `implementer` on Sonnet, `architect` on Opus).
+`reuse-scout` and `catalog-describer` on Haiku, `implementer` and `verifier` on Sonnet, `architect`
+on Opus).
 
 Keep discovery off Opus. When planning, read the code map and the catalog first, then hand the
 open questions (how does X work today, which files does Y touch) to the `explorer` agent and
 plan from its summary. Open a file yourself only to settle a detail the summary leaves unclear.
+
+Commits and PR descriptions carry the attribution pinned in `.claude/settings.json`
+(`Co-Authored-By: Claude Sonnet 5.5`): the code is written in the Sonnet phase. Update that line
+when the Sonnet version changes.
+
+`/verify-feature` runs in the `verifier` subagent (`context: fork` in its skill), which keeps the
+snapshots and screenshots out of the main conversation. The subagent cannot see the conversation
+or ask the user: pass what to verify, the platforms and the report language as arguments, and it
+reports back anything that needs the user.
 
 Before starting a task:
 
