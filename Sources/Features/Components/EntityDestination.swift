@@ -5,6 +5,7 @@ extension View {
     func entityDestinations() -> some View {
         self.navigationDestination(for: MediaEntity.self) { EntityPage(entity: $0) }
             .navigationDestination(for: SeeAllDestination.self) { SeeAllView(destination: $0) }
+            .navigationDestination(for: NewEpisodesDestination.self) { _ in NewEpisodesView() }
     }
 
     /// `entityDestinations()`, plus `openEntity` pushing on `path`. Apply once per `NavigationStack`

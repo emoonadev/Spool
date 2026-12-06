@@ -127,6 +127,35 @@ struct PodcastsView: View {
     @Environment(AppEnvironment.self) private var environment
 
     let model: PodcastsModel
+    /// Shows a link to the New episodes screen above the shelves (signed-in accounts only).
+    var showsNewEpisodesLink = false
+
+    private var showsLink: Bool {
+        self.showsNewEpisodesLink && self.environment.auth.state == .signedIn
+    }
+
+    /// A row linking to the New episodes screen.
+    private var newEpisodesLink: some View {
+        NavigationLink(value: NewEpisodesDestination()) {
+            HStack(spacing: 12) {
+                Image(systemName: "calendar.badge.clock")
+                    .font(.title3)
+                    .foregroundStyle(Color.brand)
+                    .frame(width: 28)
+                Text("New episodes")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(14)
+            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
 
     var body: some View {
         Group {
@@ -148,6 +177,7 @@ struct PodcastsView: View {
                     // A lone shelf would fill one row and leave the page empty: show it as a grid.
                     ScrollView {
                         VStack(alignment: .leading, spacing: 10) {
+                            if self.showsLink { self.newEpisodesLink }
                             if !section.title.isEmpty {
                                 Text(section.title)
                                     .font(.title2.weight(.bold))
@@ -168,6 +198,7 @@ struct PodcastsView: View {
                 } else {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 32) {
+                            if self.showsLink { self.newEpisodesLink.padding(.horizontal, AdaptiveLayout.horizontalPadding) }
                             ForEach(self.model.sections) { section in
                                 ShelfView(title: section.title, entities: section.items.map(MediaEntity.init))
                                     .task { await self.model.loadMoreIfNeeded(after: section) }

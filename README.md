@@ -131,7 +131,9 @@ Comfortable with Xcode? Build it yourself, see [Build and run](#build-and-run).
   your account has it, or else the podcast shelves of Home (suggestions) and Explore (popular
   episodes); empty shelves are never shown. Show pages (description, save to library, newest
   episodes with date, duration and listening progress), podcast and episode filters in Search,
-  podcasts on artist pages. Episodes play on their own, without a radio queue.
+  podcasts on artist pages, and a New episodes screen (Discover → Podcasts on iOS, sidebar on the
+  Mac) with the latest episodes of your saved shows, newest first. Episodes play on their own,
+  without a radio queue.
 - **Collections:** Library (playlists, albums, artists, saved podcasts), Liked music, History.
 - **Detail pages** for playlists, albums and artists (top songs, discography, related artists, follow, radio, shuffle).
 - **Author links:** the subtitle of a cover or result opens its artist, playlist owner, podcast

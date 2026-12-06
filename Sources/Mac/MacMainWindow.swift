@@ -249,6 +249,8 @@ private struct MacDetailView: View {
             case .podcasts:
                 PodcastsView(model: self.shell.podcasts())
                     .onAppear { self.shell.loadPodcasts() }
+            case .newEpisodes:
+                NewEpisodesView()
             case .history:
                 let model = self.shell.browseModel(for: .history)
                 HistoryView(model: model)

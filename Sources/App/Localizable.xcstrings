@@ -1108,6 +1108,16 @@
         }
       }
     },
+    "Episodes from the podcasts you save appear here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les épisodes des podcasts que vous enregistrez apparaissent ici."
+          }
+        }
+      }
+    },
     "Exit Full Screen" : {
       "localizations" : {
         "fr" : {
@@ -1812,6 +1822,16 @@
         }
       }
     },
+    "New episodes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveaux épisodes"
+          }
+        }
+      }
+    },
     "New from your artists" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1964,6 +1984,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas de paroles"
+          }
+        }
+      }
+    },
+    "No new episodes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun nouvel épisode"
           }
         }
       }
@@ -3087,6 +3117,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se connecter"
+          }
+        }
+      }
+    },
+    "Sign in to see the latest episodes of your podcasts." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous pour voir les derniers épisodes de vos podcasts."
           }
         }
       }

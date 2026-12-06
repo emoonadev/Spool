@@ -65,6 +65,9 @@ Legend: `[x]` shipped · `[ ]` planned.
       it (404, `/podcasts` redirects to Home), the podcast shelves of Home and Explore; show
       pages with save to library and paginated episodes (date, duration, progress), podcast and
       episode search filters, artist podcasts, saved shows in the Library
+- [x] New episodes (iOS and macOS): the latest episodes of the shows saved to the library, newest
+      first (YouTube Music's `VLRDPN` playlist, signed in), from *Discover → Podcasts* on iOS and
+      the sidebar on the Mac
 - [x] Author links (iOS and macOS): the subtitle of every cover and result opens its artist,
       playlist owner, podcast channel or show (a mix offers each artist); the player opens the
       show of a podcast episode instead of searching its name

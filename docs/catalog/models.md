@@ -36,7 +36,7 @@
 - `PlaylistPrivacyStatus` (enum) | Core/Models/Playlist.swift | YouTube playlist privacy values used when creating/editing playlists. | #model
 - `PlaylistTracksResponse` (struct) | Core/Models/Playlist.swift | Response from the playlist tracks API, including pagination support. | #model
 - `PodcastEpisode` (struct) | Core/Models/Podcast.swift | Represents a podcast episode from YouTube Music. | #model
-- `PodcastEpisodesContinuation` (struct) | Core/Models/Podcast.swift | Response from fetching more podcast episodes via continuation. | #model
+- `PodcastEpisodesContinuation` (struct) | Core/Models/Podcast.swift | A page of podcast episodes and the token of the next page. | #model
 - `PodcastSection` (struct) | Core/Models/Podcast.swift | Represents a section of podcast content on the discovery page. | #model
 - `PodcastSectionItem` (enum) | Core/Models/Podcast.swift | An item within a podcast section - either a show or an episode. | #model
 - `PodcastShow` (struct) | Core/Models/Podcast.swift | Represents a podcast show from YouTube Music. | #model

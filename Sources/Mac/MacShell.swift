@@ -4,7 +4,7 @@ import SwiftUI
 /// Sidebar destinations, in the order of Kaset for macOS.
 enum MacSidebarItem: Hashable {
     case search, home
-    case explore, charts, moodsAndGenres, newReleases, podcasts
+    case explore, charts, moodsAndGenres, newReleases, podcasts, newEpisodes
     case library, likedMusic, history, recap
     case playlist(id: String, title: String)
     case youtube(YouTubeSection)
@@ -26,6 +26,7 @@ enum MacSidebarItem: Hashable {
         case .moodsAndGenres: "Moods & Genres"
         case .newReleases: "New Releases"
         case .podcasts: "Podcasts"
+        case .newEpisodes: "New episodes"
         case .library: "Library"
         case .likedMusic: "Liked Music"
         case .history: "History"
@@ -44,6 +45,7 @@ enum MacSidebarItem: Hashable {
         case .moodsAndGenres: "theatermask.and.paintbrush"
         case .newReleases: "sparkles"
         case .podcasts: "mic"
+        case .newEpisodes: "calendar.badge.clock"
         case .library: "square.stack"
         case .likedMusic: "heart"
         case .history: "clock"
@@ -71,7 +73,7 @@ enum MacSidebarItem: Hashable {
 
     var requiresSignIn: Bool {
         switch self {
-        case .library, .likedMusic, .history, .recap, .playlist: true
+        case .newEpisodes, .library, .likedMusic, .history, .recap, .playlist: true
         case let .youtube(section): section.requiresSignIn
         default: false
         }

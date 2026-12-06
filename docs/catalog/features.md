@@ -58,6 +58,10 @@
 - `AddToPlaylistSheet` (struct) | Features/Playlists/AddToPlaylistSheet.swift | "Add to playlist": the user's playlists with a checkmark where the song already is, and a way to create a new playlist that starts with this song. | #feature #view
 - `AddToPlaylistSource` (enum) | Features/Playlists/AddToPlaylistSheet.swift | What is being added: one song, or the songs of a playlist/album cover. | #feature
 - `EpisodePager` (class) | Features/Podcasts/EpisodePager.swift | Episodes of a paged YouTube Music list (a show's page, a playlist of episodes) and the token of its next page. | #feature
+- `NewEpisodesDestination` (struct) | Features/Podcasts/NewEpisodesView.swift | Navigation value for the New episodes screen. | #feature
+- `NewEpisodesModel` (class) | Features/Podcasts/NewEpisodesView.swift | Loads YouTube Music's "New episodes" playlist and its next pages. | #feature #state
+- `NewEpisodesModel.Phase` (enum) | Features/Podcasts/NewEpisodesView.swift | Where the first page is in its load. | #feature
+- `NewEpisodesView` (struct) | Features/Podcasts/NewEpisodesView.swift | The latest episodes of the shows saved to the library, newest first; tapping one plays it. | #feature #view
 - `EpisodeRow` (struct) | Features/Podcasts/PodcastShowView.swift | One episode: artwork, title, date · duration, a short description and how far it was played. | #feature #view
 - `PodcastShowModel` (class) | Features/Podcasts/PodcastShowView.swift | Loads a podcast show and its paged episodes, and toggles whether the show is saved to the library. | #feature #state
 - `PodcastShowModel.Phase` (enum) | Features/Podcasts/PodcastShowView.swift | Load state of the podcast show model: loading, loaded, or failed with a message. | #feature

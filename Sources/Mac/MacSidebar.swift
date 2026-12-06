@@ -58,6 +58,7 @@ struct MacSidebar: View {
             self.row(.moodsAndGenres)
             self.row(.newReleases)
             self.row(.podcasts)
+            self.row(.newEpisodes)
         }
 
         if self.isSignedIn {

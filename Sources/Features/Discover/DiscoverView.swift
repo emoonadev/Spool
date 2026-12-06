@@ -86,7 +86,7 @@ struct DiscoverView: View {
     @ViewBuilder
     private func page(for segment: Segment) -> some View {
         if segment == .podcasts {
-            if let podcasts { PodcastsView(model: podcasts) }
+            if let podcasts { PodcastsView(model: podcasts, showsNewEpisodesLink: true) }
         } else if let model = self.models[segment] {
             BrowsePageView(model: model)
         }
