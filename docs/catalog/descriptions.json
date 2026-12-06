@@ -1,0 +1,370 @@
+{
+ "APICache.CacheEntry": {
+  "description": "Cached InnerTube response dictionary with its timestamp, TTL and last access, reporting whether it has expired.",
+  "hash": "fafad8e26eb0"
+ },
+ "APICache.WriteReservation": {
+  "description": "Pending cache write holding a key and its ticket, so a late response is dropped when superseded.",
+  "hash": "8795a09885e2"
+ },
+ "APICache.WriteTicket": {
+  "description": "Ordering token issued to a cache write, checked so stale API responses cannot overwrite newer cached InnerTube data.",
+  "hash": "8a9739060ae6"
+ },
+ "AddToPlaylistModel": {
+  "description": "Loads the user's playlists and adds one song or a cover's tracks to a chosen playlist from the Add to playlist sheet.",
+  "hash": "7c1ac76b15b6"
+ },
+ "AddToPlaylistModel.Phase": {
+  "description": "Load state of the add-to-playlist model: loading, loaded, or failed with a message.",
+  "hash": "bc7b215f9bd6"
+ },
+ "AirPlayButton": {
+  "description": "AVRoutePickerView bridged to SwiftUI, used on the iOS Now Playing screen to choose an AirPlay route.",
+  "hash": "2936907ff15e"
+ },
+ "ArtistDetailModel": {
+  "description": "Loads an artist page from InnerTube and toggles the user's subscription to the artist's channel.",
+  "hash": "e55ee4350e30"
+ },
+ "ArtistDetailModel.Phase": {
+  "description": "Load state of the artist detail model: loading, loaded, or failed with a message.",
+  "hash": "bc7b215f9bd6"
+ },
+ "ArtistDetailSection": {
+  "description": "Titled shelf on an artist page with its items and optional See all endpoint, identified for SwiftUI lists.",
+  "hash": "1eb16ed0db59"
+ },
+ "ArtistDetailSectionContent": {
+  "description": "Content of an artist page shelf: albums, playlists or related artists.",
+  "hash": "2a16f90767a6"
+ },
+ "ArtistDetailView": {
+  "description": "Artist detail page with header, subscribe control and content, reached from entity navigation.",
+  "hash": "995ff1ac612c"
+ },
+ "ArtistMix.Length": {
+  "description": "Short (25 tracks) or long (50 tracks) length for an artist mix, with the track count it maps to.",
+  "hash": "5861d7c3a474"
+ },
+ "ArtistMixBuilder.Result": {
+  "description": "Songs and artist count produced when building an artist mix.",
+  "hash": "8422eadc2e44"
+ },
+ "ArtistMixLibrary.MixError": {
+  "description": "Error thrown when an artist mix has no songs, with a localized message.",
+  "hash": "4f81de529783"
+ },
+ "ArtistProfileKind": {
+  "description": "Whether an artist page is a music artist, a user profile or unknown, as reported by the InnerTube response.",
+  "hash": "3d4e1b1b967d"
+ },
+ "AuthCookies": {
+  "description": "YouTube and Google session cookie allowlist and validation, used to sign the native app in to YouTube Music.",
+  "hash": "6b31c9199390"
+ },
+ "AuthState": {
+  "description": "Sign-in state of the app: unknown before restore, then signed in or signed out.",
+  "hash": "edecf9ca4395"
+ },
+ "BrowsePageModel.Phase": {
+  "description": "Load state of the browse page model: idle, loading, loaded, or failed with a message.",
+  "hash": "20c6cd0f9d81"
+ },
+ "CollectionsView.Segment": {
+  "description": "Segment choices of the Collections screen: Library, Liked music, History and Recap.",
+  "hash": "c29a516b41da"
+ },
+ "ContentLanguageSettingsSection": {
+  "description": "Settings section to pick the content language for titles and shelves returned by YouTube Music.",
+  "hash": "2948cfa075f6"
+ },
+ "DiscoverView.Segment": {
+  "description": "Segment choices of the Discover screen: Explore, Charts, Moods, New releases and Podcasts, each mapped to a browse surface.",
+  "hash": "4e1c0a640134"
+ },
+ "EqualizerBarsView": {
+  "description": "Animated equalizer bars view on iOS and macOS, with configurable bar count, spacing, width and color.",
+  "hash": "6349cec4d9bf"
+ },
+ "HomeView": {
+  "description": "Home tab root: browse page with mixes and new releases shelves, deep links and the source toolbar.",
+  "hash": "be4b64ce20e1"
+ },
+ "InnerTubeSupport.NetworkResult": {
+  "description": "Outcome of an InnerTube request: success data, auth error, HTTP error or network error.",
+  "hash": "c241fb66213d"
+ },
+ "KasetApp": {
+  "description": "SwiftUI app entry point: builds the iOS window or macOS main window and settings, with the shared environment.",
+  "hash": "39100bd5da10"
+ },
+ "LRCParser": {
+  "description": "Parses LRC lyrics text, with timestamps, offsets and word tags, into synced lyric lines for the lyrics view.",
+  "hash": "70b433cd45ce"
+ },
+ "LibraryContentView": {
+  "description": "Library tab content showing the user's playlists, albums, artists and podcasts in sections.",
+  "hash": "7e2ee8baab1d"
+ },
+ "LibraryModel": {
+  "description": "Loads the signed-in user's YouTube Music library content (playlists, albums, artists, podcasts) for the Library tab.",
+  "hash": "472f3bb6334e"
+ },
+ "LibraryModel.Phase": {
+  "description": "Load state of the library model: loading, loaded, or failed with a message.",
+  "hash": "bc7b215f9bd6"
+ },
+ "LikedMusicModel": {
+  "description": "Loads the user's liked songs with continuation paging, for the Liked music screen.",
+  "hash": "07ebbfa0be84"
+ },
+ "LikedMusicModel.Phase": {
+  "description": "Load state of the liked music model: loading, loaded, or failed with a message.",
+  "hash": "bc7b215f9bd6"
+ },
+ "LikedMusicView": {
+  "description": "Liked music screen listing liked songs, where tapping a row plays the Liked playlist from that song.",
+  "hash": "3038d364c7de"
+ },
+ "LoginPasskeySuppression": {
+  "description": "Injects a WebKit script that disables passkeys in the YouTube login web view, so sign-in uses the password flow.",
+  "hash": "ae13e0804277"
+ },
+ "LoginView.Coordinator": {
+  "description": "WebKit navigation delegate of the login view that reports when the page reaches music.youtube.com.",
+  "hash": "da5ebb210e52"
+ },
+ "MediaEntity.Target": {
+  "description": "Where tapping a media item leads: song, playlist, album, artist, mood, podcast or episode.",
+  "hash": "0a0409cbebdb"
+ },
+ "MoodCategoryEndpoint": {
+  "description": "Browse id and params pair that opens a mood or genre category page in the browse API.",
+  "hash": "792fd4491d84"
+ },
+ "MusicIntentError": {
+  "description": "Localized errors for music App Intents: not signed in, nothing playing, empty search or no matching song.",
+  "hash": "789194ce149b"
+ },
+ "MusicItemEntityQuery": {
+  "description": "App Intents query that rebuilds music item entities from their identifiers for Siri and Shortcuts.",
+  "hash": "ad739d7e6ad4"
+ },
+ "NewReleaseState.CheckResult": {
+  "description": "Persisted outcome of the last new-releases check: date, counts of artists and albums checked, new found, and failure.",
+  "hash": "90fd1e80d58e"
+ },
+ "NewReleasesSettingsSection": {
+  "description": "Settings section to toggle new-release notifications, run a manual check and show its last result.",
+  "hash": "1299b660b40d"
+ },
+ "PlatformColor": {
+  "description": "Cross-platform color type alias: UIColor on iOS and NSColor on macOS.",
+  "hash": "112838a2e5a8"
+ },
+ "PlatformImage": {
+  "description": "Cross-platform image type alias: UIImage on iOS and NSImage on macOS.",
+  "hash": "11dd96234492"
+ },
+ "PlatformView": {
+  "description": "Cross-platform base view type alias: UIView on iOS and NSView on macOS.",
+  "hash": "30c8f4352374"
+ },
+ "PlaybackAudioQualityScripts": {
+  "description": "JavaScript snippets that store and apply the audio quality setting inside the YouTube Music web player.",
+  "hash": "b0d92f83532d"
+ },
+ "PlaybackState": {
+  "description": "Mirrored state of the YouTube Music web player: track, position, queue, shuffle, repeat and ad status.",
+  "hash": "8da4c95ff9a5"
+ },
+ "PlaybackState.QueueEntry": {
+  "description": "One track in the web player queue, with its index, video id, title, artist and current flag.",
+  "hash": "697250267f4d"
+ },
+ "PlayerHealthReport.Check": {
+  "description": "One player health check result with its title and the features that stop working when it fails.",
+  "hash": "009db7ca0b44"
+ },
+ "PlayerHealthReport.Status": {
+  "description": "Result of one player health check: ok, failing, or needs a track to be tested.",
+  "hash": "8d69a21988e5"
+ },
+ "PlaylistDetailModel": {
+  "description": "Loads a playlist page, its tracks and continuation, and exposes the watch-playlist id used for playback.",
+  "hash": "292350849734"
+ },
+ "PlaylistDetailModel.Phase": {
+  "description": "Load state of the playlist detail model: loading, loaded, or failed with a message.",
+  "hash": "bc7b215f9bd6"
+ },
+ "PlaylistEntityQuery": {
+  "description": "App Intents query that finds and suggests the user's playlists for Siri and Shortcuts by id or name.",
+  "hash": "2dcf22645fba"
+ },
+ "PlaylistParser.LibraryAlbumsSource": {
+  "description": "Alias to the library albums source type used by the playlist parser, from LibraryContentParser.",
+  "hash": "c60ac3fa7b76"
+ },
+ "PlaylistParser.LibraryArtistsSource": {
+  "description": "Alias to the library artists source type used by the playlist parser, from LibraryContentParser.",
+  "hash": "4975d3672fdd"
+ },
+ "PlaylistParser.LibraryContent": {
+  "description": "Alias to the parsed library content type used by the playlist parser, from LibraryContentParser.",
+  "hash": "7b31f779bbec"
+ },
+ "PodcastShowModel": {
+  "description": "Loads a podcast show and its paged episodes, and toggles whether the show is saved to the library.",
+  "hash": "7262a61236bb"
+ },
+ "PodcastShowModel.Phase": {
+  "description": "Load state of the podcast show model: loading, loaded, or failed with a message.",
+  "hash": "bc7b215f9bd6"
+ },
+ "PodcastsModel.Phase": {
+  "description": "Load state of the podcasts browse model: idle, loading, loaded, or failed with a message.",
+  "hash": "20c6cd0f9d81"
+ },
+ "QueueReorderPlan.Mode": {
+  "description": "How a queue reorder re-inserts tracks in the web player: at the front with Play next, or at the end with Add to queue.",
+  "hash": "b5f6d9b3d79e"
+ },
+ "Recap.ArtistStat": {
+  "description": "One artist's listening total in a recap period: name, seconds, plays and artwork.",
+  "hash": "5d229a30feb0"
+ },
+ "Recap.TrackStat": {
+  "description": "One track's listening total in a recap period: video id, title, artist, plays, seconds and artwork.",
+  "hash": "b866b94be9c2"
+ },
+ "RecapInterval": {
+  "description": "A week, month or year period around a date, with helpers to shift it, test a date and format its title for the listening recap.",
+  "hash": "5c1e63c2f0d4"
+ },
+ "RecapSettingsSection": {
+  "description": "Settings section for the listening recap: iCloud Drive sync folder, sync now, stop syncing and play count.",
+  "hash": "1e6831ecb544"
+ },
+ "SearchContent": {
+  "description": "Music search body: idle history view, submitted results, search suggestions and the searchable field.",
+  "hash": "c2dead890379"
+ },
+ "SearchResponseParser": {
+  "description": "Parses YouTube Music search responses into songs, videos, albums, artists, playlists and podcast results.",
+  "hash": "463f804ed382"
+ },
+ "SearchView": {
+  "description": "Music search tab root that creates the search model and wraps the search content in navigation.",
+  "hash": "8c0ce5613c34"
+ },
+ "SearchViewModel": {
+  "description": "Holds the music search state: query, scope filters, suggestions, per-filter result buckets and recent and account search history.",
+  "hash": "9bb5ea5262ee"
+ },
+ "SearchViewModel.Phase": {
+  "description": "Load state of a music search: idle, loading, loaded, or failed with a message.",
+  "hash": "20c6cd0f9d81"
+ },
+ "SecondaryActionButtonStyle": {
+  "description": "Full-width secondary button style with a tinted fill, pressed scale and platform-sized font, for action rows.",
+  "hash": "83c0cccd7272"
+ },
+ "SyncedLyrics.LineStatus": {
+  "description": "Position of a synced lyric line relative to playback: previous, current or upcoming, for highlighting in lyrics.",
+  "hash": "c52220ec39f0"
+ },
+ "SystemVolumeSlider": {
+  "description": "UIKit system volume slider bridged to SwiftUI for the iOS Now Playing screen.",
+  "hash": "535aa8db6c74"
+ },
+ "ToolbarItemPlacement.leadingBar": {
+  "description": "Cross-platform leading toolbar placement: top bar leading on iOS, navigation on macOS.",
+  "hash": "d24251467e0e"
+ },
+ "View.queueNoticeBanner()": {
+  "description": "View modifier that attaches the queue notice banner to a screen, for queue status messages.",
+  "hash": "a5d7349cf8ab"
+ },
+ "WebViewHost": {
+  "description": "SwiftUI wrapper that embeds the shared WKWebView hosting the YouTube Music player on iOS.",
+  "hash": "86bc0b3daf03"
+ },
+ "YTMusicClient": {
+  "description": "Main YouTube Music InnerTube client, fetching browse pages, search, library and paginated content with caching.",
+  "hash": "5dd6b3bdec3b"
+ },
+ "YTMusicClient.AuthPolicy": {
+  "description": "Whether a YouTube Music InnerTube request may run signed out (optional) or must be signed in (required).",
+  "hash": "8806f661c500"
+ },
+ "YouTubeChannelModel.Phase": {
+  "description": "Load state of the YouTube channel model: loading, loaded, or failed with a message.",
+  "hash": "bc7b215f9bd6"
+ },
+ "YouTubeClient.AuthPolicy": {
+  "description": "Whether a YouTube InnerTube request may run signed out (optional) or must be signed in (required).",
+  "hash": "8806f661c500"
+ },
+ "YouTubeCommentsModel.Phase": {
+  "description": "Load state of the YouTube comments model: idle, loading, loaded, or failed with a message.",
+  "hash": "20c6cd0f9d81"
+ },
+ "YouTubeExploreModel.Phase": {
+  "description": "Load state of the YouTube Explore model: loading, loaded, or failed with a message.",
+  "hash": "bc7b215f9bd6"
+ },
+ "YouTubeHistoryModel.Phase": {
+  "description": "Load state of the YouTube watch history model: idle, loading, loaded, or failed with a message.",
+  "hash": "20c6cd0f9d81"
+ },
+ "YouTubeHomeModel.Chip": {
+  "description": "A filter chip on the YouTube home feed: All, a topic chip, or a YouTube destination, with its id and title.",
+  "hash": "3710021f7a88"
+ },
+ "YouTubeHomeModel.Phase": {
+  "description": "Load state of the YouTube home feed model: idle, loading, loaded, or failed with a message.",
+  "hash": "20c6cd0f9d81"
+ },
+ "YouTubeLibraryModel.Phase": {
+  "description": "Load state of the YouTube library model: idle, loading, loaded, or failed with a message.",
+  "hash": "20c6cd0f9d81"
+ },
+ "YouTubePlaylistModel": {
+  "description": "Loads a YouTube playlist page once in a task of its own, and removes a video from Watch Later optimistically.",
+  "hash": "2a32618d9de1"
+ },
+ "YouTubePlaylistModel.Phase": {
+  "description": "Load state of the YouTube playlist model: loading, loaded, or failed with a message.",
+  "hash": "bc7b215f9bd6"
+ },
+ "YouTubeSaveToPlaylistModel.Phase": {
+  "description": "Load state of the YouTube save-to-playlist model: loading, loaded, or failed with a message.",
+  "hash": "bc7b215f9bd6"
+ },
+ "YouTubeSaveToPlaylistSheet": {
+  "description": "Sheet to save a YouTube video to one of the user's playlists or create a new playlist.",
+  "hash": "80d24b81932f"
+ },
+ "YouTubeSearchLog.Entry": {
+  "description": "One stored YouTube search: the query text and the date it was made.",
+  "hash": "805b7e84c5db"
+ },
+ "YouTubeSearchModel.Bucket": {
+  "description": "Results of one YouTube search kind with its phase and load-more flag.",
+  "hash": "54e5ff0204d1"
+ },
+ "YouTubeSearchModel.Phase": {
+  "description": "Load state of a YouTube search: idle, loading, loaded, or failed with a message.",
+  "hash": "20c6cd0f9d81"
+ },
+ "YouTubeShortsModel.Phase": {
+  "description": "Load state of the YouTube Shorts feed model: idle, loading, loaded, or failed with a message.",
+  "hash": "20c6cd0f9d81"
+ },
+ "YouTubeSubscriptionsModel.Phase": {
+  "description": "Load state of the YouTube subscriptions feed model: idle, loading, loaded, or failed with a message.",
+  "hash": "20c6cd0f9d81"
+ }
+}
