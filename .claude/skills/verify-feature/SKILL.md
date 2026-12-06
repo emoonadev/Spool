@@ -2,8 +2,8 @@
 name: verify-feature
 context: fork
 agent: verifier
-argument-hint: "what to verify, platforms (default: iOS and macOS), recording or screenshots, report language"
-description: Verify the feature or fix currently being worked on by driving the real Spool app on the iOS simulator and on macOS with the agent-device CLI, saving screenshots as evidence, or a screen recording when asked, and uploading them to an assets/ branch. Use it whenever the user wants to check, test, verify, demo or see a change in the running app ("verify this feature", "does it work?", "show me", "take screenshots", "record a video of it", in any language), even if they do not name a tool. Also use it before reporting a UI change as done. Not for unit tests or code review. Runs in the `verifier` subagent (Sonnet), which does not see the conversation: pass what to verify as arguments.
+argument-hint: "what to verify, platforms (default: iOS and macOS), recording or screenshots, report language, PR number if the PR already exists"
+description: Verify the feature or fix currently being worked on by driving the real Spool app on the iOS simulator and on macOS with the agent-device CLI, saving screenshots as evidence, or a screen recording when asked, and putting them in the pull request (uploaded to an assets/ branch and embedded as images). Use it whenever the user wants to check, test, verify, demo or see a change in the running app ("verify this feature", "does it work?", "show me", "take screenshots", "record a video of it", in any language), even if they do not name a tool. Also use it before reporting a UI change as done. Not for unit tests or code review. Runs in the `verifier` subagent (Sonnet), which does not see the conversation: pass what to verify as arguments.
 ---
 
 # Verify a feature in the running app
@@ -15,7 +15,8 @@ This skill runs in the `verifier` subagent (`.claude/agents/verifier.md`, Sonnet
 snapshots and screenshots stay out of the main conversation. The subagent does not see the
 conversation and cannot ask the user anything. The caller passes in the arguments: what to
 verify (the feature, where it lives, what it should do), the platforms, screenshots or a
-recording, and the language of the report. Whatever needs the user (an approval, the keychain
+recording, the language of the report, and the number of the pull request when it already
+exists. Whatever needs the user (an approval, the keychain
 password, a missing description) is reported back to the caller, who asks.
 
 Requirements: `agent-device` (`npm install -g agent-device`), Xcode, XcodeGen. Run
@@ -119,15 +120,21 @@ You cannot watch an MP4, so Read the contact sheet to confirm the recording show
 The sheet samples frames: do not claim anything about animation smoothness from it. Always
 stop a recording you started, including after a failed step.
 
-## 5. Upload the captures
+## 5. Put the captures in the pull request
 
-Publish the run's captures to the branch `assets/<run>`, so the user can open them on a phone:
+The captures go to the pull request itself, as images on its page, not as a link to follow. The
+script stores the files on the branch `assets/<run>` (so nothing is added to the app's history)
+and writes a Markdown block that embeds them in `build/verify/<run>/pr-assets.md`:
 
 ```bash
+# The PR already exists (its number is in your arguments): the block is posted as a comment.
+.claude/skills/verify-feature/scripts/upload-assets.sh --pr <number> build/verify/<run> ios-01-search.png mac-01-health.png
+# The PR is not open yet (the usual case: the flow opens it after verification): no --pr.
 .claude/skills/verify-feature/scripts/upload-assets.sh build/verify/<run> ios-01-search.png mac-01-health.png
 ```
 
-It prints the link to give the user. **The repository is public** and an upload cannot be fully
+Without `--pr`, the caller puts the content of `pr-assets.md` in the body of the PR it opens:
+return its absolute path in the report. **The repository is public** and an upload cannot be fully
 taken back, so name each file yourself, never a whole folder, and only after opening it:
 
 - iOS simulator captures are fine when the app is signed out. Signed in, treat them like the Mac.
@@ -151,7 +158,9 @@ Report in the language of the arguments (or the one they name):
 
 - A table with one row per checklist step and a column per platform: passed, failed, or not
   checked (with the reason). Never mark a step passed without an observation that shows it.
-- The link to the `assets/<run>` branch, and the absolute paths of the screenshots and recordings.
+- Where the captures went: "posted on PR #N", or the absolute path of `pr-assets.md` for the
+  caller to put in the PR body; plus the link to the `assets/<run>` branch and the absolute
+  paths of the screenshots and recordings.
 - For a failure: what you expected, what you saw, and the likely cause. Do not change the
   code: you have no edit tools, and the caller decides what to do.
 - Anything the run changed on the user's account.
