@@ -70,6 +70,25 @@ struct PlayTrackerTests {
         let third = Self.play(&tracker, "b", from: 250, for: 40)
         #expect(third?.videoId == "b")
     }
+
+    @Test func artistIdsArriveLateAndAreNotInheritedByTheNextVideo() {
+        var tracker = PlayTracker()
+        var state = Self.state("a", at: 0)
+        _ = tracker.update(with: state, at: Self.start)
+        state.artistIds = ["UCaaaaaaaaaaaaaaaaaaaaaa"]
+        var last: ListenedPlay?
+        for t in stride(from: 2.0, through: 40, by: 2) {
+            state.position = t
+            if let play = tracker.update(with: state, at: Self.start.addingTimeInterval(t)) { last = play }
+        }
+        #expect(last?.artistIds == ["UCaaaaaaaaaaaaaaaaaaaaaa"])
+
+        // New video, ids not reported yet (PlaybackState resets them): the play has none.
+        let next = Self.state("b", at: 0)
+        #expect(next.artistIds == nil)
+        _ = tracker.update(with: next, at: Self.start.addingTimeInterval(50))
+        #expect(tracker.current?.artistIds == nil)
+    }
 }
 
 struct ListeningLogTests {
@@ -89,6 +108,41 @@ struct ListeningLogTests {
 
         let roundTrip = try ListeningLog.decode(merged.encoded())
         #expect(roundTrip.plays.map(\.id) == merged.plays.map(\.id))
+    }
+
+    @Test func playsWithoutArtistIdsDecodeAndEncodeWithoutTheKey() throws {
+        let json = """
+        {"version":1,"plays":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","videoId":"v","title":"T","artist":"A",\
+        "startedAt":"2026-01-01T00:00:00Z","seconds":40}]}
+        """
+        let log = try ListeningLog.decode(Data(json.utf8))
+        #expect(log.plays.first?.artistIds == nil)
+        #expect(try !String(decoding: log.encoded(), as: UTF8.self).contains("artistIds"))
+    }
+
+    @Test func artistIdsRoundTrip() throws {
+        var play = Self.play(seconds: 40)
+        play.artistIds = ["UCaaaaaaaaaaaaaaaaaaaaaa"]
+        let log = try ListeningLog.decode(ListeningLog(plays: [play]).encoded())
+        #expect(log.plays.first?.artistIds == ["UCaaaaaaaaaaaaaaaaaaaaaa"])
+    }
+
+    @Test func mergeKeepsTheArtistIdsOfEitherSide() {
+        let id = UUID()
+        var withIds = Self.play(id, seconds: 40)
+        withIds.artistIds = ["UCaaaaaaaaaaaaaaaaaaaaaa"]
+        let longer = Self.play(id, seconds: 90)
+        // The longer play has no ids, the shorter has: ids survive, in both directions.
+        for (mine, theirs) in [(withIds, longer), (longer, withIds)] {
+            let merged = ListeningLog(plays: [mine]).merged(with: ListeningLog(plays: [theirs]))
+            #expect(merged.plays.first?.seconds == 90)
+            #expect(merged.plays.first?.artistIds == ["UCaaaaaaaaaaaaaaaaaaaaaa"])
+        }
+        // The kept play's own ids win.
+        var other = Self.play(id, seconds: 10)
+        other.artistIds = ["UCbbbbbbbbbbbbbbbbbbbbbb"]
+        let merged = ListeningLog(plays: [withIds]).merged(with: ListeningLog(plays: [other]))
+        #expect(merged.plays.first?.artistIds == ["UCaaaaaaaaaaaaaaaaaaaaaa"])
     }
 }
 
@@ -162,5 +216,132 @@ struct RecapTests {
         let recap = Recap(plays: log, interval: interval, calendar: Self.calendar)
         #expect(recap.newArtists == nil)
         #expect(recap.change == nil)
+    }
+}
+
+struct ArtistListeningTests {
+    private static let a = "UCaaaaaaaaaaaaaaaaaaaaaa"
+    private static let b = "UCbbbbbbbbbbbbbbbbbbbbbb"
+    private static let c = "UCcccccccccccccccccccccc"
+    private static let day: TimeInterval = 86_400
+    private static let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private static func play(
+        _ artist: String, ids: [String]? = nil, video: String = "v", day: Double = 0, seconds: TimeInterval = 180
+    ) -> ListenedPlay {
+        ListenedPlay(
+            id: UUID(), videoId: video, title: "Song \(video)", artist: artist,
+            startedAt: start.addingTimeInterval(day * Self.day), seconds: seconds, artistIds: ids
+        )
+    }
+
+    private static func stats(_ log: [ListenedPlay], ids: Set<String> = [], name: String) -> ArtistListening? {
+        ArtistListening(plays: log, artistIds: ids, name: name)
+    }
+
+    @Test func idsMatchEveryCreditedArtistAndIgnoreNames() {
+        let log = [Self.play("A & B", ids: [Self.a, Self.b]), Self.play("A", ids: [Self.c])]
+        #expect(Self.stats(log, ids: [Self.a], name: "A")?.plays == 1)
+        #expect(Self.stats(log, ids: [Self.b], name: "B")?.plays == 1)
+        #expect(Self.stats(log, ids: [Self.c], name: "Other")?.plays == 1)
+        // A play with ids never matches by name alone.
+        #expect(Self.stats([Self.play("A", ids: [Self.c])], ids: [Self.a], name: "A") == nil)
+    }
+
+    @Test func libraryPageIdMatchesTheChannelId() {
+        let ids = Set(["MPLA\(Self.a)"].compactMap(Artist.publicChannelId(for:)))
+        #expect(Self.stats([Self.play("A", ids: [Self.a])], ids: ids, name: "A")?.plays == 1)
+    }
+
+    @Test func playsWithoutIdsMatchByName() {
+        #expect(Self.stats([Self.play("  BJÖRK ")], name: "Bjork")?.plays == 1)
+        for credit in ["A & B", "B, A & C", "A feat. B", "B ft. A", "a"] {
+            #expect(Self.stats([Self.play(credit)], name: "A")?.plays == 1, "\(credit)")
+        }
+        #expect(Self.stats([Self.play("Simon & Garfunkel")], name: "Simon & Garfunkel")?.plays == 1)
+        #expect(Self.stats([Self.play("Simon & Garfunkel")], name: "Simon")?.plays == 1)
+        #expect(Self.stats([Self.play("Alpha")], name: "A") == nil)
+        #expect(Self.stats([Self.play("A")], name: "  ") == nil)
+    }
+
+    @Test func totalsAndFirstPlayIgnoreLogOrder() throws {
+        let log = [
+            Self.play("A", day: 12, seconds: 120), Self.play("Z", day: 0), Self.play("A", day: 3, seconds: 90),
+            Self.play("A", day: 20, seconds: 60),
+        ]
+        let stats = try #require(Self.stats(log, name: "A"))
+        #expect(stats.plays == 3)
+        #expect(stats.seconds == 270)
+        #expect(stats.minutes == 4)
+        #expect(stats.firstPlayed == Self.start.addingTimeInterval(3 * Self.day))
+    }
+
+    @Test func favouriteNeedsTwoPlaysAndTiesGoToTheLongerListening() throws {
+        #expect(try #require(Self.stats([Self.play("A", video: "x"), Self.play("A", video: "y")], name: "A")).favourite == nil)
+        let log = [
+            Self.play("A", video: "x", seconds: 100), Self.play("A", video: "x", seconds: 100),
+            Self.play("A", video: "y", seconds: 150), Self.play("A", video: "y", seconds: 150),
+        ]
+        let favourite = try #require(Self.stats(log, name: "A")?.favourite)
+        #expect(favourite.videoId == "y" && favourite.plays == 2)
+    }
+
+    @Test func countedSinceDependsOnTheLogsFirstWeek() throws {
+        // The log starts with another artist on day 0.
+        let early = try #require(Self.stats([Self.play("Z"), Self.play("A", day: 3)], name: "A"))
+        #expect(early.isCountedSince)
+        let late = try #require(Self.stats([Self.play("Z"), Self.play("A", day: 10)], name: "A"))
+        #expect(!late.isCountedSince)
+    }
+
+    @Test func noPlayMeansNoStats() {
+        #expect(Self.stats([], ids: [Self.a], name: "A") == nil)
+        #expect(Self.stats([Self.play("B")], ids: [Self.a], name: "A") == nil)
+    }
+}
+
+@MainActor
+struct ListeningHistoryTests {
+    private static let ids: Set<String> = ["UCaaaaaaaaaaaaaaaaaaaaaa"]
+
+    private func history() -> ListeningHistory {
+        ListeningHistory(fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("listening-\(UUID().uuidString).json"))
+    }
+
+    private func state(_ videoId: String, at position: TimeInterval) -> PlaybackState {
+        var state = PlaybackState()
+        state.videoId = videoId
+        state.hasMedia = true
+        state.isPlaying = true
+        state.position = position
+        state.duration = 300
+        state.title = "Song"
+        state.artist = "A"
+        state.artistIds = Array(Self.ids)
+        return state
+    }
+
+    @Test func reflectsANewPlayAndACrossedMinuteAndCachesBetween() throws {
+        let history = self.history()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(history.artistListening(ids: Self.ids, name: "A") == nil)
+
+        var t: TimeInterval = 0
+        func feed(until end: TimeInterval) {
+            while t <= end {
+                history.playbackChanged(self.state("v", at: t), at: start.addingTimeInterval(t))
+                t += 2
+            }
+        }
+        feed(until: 40)
+        let first = try #require(history.artistListening(ids: Self.ids, name: "A"))
+        #expect(first.plays == 1 && first.minutes == 0)
+
+        // Nothing crossed a minute yet: same value.
+        feed(until: 50)
+        #expect(history.artistListening(ids: Self.ids, name: "A") == first)
+
+        feed(until: 70)
+        #expect(try #require(history.artistListening(ids: Self.ids, name: "A")).minutes == 1)
     }
 }

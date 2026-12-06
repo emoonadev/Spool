@@ -42,7 +42,32 @@ final class ListeningHistory {
     @ObservationIgnored private var hasUnsavedChanges = false
     @ObservationIgnored private let spikeLog = SpikeLog.shared
 
+    /// Bumped whenever the log changes in a way an artist's figures can show.
+    @ObservationIgnored private var logRevision = 0
+    @ObservationIgnored private var artistCacheRevision = 0
+    @ObservationIgnored private var artistCache: [ArtistCacheKey: ArtistListening?] = [:]
+
+    private struct ArtistCacheKey: Hashable {
+        let ids: Set<String>
+        let name: String
+    }
+
     var plays: [ListenedPlay] { self.log.plays }
+
+    /// The artist's all-time listening from this account's log, for their page; recomputed only when a play is added, a minute more is listened, or the log is merged or replaced.
+    func artistListening(ids: Set<String>, name: String) -> ArtistListening? {
+        // Read the log on every call so the calling view keeps observing it.
+        let plays = self.log.plays
+        if self.artistCacheRevision != self.logRevision {
+            self.artistCache = [:]
+            self.artistCacheRevision = self.logRevision
+        }
+        let key = ArtistCacheKey(ids: ids, name: name)
+        if let cached = self.artistCache[key] { return cached }
+        let stats = ArtistListening(plays: plays, artistIds: ids, name: name)
+        self.artistCache[key] = .some(stats)
+        return stats
+    }
 
     /// Starts as a guest; `use(accountID:email:)` loads an account's history. `fileURL` loads a
     /// given file instead (tests).
@@ -62,6 +87,7 @@ final class ListeningHistory {
         let email = email?.lowercased()
         guard accountID != self.accountID || email != self.accountEmail || self.fileURL == nil else { return }
         let sameAccount = accountID == self.accountID && self.fileURL != nil
+        self.logRevision += 1
         self.accountEmail = email
         if !sameAccount {
             self.flush()
@@ -102,12 +128,16 @@ final class ListeningHistory {
     func playbackChanged(_ state: PlaybackState, at date: Date) {
         guard self.fileURL != nil, let play = self.tracker.update(with: state, at: date) else { return }
         if let index = self.log.plays.lastIndex(where: { $0.id == play.id }) {
+            if Int(self.log.plays[index].seconds / 60) != Int(play.seconds / 60) || self.log.plays[index].artistIds != play.artistIds {
+                self.logRevision += 1
+            }
             self.log.plays[index] = play
             self.hasUnsavedChanges = true
             if date.timeIntervalSince(self.lastSave) >= Self.saveInterval { self.save() }
         } else {
             self.log.plays.append(play)
-            self.spikeLog.log("recap", "play: \(play.title) — \(play.artist)")
+            self.logRevision += 1
+            self.spikeLog.log("recap", "play: \(play.title) — \(play.artist) ids=\(play.artistIds?.count ?? 0)")
             self.save()
             if let lastSync = self.lastSync, date.timeIntervalSince(lastSync) < Self.syncInterval { return }
             Task { await self.sync() }
@@ -179,6 +209,7 @@ final class ListeningHistory {
             let added = merged.plays.count - self.log.plays.count
             if merged != self.log {
                 self.log = merged
+                self.logRevision += 1
                 self.save()
             }
             self.lastSync = Date()

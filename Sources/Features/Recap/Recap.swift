@@ -176,3 +176,58 @@ struct Recap: Equatable, Sendable {
         }
     }
 }
+
+/// One artist's all-time listening from the play log, for the "Your listening" section of their page.
+struct ArtistListening: Equatable, Sendable {
+    /// The first play counts as "since" when it falls within this many days of the log's start.
+    private static let countedSinceDays = 7
+
+    let plays: Int
+    let seconds: TimeInterval
+    /// Start of the artist's first recorded play.
+    let firstPlayed: Date
+    /// The first play falls in the log's first week: listening may predate recording ("Counted since").
+    let isCountedSince: Bool
+    /// Most played track (ranked like `Recap.topTracks`); nil unless it has at least 2 plays.
+    let favourite: Recap.TrackStat?
+
+    var minutes: Int { Int(self.seconds / 60) }
+
+    /// The artist's plays among `log`: a play with ids counts when one is in `artistIds`, a play
+    /// without ids when its credit line names `name`. nil when no play credits the artist.
+    init?(plays log: [ListenedPlay], artistIds: Set<String>, name: String) {
+        let normalizedName = Self.normalized(name)
+        var creditCache: [String: Bool] = [:]
+        let matched = log.filter { play in
+            if let ids = play.artistIds { return !artistIds.isDisjoint(with: ids) }
+            if let cached = creditCache[play.artist] { return cached }
+            let credited = Self.credits(play.artist, normalizedName: normalizedName)
+            creditCache[play.artist] = credited
+            return credited
+        }
+        guard let firstPlayed = matched.map(\.startedAt).min(), let logStart = log.map(\.startedAt).min() else { return nil }
+        self.plays = matched.count
+        self.seconds = matched.reduce(0) { $0 + $1.seconds }
+        self.firstPlayed = firstPlayed
+        self.isCountedSince = firstPlayed < logStart.addingTimeInterval(TimeInterval(Self.countedSinceDays) * 86_400)
+        self.favourite = Recap.rankedTracks(matched).first.flatMap { $0.plays >= 2 ? $0 : nil }
+    }
+
+    /// Whether a credit line names the artist (fallback for plays without ids).
+    static func credits(_ artist: String, normalizedName: String) -> Bool {
+        guard !normalizedName.isEmpty else { return false }
+        let line = self.normalized(artist)
+        if line == normalizedName { return true }
+        var delimited = line
+        for separator in [", ", " & ", " feat. ", " ft. "] {
+            delimited = delimited.replacingOccurrences(of: separator, with: "\u{1F}")
+        }
+        return delimited.split(separator: "\u{1F}").contains { $0.trimmingCharacters(in: .whitespaces) == normalizedName }
+    }
+
+    /// Case-, accent- and width-insensitive, trimmed form of a name.
+    static func normalized(_ name: String) -> String {
+        name.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
