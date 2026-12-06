@@ -10,6 +10,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  reuse:
+    name: Catalog and duplication
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the catalog script
+        run: cd .github/scripts && python3 -m unittest test_catalog
+
+      - name: Check the reusable-code catalog
+        # Fails when docs/catalog was not regenerated, or a new symbol has no /// doc comment.
+        run: python3 .github/scripts/catalog.py --check
+
+      - name: Check duplicated code
+        # Fails when duplicated lines in Sources/ go above the threshold in .jscpd.json.
+        # Lower the threshold when clones are removed; never raise it to make a PR pass.
+        run: npx -y jscpd@5.4.3 --config .jscpd.json
+
   ios:
     name: iOS (build + tests)
     runs-on: macos-26

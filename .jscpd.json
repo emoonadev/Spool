@@ -1,0 +1,9 @@
+{
+  "path": ["Sources"],
+  "format": ["swift"],
+  "minTokens": 70,
+  "threshold": 2,
+  "reporters": ["consoleFull"],
+  "absolute": false,
+  "gitignore": true
+}
