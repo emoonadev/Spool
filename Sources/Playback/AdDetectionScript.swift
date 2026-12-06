@@ -72,6 +72,80 @@ enum AdDetectionScript {
         }
         """
     }
+
+    /// Shared ad skipper: a JS factory each page configures with its own media element, skip steps and extras.
+    nonisolated static var skipper: String {
+        """
+        function __kasetAdSkipper(o) {
+            let lastAdSkip = 0;
+            let adBreak = null;
+            const skipButton = () => Array.from(document.querySelectorAll(o.skipButtons))
+                .find((el) => el.offsetParent !== null && (!o.skipButtonClass || o.skipButtonClass.test(el.className || '')));
+            const steps = {
+                seekEnd: (m) => {
+                    if (m && isFinite(m.duration) && m.duration > 0 && m.currentTime < m.duration - 0.25) {
+                        m.currentTime = m.duration;
+                        return 'seek-end';
+                    }
+                    return null;
+                },
+                skipButton: () => {
+                    const button = skipButton();
+                    if (!button) { return null; }
+                    button.click();
+                    return 'skip-button';
+                },
+                next: () => (o.next && o.next() === 'clicked' ? 'next' : null),
+                fastForward: (m) => {
+                    if (m && m.playbackRate < 16) {
+                        if (adBreak.rate === null) { adBreak.rate = m.playbackRate; }
+                        m.playbackRate = 16;
+                        return 'fast-forward';
+                    }
+                    return null;
+                }
+            };
+            const pass = () => {
+                const m = o.media();
+                if (!o.adNow()) {
+                    if (adBreak) {
+                        if (m && adBreak.rate !== null) { m.playbackRate = adBreak.rate; }
+                        o.post({ kind: 'ad', ended: true, ms: Date.now() - adBreak.at, attempts: adBreak.attempts, via: adBreak.via });
+                        adBreak = null;
+                    }
+                    return;
+                }
+                if (!window.__kasetAdAutoSkip) { return; }
+                if (!adBreak) { adBreak = { at: Date.now(), attempts: 0, via: '', rate: null, reloadAsked: false }; }
+                const now = Date.now();
+                if (now - lastAdSkip < o.throttleMs) { return; }
+                lastAdSkip = now;
+                // Last resort, for a break still on screen too long: ask the app to load the video
+                // again at its position. Once per break.
+                if (o.reloadAfterMs && !adBreak.reloadAsked && now - adBreak.at > o.reloadAfterMs) {
+                    adBreak.reloadAsked = true;
+                    adBreak.attempts += 1;
+                    adBreak.via = 'reload';
+                    o.post({ kind: 'ad', via: 'reload', reload: true });
+                    return;
+                }
+                let via = null;
+                for (const name of o.steps) {
+                    via = steps[name](m);
+                    if (via) { break; }
+                }
+                if (via) {
+                    adBreak.attempts += 1;
+                    adBreak.via = via;
+                    o.post({ kind: 'ad', via: via, duration: m && isFinite(m.duration) ? Math.round(m.duration * 10) / 10 : null });
+                }
+            };
+            setInterval(pass, 500);
+            document.addEventListener('playing', pass, true);
+            return pass;
+        }
+        """
+    }
 }
 
 /// "Skip ads automatically" preference. Off by default: skipping ads may go against
