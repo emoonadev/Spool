@@ -79,6 +79,7 @@ enum YouTubePlayerScripts {
           const media = () => document.querySelector('#movie_player video') || document.querySelector('video');
           const api = () => document.getElementById('movie_player');
           \(AdDetectionScript.detection)
+          \(AdDetectionScript.skipper)
           window.__kasetAdAutoSkip = \(AdSkip.isEnabled ? "true" : "false");
           const adNow = () => { try { return !!isAdShowing(); } catch (e) { return false; } };
           const contentId = () => { try { return new URL(location.href).searchParams.get('v') || ''; } catch (e) { return ''; } };
@@ -156,67 +157,19 @@ enum YouTubePlayerScripts {
             }, 150);
           }, true);
 
-          // Optional ad skipping. Each pass tries, in order:
+          // Optional ad skipping (shared with the music page). Each pass tries, in order:
           // 1. seek the ad to its end, whenever its duration is known (the reliable way);
           // 2. the skip button, only while it is on screen (it stays in the page, hidden, during
           //    the countdown, and a click on it then does nothing);
           // 3. for an ad whose duration is not known, play it at 16x until it ends.
-          // Attempts are posted as `tried`; the end of the ad break is posted on its own, so the
-          // log shows whether they worked. The rate is restored when the break ends.
-          const skipButton = () => Array.from(document.querySelectorAll(
-            '.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button, '
-              + '.video-ads button, .ytp-ad-module button, .ytp-ad-player-overlay button'))
-            .find((el) => el.offsetParent !== null && /skip/i.test(el.className || ''));
-          let lastAdSkip = 0;
-          let adBreak = null;
-          const skipAdIfNeeded = () => {
-            const m = media();
-            if (!adNow()) {
-              if (adBreak) {
-                if (m && adBreak.rate !== null) { m.playbackRate = adBreak.rate; }
-                post({ kind: 'ad', ended: true, ms: Date.now() - adBreak.at, attempts: adBreak.attempts, via: adBreak.via });
-                adBreak = null;
-              }
-              return;
-            }
-            if (!window.__kasetAdAutoSkip) { return; }
-            if (!adBreak) { adBreak = { at: Date.now(), attempts: 0, via: '', rate: null }; }
-            const now = Date.now();
-            if (now - lastAdSkip < 1000) { return; }
-            lastAdSkip = now;
-            // Last resort, for a break still on screen after 8 s: ask the app to load the video
-            // again at its position. A reloaded watch page does not replay the ad break it was
-            // interrupted by (as when moving to the next video and back). Once per break; the app
-            // also limits it per video.
-            if (!adBreak.reloadAsked && now - adBreak.at > 8000) {
-              adBreak.reloadAsked = true;
-              adBreak.attempts += 1;
-              adBreak.via = 'reload';
-              post({ kind: 'ad', via: 'reload', reload: true });
-              return;
-            }
-            let via = null;
-            if (m && isFinite(m.duration) && m.duration > 0 && m.currentTime < m.duration - 0.25) {
-              m.currentTime = m.duration;
-              via = 'seek-end';
-            } else {
-              const button = skipButton();
-              if (button) {
-                button.click();
-                via = 'skip-button';
-              } else if (m && m.playbackRate < 16) {
-                if (adBreak.rate === null) { adBreak.rate = m.playbackRate; }
-                m.playbackRate = 16;
-                via = 'fast-forward';
-              }
-            }
-            if (via) {
-              adBreak.attempts += 1;
-              adBreak.via = via;
-              post({ kind: 'ad', via: via, duration: m && isFinite(m.duration) ? Math.round(m.duration * 10) / 10 : null });
-            }
-          };
-          setInterval(skipAdIfNeeded, 500);
+          // After 8 s the app is asked to reload the video. The rate is restored when the break ends.
+          __kasetAdSkipper({
+            adNow: adNow, media: media, post: post, throttleMs: 1000,
+            steps: ['seekEnd', 'skipButton', 'fastForward'],
+            skipButtons: '.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button, '
+              + '.video-ads button, .ytp-ad-module button, .ytp-ad-player-overlay button',
+            skipButtonClass: /skip/i, reloadAfterMs: 8000
+          });
 
           // Ad diagnostics, for the shared log (Settings › Developer): what the player shows while
           // an ad plays, so an ad that was not skipped can be understood afterwards.
@@ -243,7 +196,6 @@ enum YouTubePlayerScripts {
               autoSkip: !!window.__kasetAdAutoSkip
             });
           }, 500);
-          document.addEventListener('playing', skipAdIfNeeded, true);
 
           // The app plays Up Next itself (with its own autoplay setting): turn YouTube's off.
           setInterval(() => {

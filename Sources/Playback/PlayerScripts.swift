@@ -337,6 +337,7 @@ enum PlayerScripts {
           };
 
           \(AdDetectionScript.detection)
+          \(AdDetectionScript.skipper)
           window.__kasetAdAutoSkip = \(AdSkip.isEnabled ? "true" : "false");
           const adNow = () => { try { return !!isAdShowing(); } catch (e) { return false; } };
 
@@ -446,44 +447,17 @@ enum PlayerScripts {
             } catch (e) {}
           })();
 
-          // Optional ad skipping: when an ad is playing and the setting is on, press next (the
-          // page then moves past the ad). A fallback seeks the ad to its end. Rate limited so a
-          // wrong detection can never skip more than one item every few seconds.
+          // Optional ad skipping (shared with the video page): seek the ad to its end, or press
+          // its skip button when it is on screen. Next skips the track the ad comes with: never
+          // use it. Rate limited so a wrong detection cannot act more than once every few seconds.
           // Attempts are posted as `tried`; the end of the ad is posted on its own, so the log
           // shows whether they worked.
-          let lastAdSkip = 0;
-          let adStartedAt = 0;
-          let adAttempts = 0;
-          const skipAdIfNeeded = () => {
-            if (!adNow()) {
-              if (adStartedAt) {
-                post({ kind: 'ad', ended: true, ms: Date.now() - adStartedAt, attempts: adAttempts });
-                adStartedAt = 0;
-                adAttempts = 0;
-              }
-              return;
-            }
-            if (!window.__kasetAdAutoSkip) { return; }
-            if (!adStartedAt) { adStartedAt = Date.now(); }
-            const now = Date.now();
-            if (now - lastAdSkip < 4000) { return; }
-            lastAdSkip = now;
-            adAttempts += 1;
-            // Only a skip button on screen: it stays in the page, hidden, during the countdown,
-            // and a click on it then does nothing (it used to block the other ways).
-            const skipButton = Array.from(document.querySelectorAll('.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button'))
-              .find((el) => el.offsetParent !== null);
-            if (skipButton) { skipButton.click(); post({ kind: 'ad', via: 'skip-button' }); return; }
-            const result = click('next');
-            if (result === 'clicked') { post({ kind: 'ad', via: 'next' }); return; }
-            const m = media();
-            if (m && isFinite(m.duration) && m.duration > 0) {
-              m.currentTime = m.duration;
-              post({ kind: 'ad', via: 'seek-end' });
-            }
-          };
-          setInterval(skipAdIfNeeded, 500);
-          document.addEventListener('playing', skipAdIfNeeded, true);
+          __kasetAdSkipper({
+            adNow: adNow, media: media, post: post, throttleMs: 4000,
+            steps: ['seekEnd', 'skipButton'],
+            skipButtons: '.ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button',
+            skipButtonClass: null, reloadAfterMs: null
+          });
 
           // "Are you still listening?" (ytmusic-you-there-renderer) after a long session without
           // touching the page. While it is open YouTube pauses every new track right after it

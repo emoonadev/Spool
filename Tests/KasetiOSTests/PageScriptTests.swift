@@ -8,7 +8,7 @@ import Testing
 /// These tests run the scripts through JavaScriptCore (the same engine as the web view).
 struct PageScriptTests {
     /// A tiny stand-in for the browser objects the page script touches at load time.
-    private static let prelude = """
+    static let prelude = """
     var __posts = [];
     function setInterval() { return 0; }
     function setTimeout() { return 0; }
