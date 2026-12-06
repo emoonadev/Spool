@@ -68,6 +68,8 @@ Legend: `[x]` shipped · `[ ]` planned.
 - [x] Author links (iOS and macOS): the subtitle of every cover and result opens its artist,
       playlist owner, podcast channel or show (a mix offers each artist); the player opens the
       show of a podcast episode instead of searching its name
+- [x] My stats on artist pages (iOS and macOS): plays, minutes, first play and most played song
+      from the listening recap's play log; new plays record the artist ids, older ones match by name
 - [ ] **Verify on device** (code shipped, not yet measured):
   - Siri phrases, the Shortcuts actions, the *Recognise Music* and alarm automations, and
     Visual Intelligence results: none could run in the simulator
@@ -86,14 +88,12 @@ Legend: `[x]` shipped · `[ ]` planned.
 
 ## Music features
 
-- [ ] **My stats on artist pages**: plays, minutes, favourite track and first listen, from the
-      recap data
 - [ ] **On this day**: what I was playing a month / a year ago, one tap to play it again
       (recap data; useful after a few months)
 - [ ] **New releases ranked by my own play counts**: today the order comes from the YouTube Music
       history page (recent plays only); the recap's play log would give a longer view
-- [ ] **Find a song by its lyrics**: type a line you remember, LRCLib full-text search finds the
-      song, YouTube Music search opens it
+- [ ] ~~Find a song by its lyrics~~ postponed: LRCLib's /api/search matches title, artist and
+      album only, not lyrics; YouTube Music's own song search often finds a song from a lyric line
 - [ ] **Music for a set duration**: "45 min" builds a queue that fits the trip or the workout
 - [ ] ~~Offline / download of liked songs~~ not feasible: playback goes through the web player
 

@@ -21,6 +21,7 @@
 - `ArtistDetailModel` (class) | Features/Detail/ArtistDetailView.swift | Loads an artist page from InnerTube and toggles the user's subscription to the artist's channel. | #feature #state
 - `ArtistDetailModel.Phase` (enum) | Features/Detail/ArtistDetailView.swift | Load state of the artist detail model: loading, loaded, or failed with a message. | #feature
 - `ArtistDetailView` (struct) | Features/Detail/ArtistDetailView.swift | Artist detail page with header, subscribe control and content, reached from entity navigation. | #feature #view
+- `ArtistListeningSection` (struct) | Features/Detail/ArtistDetailView.swift | "Your listening" on an artist page: plays, minutes and first play from the on-device play log, and the most played song. | #feature
 - `ArtistSongsView` (struct) | Features/Detail/ArtistDetailView.swift | Everything by an artist, behind "See all" on the top songs shelf. | #feature #view
 - `PlaylistDetailModel` (class) | Features/Detail/PlaylistDetailView.swift | Loads a playlist page, its tracks and continuation, and exposes the watch-playlist id used for playback. | #feature #state
 - `PlaylistDetailModel.Phase` (enum) | Features/Detail/PlaylistDetailView.swift | Load state of the playlist detail model: loading, loaded, or failed with a message. | #feature
@@ -68,6 +69,7 @@
 - `ListeningLog` (struct) | Features/Recap/ListenedPlay.swift | The play log as written to disk and to the sync file. | #feature
 - `PlayTracker` (struct) | Features/Recap/ListenedPlay.swift | Turns the stream of playback states into plays. | #feature
 - `ListeningHistory` (class) | Features/Recap/ListeningHistory.swift | The plays recorded on this device, for the listening recap, one history per Google account. | #feature
+- `ArtistListening` (struct) | Features/Recap/Recap.swift | One artist's all-time listening from the play log, for the "Your listening" section of their page. | #feature
 - `Recap` (struct) | Features/Recap/Recap.swift | What a recap shows, computed from the play log. | #feature
 - `Recap.ArtistStat` (struct) | Features/Recap/Recap.swift | One artist's listening total in a recap period: name, seconds, plays and artwork. | #feature
 - `Recap.TrackStat` (struct) | Features/Recap/Recap.swift | One track's listening total in a recap period: video id, title, artist, plays, seconds and artwork. | #feature

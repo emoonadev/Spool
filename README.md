@@ -133,7 +133,7 @@ Comfortable with Xcode? Build it yourself, see [Build and run](#build-and-run).
   episodes with date, duration and listening progress), podcast and episode filters in Search,
   podcasts on artist pages. Episodes play on their own, without a radio queue.
 - **Collections:** Library (playlists, albums, artists, saved podcasts), Liked music, History.
-- **Detail pages** for playlists, albums and artists (top songs, discography, related artists, follow, radio, shuffle).
+- **Detail pages** for playlists, albums and artists (top songs, discography, related artists, follow, radio, shuffle, your listening stats).
 - **Author links:** the subtitle of a cover or result opens its artist, playlist owner, podcast
   channel or show (an artist mix offers each of its artists); in the player, the author of a
   podcast episode opens its show.
