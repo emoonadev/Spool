@@ -7,7 +7,18 @@ enum RepeatMode: String, Equatable, Sendable {
 
 /// What a play request for the track already loaded needs, since the page ignores a navigation to the video it is on.
 enum SameTrackRequest: Equatable, Sendable {
-    case restart, resume, reload
+    /// Play it again from 0 (it is playing).
+    case restart
+    /// Resume it where it stopped (it is paused).
+    case resume
+    /// Load it again with the requested list, from 0.
+    case reload
+    /// Load it with the requested list at the current position (a radio started from the track playing).
+    case reloadAtPosition
+    /// The page already plays it with that list: nothing to do.
+    case nothing
+    /// The media failed: reload it where it was.
+    case recover
 }
 
 struct PlaybackState: Equatable, Sendable {
@@ -56,9 +67,15 @@ struct PlaybackState: Equatable, Sendable {
     var isChangingTrack = false
 
     /// The request for the loaded track, or nil when it is for another track or one the page has not loaded (restored session, ad).
-    func sameTrackRequest(videoId: String, playlistId: String?) -> SameTrackRequest? {
-        guard videoId == self.videoId, self.hasMedia, !self.isAd else { return nil }
-        if let playlistId, playlistId != self.listId { return .reload }
+    /// `keepPosition` is for a radio started from the track playing, which must not restart it; `mediaFailed` is
+    /// whether the page reported a media error for the loaded track.
+    func sameTrackRequest(videoId: String, playlistId: String?, keepPosition: Bool = false, mediaFailed: Bool = false) -> SameTrackRequest? {
+        guard videoId == self.videoId, !self.isAd else { return nil }
+        if mediaFailed { return .recover }
+        guard self.hasMedia else { return nil }
+        let otherList = playlistId != nil && playlistId != self.listId
+        if keepPosition { return otherList ? .reloadAtPosition : .nothing }
+        if otherList { return .reload }
         return self.isPlaying ? .restart : .resume
     }
 

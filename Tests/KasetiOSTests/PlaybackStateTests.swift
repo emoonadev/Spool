@@ -225,4 +225,29 @@ struct TrackChangeHoldTests {
         #expect(restored.sameTrackRequest(videoId: "a", playlistId: "RDAMVMa") == nil)
         #expect(self.loaded(paused: false, ad: true).sameTrackRequest(videoId: "a", playlistId: "RDAMVMa") == nil)
     }
+
+    @Test func aRadioOfTheTrackPlayingKeepsItsPosition() {
+        let radio = "RDAMVMa"
+        // Already on that radio: nothing to do, whether playing or paused.
+        #expect(self.loaded(paused: false).sameTrackRequest(videoId: "a", playlistId: radio, keepPosition: true) == .nothing)
+        #expect(self.loaded(paused: true).sameTrackRequest(videoId: "a", playlistId: radio, keepPosition: true) == .nothing)
+        // From another list (or none): load the radio at the current position.
+        #expect(self.loaded(paused: false, list: "PLx").sameTrackRequest(videoId: "a", playlistId: radio, keepPosition: true) == .reloadAtPosition)
+        #expect(self.loaded(paused: false, list: nil).sameTrackRequest(videoId: "a", playlistId: radio, keepPosition: true) == .reloadAtPosition)
+        // Another track, or an ad: not a same-track request.
+        #expect(self.loaded(paused: false).sameTrackRequest(videoId: "b", playlistId: "RDAMVMb", keepPosition: true) == nil)
+        #expect(self.loaded(paused: false, ad: true).sameTrackRequest(videoId: "a", playlistId: radio, keepPosition: true) == nil)
+    }
+
+    @Test func aMediaErrorOnTheTappedTrackRecoversIt() {
+        let state = self.loaded(paused: false)
+        #expect(state.sameTrackRequest(videoId: "a", playlistId: "RDAMVMa", mediaFailed: true) == .recover)
+        #expect(state.sameTrackRequest(videoId: "a", playlistId: "PLx", mediaFailed: true) == .recover)
+        #expect(state.sameTrackRequest(videoId: "a", playlistId: "RDAMVMa", keepPosition: true, mediaFailed: true) == .recover)
+        // A failed media has no media reported: still recoverable.
+        let failed = PlaybackState().applying(["videoId": "a", "listId": "RDAMVMa", "paused": NSNull()])
+        #expect(failed.sameTrackRequest(videoId: "a", playlistId: "RDAMVMa", mediaFailed: true) == .recover)
+        // Another track is a normal load, error or not.
+        #expect(state.sameTrackRequest(videoId: "b", playlistId: "RDAMVMb", mediaFailed: true) == nil)
+    }
 }

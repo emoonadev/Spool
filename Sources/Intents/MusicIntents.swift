@@ -94,7 +94,7 @@ struct StartRadioIntent: AppIntent {
         }
         let title = AppEnvironment.shared.player.state.title ?? ""
         SpikeLog.shared.log("intents", "radio of the song playing \(videoId)")
-        AppEnvironment.shared.player.startRadio(videoId: videoId)
+        AppEnvironment.shared.player.startRadio(videoId: videoId, fromCurrentTrack: true)
         return .result(dialog: "Radio of \(title)")
     }
 }

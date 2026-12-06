@@ -140,7 +140,7 @@ struct NowPlayingView: View {
                     }
                     Button("Play Next", systemImage: "text.insert") { self.environment.player.playNext(videoId: videoId) }
                     Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") {
-                        self.environment.player.startRadio(videoId: videoId)
+                        self.environment.player.startRadio(videoId: videoId, fromCurrentTrack: true)
                     }
                     if let url = URL(string: "https://music.youtube.com/watch?v=\(videoId)") {
                         ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }

@@ -215,7 +215,8 @@ final class WebPlayer: NSObject {
     // MARK: - Commands (forwarded to the page)
 
     /// Starts a song, optionally inside a playlist/radio so the page owns a real queue.
-    func play(videoId: String?, playlistId: String? = nil) {
+    /// `keepPosition` is for a radio of the track playing: the track is not restarted.
+    func play(videoId: String?, playlistId: String? = nil, keepPosition: Bool = false) {
         guard videoId != nil || playlistId != nil else { return }
         if videoId != self.state.videoId { self.beginTrackChange() }
         self.playRequest &+= 1
@@ -227,20 +228,29 @@ final class WebPlayer: NSObject {
         components.queryItems = items
         guard let url = components.url else { return }
         // The page ignores a navigation to the video it is already on: handle that case here.
-        if let videoId, !self.mediaFailed,
-           let same = self.state.sameTrackRequest(videoId: videoId, playlistId: playlistId)
+        if let videoId,
+           let same = self.state.sameTrackRequest(
+               videoId: videoId, playlistId: playlistId, keepPosition: keepPosition, mediaFailed: self.mediaFailed)
         {
             self.log.log("cmd", "\(same) \(videoId)")
+            // From the very start the bar has nothing to hold at 0 (the hold would not release).
+            let atStart = self.state.position() < 1
             switch same {
             case .restart:
-                self.beginTrackChange()
+                if !atStart { self.beginTrackChange() }
                 self.seek(to: 0)
                 self.command("play")
             case .resume:
                 self.command("play")
             case .reload:
-                self.beginTrackChange()
+                if !atStart { self.beginTrackChange() }
                 self.webView.load(URLRequest(url: url))
+            case .reloadAtPosition:
+                self.load(videoId: videoId, listId: playlistId, at: self.state.position())
+            case .nothing:
+                break
+            case .recover:
+                _ = self.recoverFailedMedia()
             }
             return
         }
@@ -287,8 +297,9 @@ final class WebPlayer: NSObject {
     }
 
     /// Plays the song followed by its radio (YouTube Music's endless queue of similar songs).
-    func startRadio(videoId: String) {
-        self.play(videoId: videoId, playlistId: "RDAMVM\(videoId)")
+    /// `fromCurrentTrack` is for the radio of the track playing: it keeps the position instead of restarting.
+    func startRadio(videoId: String, fromCurrentTrack: Bool = false) {
+        self.play(videoId: videoId, playlistId: "RDAMVM\(videoId)", keepPosition: fromCurrentTrack)
     }
 
     /// Jumps to / removes an entry of the page's queue by its position.
