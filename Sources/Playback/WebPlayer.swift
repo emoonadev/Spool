@@ -226,6 +226,24 @@ final class WebPlayer: NSObject {
         if let playlistId { items.append(URLQueryItem(name: "list", value: playlistId)) }
         components.queryItems = items
         guard let url = components.url else { return }
+        // The page ignores a navigation to the video it is already on: handle that case here.
+        if let videoId, !self.mediaFailed,
+           let same = self.state.sameTrackRequest(videoId: videoId, playlistId: playlistId)
+        {
+            self.log.log("cmd", "\(same) \(videoId)")
+            switch same {
+            case .restart:
+                self.beginTrackChange()
+                self.seek(to: 0)
+                self.command("play")
+            case .resume:
+                self.command("play")
+            case .reload:
+                self.beginTrackChange()
+                self.webView.load(URLRequest(url: url))
+            }
+            return
+        }
         // With a document already loaded, navigate inside it through the web app's own router
         // (see `watchEndpointScript`): no new document to download, boot and run, so playback starts
         // much sooner than with a full page load. Falls back to the load if that has no effect.

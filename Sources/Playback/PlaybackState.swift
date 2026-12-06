@@ -5,6 +5,11 @@ enum RepeatMode: String, Equatable, Sendable {
     case off, all, one
 }
 
+/// What a play request for the track already loaded needs, since the page ignores a navigation to the video it is on.
+enum SameTrackRequest: Equatable, Sendable {
+    case restart, resume, reload
+}
+
 struct PlaybackState: Equatable, Sendable {
     struct QueueEntry: Equatable, Identifiable, Sendable {
         let index: Int
@@ -49,6 +54,13 @@ struct PlaybackState: Equatable, Sendable {
     var updatedAt = Date.distantPast
     /// Set natively from a skip until the page reports the new track (`TrackChangeHold`).
     var isChangingTrack = false
+
+    /// The request for the loaded track, or nil when it is for another track or one the page has not loaded (restored session, ad).
+    func sameTrackRequest(videoId: String, playlistId: String?) -> SameTrackRequest? {
+        guard videoId == self.videoId, self.hasMedia, !self.isAd else { return nil }
+        if let playlistId, playlistId != self.listId { return .reload }
+        return self.isPlaying ? .restart : .resume
+    }
 
     /// Position now, extrapolated from the last report while playing.
     func position(at date: Date = Date()) -> TimeInterval {

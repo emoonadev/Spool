@@ -16,6 +16,7 @@
 - `PlaybackState` (struct) | Playback/PlaybackState.swift | Mirrored state of the YouTube Music web player: track, position, queue, shuffle, repeat and ad status. | #playback #state
 - `PlaybackState.QueueEntry` (struct) | Playback/PlaybackState.swift | One track in the web player queue, with its index, video id, title, artist and current flag. | #playback
 - `RepeatMode` (enum) | Playback/PlaybackState.swift | What the page is doing, as last reported. | #playback
+- `SameTrackRequest` (enum) | Playback/PlaybackState.swift | What a play request for the track already loaded needs, since the page ignores a navigation to the video it is on. | #playback #api
 - `TrackChangeHold` (struct) | Playback/PlaybackState.swift | Holds the displayed position at 0 from a skip until the page shows the change: another track, or the same one started again (previous restarts a song past its first seconds). | #playback
 - `PlayerHealthReport` (struct) | Playback/PlayerHealth.swift | Result of `window.__kaset.health()`: which parts of the YouTube Music page the app drives still respond. | #playback
 - `PlayerHealthReport.Check` (struct) | Playback/PlayerHealth.swift | One player health check result with its title and the features that stop working when it fails. | #playback

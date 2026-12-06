@@ -191,4 +191,38 @@ struct TrackChangeHoldTests {
         #expect(!hold.isReleased(by: unchanged, at: self.t0.addingTimeInterval(4)))
         #expect(hold.isReleased(by: unchanged, at: self.t0.addingTimeInterval(TrackChangeHold.timeout)))
     }
+
+    // MARK: Play request for the track already loaded
+
+    private func loaded(paused: Bool, list: String? = "RDAMVMa", ad: Bool = false) -> PlaybackState {
+        var message: [String: Any] = ["videoId": "a", "paused": paused, "ended": false, "ad": ad]
+        if let list { message["listId"] = list }
+        return PlaybackState().applying(message)
+    }
+
+    @Test func tappingThePlayingTrackRestartsIt() {
+        let state = self.loaded(paused: false)
+        #expect(state.sameTrackRequest(videoId: "a", playlistId: "RDAMVMa") == .restart)
+        #expect(state.sameTrackRequest(videoId: "a", playlistId: nil) == .restart)
+    }
+
+    @Test func tappingThePausedTrackResumesIt() {
+        let state = self.loaded(paused: true)
+        #expect(state.sameTrackRequest(videoId: "a", playlistId: "RDAMVMa") == .resume)
+        #expect(state.sameTrackRequest(videoId: "a", playlistId: nil) == .resume)
+    }
+
+    @Test func tappingTheTrackFromAnotherListReloadsIt() {
+        #expect(self.loaded(paused: false).sameTrackRequest(videoId: "a", playlistId: "PLx") == .reload)
+        #expect(self.loaded(paused: true).sameTrackRequest(videoId: "a", playlistId: "PLx") == .reload)
+    }
+
+    @Test func otherTracksRestoredSessionsAndAdsAreNotSameTrackRequests() {
+        let state = self.loaded(paused: false)
+        #expect(state.sameTrackRequest(videoId: "b", playlistId: "RDAMVMb") == nil)
+        // A restored session knows the video but the page has no media yet.
+        let restored = PlaybackState().applying(["videoId": "a", "listId": "RDAMVMa"])
+        #expect(restored.sameTrackRequest(videoId: "a", playlistId: "RDAMVMa") == nil)
+        #expect(self.loaded(paused: false, ad: true).sameTrackRequest(videoId: "a", playlistId: "RDAMVMa") == nil)
+    }
 }
