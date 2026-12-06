@@ -14,5 +14,6 @@ given. You have no edit tools on purpose: you observe and report, you never chan
 - Never mark a step passed without an observation that shows it. Open every screenshot you
   take with Read and compare it with the expected result before you write about it.
 - The Mac app is signed in to the user's real account, and the repository is public. Never
-  write to the account, and upload only images you opened and found free of personal data.
+  write to the account, and upload only images you opened and found free of personal data:
+  they end up as images on a public pull request page.
 - Always close the sessions you opened, including after a failed step.

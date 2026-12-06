@@ -193,7 +193,15 @@ Before starting a task:
 5. Get a review with a clean context (see *Review before the PR*) and fix what it finds.
 6. Update `README.md` (features, limitations) and `ROADMAP.md` (move items to *Shipped*) when
    the change affects them.
-7. Open a PR against `develop` (rule 4). Keep it focused on one topic. The maintainer reviews
+7. **Verify**, when the change has behaviour the user can see (not for tooling, docs or a pure
+   refactor): ask the user whether to run `/verify-feature` or to verify by hand. Do not choose
+   for them. If they pick the skill, run it (the `verifier` subagent): pass what to verify, the
+   platforms and the report language, and read its result. It stores the captures on an
+   `assets/<run>` branch and writes the Markdown that embeds them (`pr-assets.md`) for the PR. If
+   they verify by hand, wait for their answer, and write in *Testing* that they verified it.
+8. Open the PR against `develop` (rule 4) yourself, without asking, as the last step of the
+   flow, and give the user its link. Put `pr-assets.md` under *Verification* in the description
+   when the skill ran. Keep it focused on one topic. You never merge it: the maintainer reviews
    and merges it; the daily job ships it to `main`.
 
 ### Build and test
@@ -269,6 +277,9 @@ Include:
 - **Platform scope**: `iOS and macOS` (default), or the platform-specific exception and its
   reason (rule 1).
 - **Testing**: what you built and ran, on which platforms and devices.
+- **Verification** (when the change has visible behaviour): the captures the skill embedded
+  (`pr-assets.md`), or that the maintainer verified it by hand. Mac captures only if they show no
+  account data: the repository is public.
 - Screenshots for UI changes, on both platforms when the UI differs.
 - **Review**: that the clean-context review ran, and what it found and you fixed or left.
 - **Refactor candidates** (when there are any): duplicated code noticed but left for later, with
