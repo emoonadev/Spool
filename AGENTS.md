@@ -88,6 +88,63 @@ All work lands on `develop` first; `main` is the release branch and never receiv
   fast-forwards `main` to `develop` when `develop`'s CI is green, then triggers the release.
   Never push or merge into `main` by hand.
 
+## Reuse before writing
+
+Do not rewrite code that already exists. Where similar code exists in two places, extract it
+before you add a third copy.
+
+- **Code map.** `Core/API` holds the InnerTube clients, `Core/Parsers` turns their JSON into
+  `Core/Models`, `Playback` holds the two web players and their mirrored state, `Auth` sign-in,
+  `Intents` App Intents, `App` the entry point, `AppEnvironment` and the platform helpers
+  (`App/Platform.swift`), `Features/Components` the shared views and modifiers, `Features/<Name>`
+  the screens, `Features/Shell` the iOS shell and `Mac/` the macOS shell.
+- **Catalog.** [`docs/catalog/`](docs/catalog/README.md) lists every reusable symbol in one line
+  (name, file, purpose, tags), split by domain. Before you create a type, helper, view, parser
+  or model, read the catalog index and the matching domain file, then open only the two or
+  three files that look relevant. Do not explore the repository broadly for this.
+- **Reuse scout.** For a task that creates new code (not a bug fix or a text change), Claude Code
+  can delegate this lookup to the `reuse-scout` agent (Haiku, read-only).
+- **Doc comments.** Give every new non-private type, and every helper added to a system type,
+  a one-sentence `///` doc comment saying what it is for. The catalog is built from them.
+- **Regenerate** with `python3 .github/scripts/catalog.py` after adding, renaming or moving
+  symbols (Claude Code does it automatically after each Swift edit). Do not edit
+  `docs/catalog/*.md` by hand.
+- **Guardrails.** CI fails when the catalog is stale, when a new symbol has no description, or
+  when duplicated lines in `Sources/` go above the threshold in `.jscpd.json` (jscpd). In Claude
+  Code, a hook reports clones in the code you just wrote. Lower the threshold when you remove
+  clones; never raise it to make a PR pass. A Claude review comments on duplication in each PR.
+
+## Claude Code: model per phase
+
+This section applies to interactive Claude Code sessions only. Automated runs (GitHub Actions,
+`.claude/github-bot.md`) and other agents ignore it.
+
+| Phase | Model |
+| --- | --- |
+| Planning, architecture, obscure bug diagnosis, multi-file refactor, unclear task | Opus |
+| Implementing an existing plan, tests, mechanical changes, CI-guided fixes | Sonnet |
+| Exploration, search, catalog descriptions | Haiku (or Sonnet), through subagents |
+
+The project default is `opusplan` (`.claude/settings.json`): plan mode runs on Opus and
+execution on Sonnet. Subagents have their model fixed in `.claude/agents/` (`explorer`,
+`reuse-scout` and `catalog-describer` on Haiku, `implementer` on Sonnet, `architect` on Opus).
+
+Keep discovery off Opus. When planning, read the code map and the catalog first, then hand the
+open questions (how does X work today, which files does Y touch) to the `explorer` agent and
+plan from its summary. Open a file yourself only to settle a detail the summary leaves unclear.
+
+Before starting a task:
+
+1. Identify its phase from the table.
+2. Compare it with the model you are running on.
+3. If they do not match, do not start. Say which phase you identified and which model fits, and
+   ask the user to switch (`/model`, or plan mode under `opusplan`). Do no part of the work in the
+   meantime.
+4. The only exception: the user explicitly asks you to continue on the current model. That
+   applies to the current task only, not to the next ones.
+5. Check again along the way: if implementation reveals a design problem, or the same failure
+   survives two attempts on Sonnet, stop and ask the user to switch to Opus.
+
 ## Workflow
 
 1. Branch from `develop` with a descriptive prefix: `feat/`, `fix/`, `refactor/`, `perf/`,
