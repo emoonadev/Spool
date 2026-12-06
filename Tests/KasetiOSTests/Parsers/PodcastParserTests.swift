@@ -235,6 +235,43 @@ struct PodcastParserTests {
         #expect(merged.map(\.id) == ["MPSPPLa", "MPSPPLb", "MPSPPLc"])
     }
 
+    // MARK: New episodes
+
+    @Test("New episodes keep the server order and the show each row names")
+    func newEpisodes() throws {
+        let page = try PodcastParser.parseEpisodeList(Self.fixture("podcast_new_episodes"))
+
+        #expect(page.episodes.map(\.id) == ["new-episode-1", "new-episode-2", "new-episode-3"])
+        #expect(page.continuationToken == "fixture-new-episodes-token")
+
+        let fresh = page.episodes[0]
+        #expect(fresh.showTitle == "First Fixture Show")
+        #expect(fresh.showBrowseId == "MPSPPLfixture-show-a")
+        #expect(fresh.publishedDate == "2h ago")
+        #expect(fresh.duration == "31 min")
+        #expect(fresh.durationSeconds == 31 * 60)
+        #expect(fresh.playbackProgress == 0)
+
+        let half = page.episodes[1]
+        #expect(half.showTitle == "Second Fixture Show")
+        #expect(half.showBrowseId == "MPSPPLfixture-show-b")
+        #expect(half.playbackProgress == 0.4)
+        #expect(!half.isPlayed)
+        #expect(half.durationSeconds == 3723)
+
+        let played = page.episodes[2]
+        #expect(played.showBrowseId == "MPSPPLfixture-show-a")
+        #expect(played.publishedDate == "Nov 2, 2026")
+        #expect(played.isPlayed)
+    }
+
+    @Test("An empty episode list response gives no episodes and no token")
+    func emptyNewEpisodes() {
+        let page = PodcastParser.parseEpisodeList([:])
+        #expect(page.episodes.isEmpty)
+        #expect(page.continuationToken == nil)
+    }
+
     // MARK: Fixtures
 
     static func fixture(_ name: String) throws -> [String: Any] {

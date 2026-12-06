@@ -68,6 +68,14 @@ extension YTMusicClient {
         return PodcastParser.parseShowDetail(data, showId: browseId)
     }
 
+    /// YouTube Music's "New episodes" playlist: the latest episodes of the shows saved to the library, newest first. Needs a signed-in account.
+    func getNewEpisodes(forceRefresh: Bool = false) async throws -> PodcastEpisodesContinuation {
+        let data = try await self.request(
+            "browse", body: ["browseId": Self.newEpisodesBrowseId], ttl: APICache.TTL.library, bypassCache: forceRefresh
+        )
+        return PodcastParser.parseEpisodeList(data)
+    }
+
     func getPodcastEpisodesContinuation(token: String) async throws -> PodcastEpisodesContinuation {
         let data = try await self.request("browse", body: ["continuation": token], ttl: APICache.TTL.playlist)
         return PodcastParser.parseEpisodesContinuation(data)
@@ -82,6 +90,9 @@ extension YTMusicClient {
             try await self.removePlaylistFromLibrary(id: playlistId)
         }
     }
+
+    /// The auto-generated playlist of new episodes from saved shows.
+    nonisolated static let newEpisodesBrowseId = "VLRDPN"
 
     /// The library's podcasts list (saved shows).
     nonisolated static let libraryPodcastsBrowseId = "FEmusic_library_non_music_audio_list"

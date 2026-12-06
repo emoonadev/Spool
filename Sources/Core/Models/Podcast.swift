@@ -123,7 +123,7 @@ struct PodcastShowDetail {
 
 // MARK: - PodcastEpisodesContinuation
 
-/// Response from fetching more podcast episodes via continuation.
+/// A page of podcast episodes and the token of the next page.
 struct PodcastEpisodesContinuation {
     let episodes: [PodcastEpisode]
     let continuationToken: String?

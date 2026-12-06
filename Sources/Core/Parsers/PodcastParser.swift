@@ -7,6 +7,8 @@ import Foundation
 // `playbackProgress.musicPlaybackProgressRenderer`, the episode subtitle reads
 // "<views> • <date>", the show's author is the header's `straplineTextOne` and its description
 // is wrapped in a `musicDescriptionShelfRenderer`. The older flat shapes are still read.
+// The auto-generated "New episodes" playlist (`VLRDPN`) has the shape of a show page, but each
+// row names its own show in `secondTitle`.
 
 /// Parses the podcasts discovery page (`FEmusic_podcasts`), show pages (`MPSPP…`) and their
 /// episode continuations.
@@ -278,14 +280,8 @@ enum PodcastParser {
                 thumbnailURL = ParsingHelpers.extractThumbnailURL(from: header) ?? thumbnailURL
                 isSubscribed = Self.isSaved(header) ?? isSubscribed
             }
-            let secondary = (twoColumn["secondaryContents"] as? [String: Any])?["sectionListRenderer"] as? [String: Any]
-            Self.collectEpisodes(from: secondary, into: &episodes, token: &token)
         }
-
-        // Single-column fallback.
-        if episodes.isEmpty, let singleColumn = contents?["singleColumnBrowseResultsRenderer"] as? [String: Any] {
-            Self.collectEpisodes(from: Self.firstTabSectionList(singleColumn), into: &episodes, token: &token)
-        }
+        Self.collectEpisodes(fromContents: contents, into: &episodes, token: &token)
 
         let show = PodcastShow(
             id: showId, title: title, author: author, description: description,
@@ -294,6 +290,14 @@ enum PodcastParser {
         // The show is the context of every episode on its page.
         let attributed = episodes.map { $0.withShow(title: title.isEmpty ? nil : title, browseId: showId) }
         return PodcastShowDetail(show: show, episodes: attributed, continuationToken: token, isSubscribed: isSubscribed)
+    }
+
+    /// Episodes of a playlist of episodes such as New episodes (`VLRDPN`): each keeps the show its row names.
+    static func parseEpisodeList(_ data: [String: Any]) -> PodcastEpisodesContinuation {
+        var episodes: [PodcastEpisode] = []
+        var token: String?
+        Self.collectEpisodes(fromContents: data["contents"] as? [String: Any], into: &episodes, token: &token)
+        return PodcastEpisodesContinuation(episodes: episodes, continuationToken: token)
     }
 
     static func parseEpisodesContinuation(_ data: [String: Any]) -> PodcastEpisodesContinuation {
@@ -319,6 +323,21 @@ enum PodcastParser {
             }
         }
         return PodcastEpisodesContinuation(episodes: episodes, continuationToken: token)
+    }
+
+    /// The episodes of a browse response: the two-column secondary list, else the single-column one.
+    private static func collectEpisodes(
+        fromContents contents: [String: Any]?,
+        into episodes: inout [PodcastEpisode],
+        token: inout String?
+    ) {
+        if let twoColumn = contents?["twoColumnBrowseResultsRenderer"] as? [String: Any] {
+            let secondary = (twoColumn["secondaryContents"] as? [String: Any])?["sectionListRenderer"] as? [String: Any]
+            Self.collectEpisodes(from: secondary, into: &episodes, token: &token)
+        }
+        if episodes.isEmpty, let singleColumn = contents?["singleColumnBrowseResultsRenderer"] as? [String: Any] {
+            Self.collectEpisodes(from: Self.firstTabSectionList(singleColumn), into: &episodes, token: &token)
+        }
     }
 
     private static func collectEpisodes(

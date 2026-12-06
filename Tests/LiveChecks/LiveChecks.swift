@@ -379,6 +379,7 @@ struct LiveChecks {
         try await read("music.history") { try await music.getHistory().sections.count }
         try await read("music.subscriptions") { try await music.getSubscribedArtists().count }
         try await read("music.savedPodcasts") { try await music.getSavedPodcasts().count }
+        try await read("music.newEpisodes") { try await music.getNewEpisodes().episodes.count }
         try await read("music.playlistOptions") { try await music.getAddToPlaylistOptions(videoId: Self.videoId).options.count }
         try await read("youtube.subscriptions") { try await youtube.subscriptions().videos.count }
         try await read("youtube.channels") { try await youtube.subscribedChannels().count }

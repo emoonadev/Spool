@@ -1,0 +1,285 @@
+{
+  "contents": {
+    "twoColumnBrowseResultsRenderer": {
+      "tabs": [
+        {
+          "tabRenderer": {
+            "content": {
+              "sectionListRenderer": {
+                "contents": []
+              }
+            }
+          }
+        }
+      ],
+      "secondaryContents": {
+        "sectionListRenderer": {
+          "contents": [
+            {
+              "musicShelfRenderer": {
+                "contents": [
+                  {
+                    "musicMultiRowListItemRenderer": {
+                      "thumbnail": {
+                        "musicThumbnailRenderer": {
+                          "thumbnail": {
+                            "thumbnails": [
+                              {
+                                "url": "https://example.com/new-episode-1.jpg",
+                                "width": 480,
+                                "height": 480
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "onTap": {
+                        "watchEndpoint": {
+                          "videoId": "new-episode-1",
+                          "params": "fixture-params",
+                          "watchEndpointMusicSupportedConfigs": {
+                            "watchEndpointMusicConfig": {
+                              "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                            }
+                          }
+                        }
+                      },
+                      "subtitle": {
+                        "runs": [
+                          {
+                            "text": "5K views"
+                          },
+                          {
+                            "text": " \u2022 "
+                          },
+                          {
+                            "text": "2h ago"
+                          }
+                        ]
+                      },
+                      "secondTitle": {
+                        "runs": [
+                          {
+                            "text": "First Fixture Show",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "MPSPPLfixture-show-a"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "playbackProgress": {
+                        "musicPlaybackProgressRenderer": {
+                          "playbackProgressPercentage": 0,
+                          "durationText": {
+                            "runs": [
+                              {
+                                "text": " \u2022 "
+                              },
+                              {
+                                "text": "31 min"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Fresh Episode"
+                          }
+                        ]
+                      },
+                      "description": {
+                        "runs": [
+                          {
+                            "text": "Description of Fresh Episode."
+                          }
+                        ]
+                      },
+                      "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED"
+                    }
+                  },
+                  {
+                    "musicMultiRowListItemRenderer": {
+                      "thumbnail": {
+                        "musicThumbnailRenderer": {
+                          "thumbnail": {
+                            "thumbnails": [
+                              {
+                                "url": "https://example.com/new-episode-2.jpg",
+                                "width": 480,
+                                "height": 480
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "onTap": {
+                        "watchEndpoint": {
+                          "videoId": "new-episode-2",
+                          "params": "fixture-params",
+                          "watchEndpointMusicSupportedConfigs": {
+                            "watchEndpointMusicConfig": {
+                              "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                            }
+                          }
+                        }
+                      },
+                      "subtitle": {
+                        "runs": [
+                          {
+                            "text": "12K views"
+                          },
+                          {
+                            "text": " \u2022 "
+                          },
+                          {
+                            "text": "1d ago"
+                          }
+                        ]
+                      },
+                      "secondTitle": {
+                        "runs": [
+                          {
+                            "text": "Second Fixture Show",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "MPSPPLfixture-show-b"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "playbackProgress": {
+                        "musicPlaybackProgressRenderer": {
+                          "playbackProgressPercentage": 40,
+                          "durationText": {
+                            "runs": [
+                              {
+                                "text": " \u2022 "
+                              },
+                              {
+                                "text": "1:02:03"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Partly Played Episode"
+                          }
+                        ]
+                      },
+                      "description": {
+                        "runs": [
+                          {
+                            "text": "Description of Partly Played Episode."
+                          }
+                        ]
+                      },
+                      "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED"
+                    }
+                  },
+                  {
+                    "musicMultiRowListItemRenderer": {
+                      "thumbnail": {
+                        "musicThumbnailRenderer": {
+                          "thumbnail": {
+                            "thumbnails": [
+                              {
+                                "url": "https://example.com/new-episode-3.jpg",
+                                "width": 480,
+                                "height": 480
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "onTap": {
+                        "watchEndpoint": {
+                          "videoId": "new-episode-3",
+                          "params": "fixture-params",
+                          "watchEndpointMusicSupportedConfigs": {
+                            "watchEndpointMusicConfig": {
+                              "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+                            }
+                          }
+                        }
+                      },
+                      "subtitle": {
+                        "runs": [
+                          {
+                            "text": "9K views"
+                          },
+                          {
+                            "text": " \u2022 "
+                          },
+                          {
+                            "text": "Nov 2, 2026"
+                          }
+                        ]
+                      },
+                      "secondTitle": {
+                        "runs": [
+                          {
+                            "text": "First Fixture Show",
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseId": "MPSPPLfixture-show-a"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "playbackProgress": {
+                        "musicPlaybackProgressRenderer": {
+                          "playbackProgressPercentage": 100,
+                          "durationText": {
+                            "runs": [
+                              {
+                                "text": " \u2022 "
+                              },
+                              {
+                                "text": "45 min"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Played Episode"
+                          }
+                        ]
+                      },
+                      "description": {
+                        "runs": [
+                          {
+                            "text": "Description of Played Episode."
+                          }
+                        ]
+                      },
+                      "displayStyle": "MUSIC_MULTI_ROW_LIST_ITEM_DISPLAY_STYLE_DETAILED"
+                    }
+                  }
+                ],
+                "continuations": [
+                  {
+                    "nextContinuationData": {
+                      "continuation": "fixture-new-episodes-token"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
