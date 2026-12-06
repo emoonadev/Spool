@@ -1186,18 +1186,25 @@ final class WebPlayer: NSObject {
         self.resumedAfterBackgroundPause = true
         self.log.log("bg", "paused by backgrounding: resuming")
 
+        self.resumeInBackground(taskName: "resume-after-background-pause", logTag: "bg")
+    }
+
+    /// Resumes the page from the background: keeps the app awake with a background task, reactivates
+    /// the audio session, then retries `play` until the page reports playing.
+    private func resumeInBackground(taskName: String, logTag: String, initialDelay: Duration = .zero) {
         var task = UIBackgroundTaskIdentifier.invalid
-        task = UIApplication.shared.beginBackgroundTask(withName: "resume-after-background-pause") {
+        task = UIApplication.shared.beginBackgroundTask(withName: taskName) {
             UIApplication.shared.endBackgroundTask(task)
         }
         Task {
+            if initialDelay > .zero { try? await Task.sleep(for: initialDelay) }
             _ = await Task.detached(priority: .userInitiated) { Self.activateAudioSession(configuring: false) }.value
             for attempt in 1 ... 4 {
                 self.releasePageInterruption()
                 self.command("play")
                 try? await Task.sleep(for: .milliseconds(900))
                 if self.state.isPlaying {
-                    self.log.log("bg", "resumed (attempt \(attempt))")
+                    self.log.log(logTag, "resumed (attempt \(attempt))")
                     break
                 }
             }
