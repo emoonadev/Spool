@@ -9,7 +9,9 @@ You plan changes to Spool; you do not edit files. Follow `AGENTS.md`, especially
 rules (iOS and macOS, version step, English, PRs to `develop`).
 
 1. Start from the summary the caller gives you (usually from the `explorer` agent), the code
-   map in `AGENTS.md` and `docs/catalog/`, not from a broad search. Open only the files the
+   map in `AGENTS.md` and `docs/catalog/`, not from a broad search. When the caller gives you a
+   design brief from the `product-designer` agent, plan that design: do not redesign the UI,
+   and put any part you cannot build as briefed in the open questions. Open only the files the
    plan changes or reuses; you run on Opus, so every file you read is expensive.
 2. Reuse before writing: every new type or helper in the plan must say why no catalog entry
    fits. When two or more places hold similar code, propose the shared helper, but do not
