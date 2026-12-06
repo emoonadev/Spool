@@ -111,16 +111,22 @@ struct Recap: Equatable, Sendable {
         return self.minutesByHour.firstIndex(of: max)
     }
 
-    /// Every track of `plays` with its play count and time, ranked like the recap's top songs (plays, then time).
+    /// Every track of `plays` with its play count and time, ranked like the recap's top songs (plays, then time, then most recent play, then video id so the order never varies).
     static func rankedTracks(_ plays: [ListenedPlay]) -> [TrackStat] {
-        var tracks: [String: (play: ListenedPlay, count: Int, seconds: TimeInterval)] = [:]
+        var tracks: [String: (play: ListenedPlay, count: Int, seconds: TimeInterval, latest: Date)] = [:]
         for play in plays {
             let entry = tracks[play.videoId]
             // Keep the latest metadata (titles get fixed, artwork changes size).
-            tracks[play.videoId] = (play, (entry?.count ?? 0) + 1, (entry?.seconds ?? 0) + play.seconds)
+            tracks[play.videoId] = (
+                play, (entry?.count ?? 0) + 1, (entry?.seconds ?? 0) + play.seconds,
+                max(entry?.latest ?? .distantPast, play.startedAt)
+            )
         }
         return tracks.values.sorted {
-            $0.count != $1.count ? $0.count > $1.count : $0.seconds > $1.seconds
+            if $0.count != $1.count { return $0.count > $1.count }
+            if $0.seconds != $1.seconds { return $0.seconds > $1.seconds }
+            if $0.latest != $1.latest { return $0.latest > $1.latest }
+            return $0.play.videoId < $1.play.videoId
         }.map {
             TrackStat(
                 videoId: $0.play.videoId, title: $0.play.title, artist: $0.play.artist,
@@ -174,5 +180,85 @@ struct Recap: Equatable, Sendable {
         } else {
             self.newArtists = nil
         }
+    }
+}
+
+/// One artist's all-time listening from the play log, for the "Your listening" section of their page.
+struct ArtistListening: Equatable, Sendable {
+    /// The first play counts as "since" when it falls within this many days of the log's start.
+    private static let countedSinceDays = 7
+
+    let plays: Int
+    let seconds: TimeInterval
+    /// Start of the artist's first recorded play.
+    let firstPlayed: Date
+    /// The first play falls in the log's first week: listening may predate recording ("Counted since").
+    let isCountedSince: Bool
+    /// Most played track (ranked like `Recap.topTracks`); nil unless it has at least 2 plays and a title.
+    let favourite: Recap.TrackStat?
+
+    var minutes: Int { Int(self.seconds / 60) }
+
+    /// Some listening, but less than a minute in total: shown as "< 1" rather than 0.
+    var minutesBelowOne: Bool { self.seconds > 0 && self.seconds < 60 }
+
+    /// The artist's plays among `log`: a play with ids counts when one is in `artistIds`, a play
+    /// without ids when its credit line names `name`. nil when no play credits the artist.
+    init?(plays log: [ListenedPlay], artistIds: Set<String>, name: String) {
+        let matched = Self.matching(log, artistIds: artistIds, name: name)
+        guard let logStart = log.map(\.startedAt).min() else { return nil }
+        self.init(matched: matched, logStart: logStart)
+    }
+
+    /// From plays already known to credit the artist; `logStart` is the start of the whole log.
+    init?(matched: [ListenedPlay], logStart: Date) {
+        guard let firstPlayed = matched.map(\.startedAt).min() else { return nil }
+        self.plays = matched.count
+        self.seconds = matched.reduce(0) { $0 + $1.seconds }
+        self.firstPlayed = firstPlayed
+        self.isCountedSince = firstPlayed < logStart.addingTimeInterval(TimeInterval(Self.countedSinceDays) * 86_400)
+        // A play without a title cannot be shown as a row.
+        self.favourite = Recap.rankedTracks(matched).first.flatMap {
+            $0.plays >= 2 && !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? $0 : nil
+        }
+    }
+
+    /// The plays of `log` that credit the artist, leaving out the play `excluding` when set.
+    static func matching(_ log: [ListenedPlay], artistIds: Set<String>, name: String, excluding: UUID? = nil) -> [ListenedPlay] {
+        let normalizedName = Self.normalized(name)
+        var creditCache: [String: Bool] = [:]
+        return log.filter { play in
+            if play.id == excluding { return false }
+            return Self.matches(play, artistIds: artistIds, normalizedName: normalizedName, creditCache: &creditCache)
+        }
+    }
+
+    /// Whether one play credits the artist; `creditCache` memoizes name checks per credit line.
+    static func matches(
+        _ play: ListenedPlay, artistIds: Set<String>, normalizedName: String, creditCache: inout [String: Bool]
+    ) -> Bool {
+        if let ids = play.artistIds { return !artistIds.isDisjoint(with: ids) }
+        if let cached = creditCache[play.artist] { return cached }
+        let credited = Self.credits(play.artist, normalizedName: normalizedName)
+        creditCache[play.artist] = credited
+        return credited
+    }
+
+    /// Whether a credit line names the artist (fallback for plays without ids).
+    static func credits(_ artist: String, normalizedName: String) -> Bool {
+        guard !normalizedName.isEmpty else { return false }
+        let line = self.normalized(artist)
+        if line == normalizedName { return true }
+        var delimited = line
+        for separator in [", ", " & ", " feat. ", " ft. "] {
+            delimited = delimited.replacingOccurrences(of: separator, with: "\u{1F}")
+        }
+        return delimited.split(separator: "\u{1F}").contains { $0.trimmingCharacters(in: .whitespaces) == normalizedName }
+    }
+
+    /// Case-, accent- and width-insensitive, trimmed form of a name.
+    static func normalized(_ name: String) -> String {
+        name.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

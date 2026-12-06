@@ -439,6 +439,8 @@ struct TrackRow: View {
     /// Removes the song from the playlist on screen (playlists the user owns). Offered in the
     /// menus too: a mouse cannot swipe.
     var onRemove: (() -> Void)?
+    /// Replaces the artists line when set (e.g. "Most played · 3 plays").
+    var subtitle: String?
     let onPlay: () -> Void
 
     @State private var isHovering = false
@@ -486,8 +488,9 @@ struct TrackRow: View {
                         .font(.body)
                         .foregroundStyle(self.isCurrent ? Color.brand : Color.primary)
                         .lineLimit(1)
-                    if !self.song.artistsDisplay.isEmpty {
-                        Text(self.song.artistsDisplay).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    let line = self.subtitle ?? self.song.artistsDisplay
+                    if !line.isEmpty {
+                        Text(line).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)

@@ -260,6 +260,33 @@ enum PlayerScripts {
           }) || '';
           const QUEUE_ITEMS = 'ytmusic-player-queue-item, ytmusic-player-queue-item-renderer, '
             + 'ytmusic-player-queue ytmusic-responsive-list-item-renderer';
+          // Credited artists of a track, from the byline runs of its queue item: the video id and the
+          // runs come from the same renderer, so they never belong to different tracks. Cached per
+          // video once found (the queue may not be rendered yet when the track starts).
+          const artistRunsCache = {};
+          const artistRuns = (id) => {
+            if (!id) { return null; }
+            if (artistRunsCache[id]) { return artistRunsCache[id]; }
+            const items = document.querySelectorAll(QUEUE_ITEMS);
+            for (const el of items) {
+              const runs = findInData(el.data || el.__data || null, (node) => {
+                const bylineRuns = node.longBylineText && node.longBylineText.runs;
+                return node.videoId === id && Array.isArray(bylineRuns) ? bylineRuns : undefined;
+              });
+              if (runs) {
+                const mapped = runs.map((run) => {
+                  const endpoint = run && run.navigationEndpoint && run.navigationEndpoint.browseEndpoint;
+                  return {
+                    text: run && run.text,
+                    navigationEndpoint: { browseEndpoint: { browseId: endpoint ? endpoint.browseId : null } }
+                  };
+                });
+                artistRunsCache[id] = mapped;
+                return mapped;
+              }
+            }
+            return null;
+          };
           const queueItemIsCurrent = (el) => {
             if (el.__kasetIsCurrent === true) { return true; }
             if (el.hasAttribute('selected') || el.hasAttribute('is-playlist-panel-video-renderer-selected')) { return true; }
@@ -336,6 +363,7 @@ enum PlayerScripts {
               currentTime: m ? Math.round(m.currentTime * 10) / 10 : null,
               duration: (m && isFinite(m.duration)) ? Math.round(m.duration * 10) / 10 : null,
               videoId: track.id,
+              artistRuns: artistRuns(track.id),
               listId: new URLSearchParams(location.search).get('list'),
               title: meta.title, artist: meta.artist, album: meta.album, artwork: meta.artwork,
               metaFresh: meta.fresh,

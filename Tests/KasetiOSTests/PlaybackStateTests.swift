@@ -69,6 +69,37 @@ struct PlaybackStateTests {
     }
 }
 
+struct PlaybackStateArtistIdsTests {
+    private static func run(_ text: String, _ id: String? = nil) -> [String: Any] {
+        guard let id else { return ["text": text] }
+        return ["text": text, "navigationEndpoint": ["browseEndpoint": ["browseId": id]]]
+    }
+
+    @Test func artistRunsBecomeNormalizedDedupedIds() {
+        let state = PlaybackState().applying([
+            "videoId": "v",
+            "artistRuns": [
+                Self.run("A", "UCaaaaaaaaaaaaaaaaaaaaaa"), Self.run(" & "), Self.run("B", "MPLAUCbbbbbbbbbbbbbbbbbbbbbb"),
+                Self.run(", "), Self.run("A again", "UCaaaaaaaaaaaaaaaaaaaaaa"), Self.run(" • "), Self.run("Album", "MPREb_placeholder"),
+            ],
+        ])
+        #expect(state.artistIds == ["UCaaaaaaaaaaaaaaaaaaaaaa", "UCbbbbbbbbbbbbbbbbbbbbbb"])
+    }
+
+    @Test func unlinkedRunsGiveNoIds() {
+        let state = PlaybackState().applying(["videoId": "v", "artistRuns": [Self.run("Nobody")]])
+        #expect(state.artistIds == nil)
+        #expect(PlaybackState().applying(["videoId": "v", "artistRuns": NSNull()]).artistIds == nil)
+    }
+
+    @Test func idsStayWithTheirVideoAndResetWhenItChanges() {
+        let first = PlaybackState().applying(["videoId": "v", "artistRuns": [Self.run("A", "UCaaaaaaaaaaaaaaaaaaaaaa")]])
+        #expect(first.applying(["currentTime": 3.0]).artistIds == ["UCaaaaaaaaaaaaaaaaaaaaaa"])
+        #expect(first.applying(["videoId": "w"]).artistIds == nil)
+        #expect(first.applying(["videoId": "v"]).artistIds == ["UCaaaaaaaaaaaaaaaaaaaaaa"])
+    }
+}
+
 struct PlaybackStateExtrasTests {
     @Test func parsesShuffleRepeatAndList() {
         let state = PlaybackState().applying([

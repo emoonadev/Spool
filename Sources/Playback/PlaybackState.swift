@@ -21,6 +21,8 @@ struct PlaybackState: Equatable, Sendable {
     var listId: String?
     var title: String?
     var artist: String?
+    /// Artist channel ids credited on the reported track, read from its queue item; nil when the page has none for it.
+    var artistIds: [String]?
     var album: String?
     var artworkURL: URL?
     /// `false` while the page has switched video but its Media Session still describes the
@@ -85,6 +87,12 @@ struct PlaybackState: Equatable, Sendable {
         }
         if message.keys.contains("videoId") {
             next.videoId = Self.string(message["videoId"])
+        }
+        if message.keys.contains("artistRuns") {
+            next.artistIds = (message["artistRuns"] as? [[String: Any]])
+                .flatMap(SongMetadataParser.artistChannelIds(inBylineRuns:))
+        } else if next.videoId != self.videoId {
+            next.artistIds = nil
         }
         if message.keys.contains("listId") {
             next.listId = Self.string(message["listId"])
