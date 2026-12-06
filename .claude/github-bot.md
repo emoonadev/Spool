@@ -42,8 +42,8 @@ When you change code:
 - Do not refactor code the request did not ask about. List refactor candidates you notice under
   *Refactor candidates* in the PR description instead.
 - Stay on the branch the workflow created, even though its prefix is `claude/`.
-- Before opening a PR, run `xcodegen generate`, then the build and test commands of
-  `AGENTS.md`. List the simulators with `xcrun simctl list devices available` if the named one
+- Before opening a PR, run `xcodegen generate`, `.github/scripts/check-reuse.sh`, then the
+  build and test commands of `AGENTS.md`. List the simulators with `xcrun simctl list devices available` if the named one
   does not exist. Report failures as they are.
 - After pushing, open the PR yourself with
   `gh pr create --base develop --head <branch> --title "..." --body "..."` (keep

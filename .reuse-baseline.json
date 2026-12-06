@@ -1,0 +1,5 @@
+{
+ "dislike|indifferent|like": 3,
+ "failed(String)|idle|loaded|loading": 10,
+ "failed(String)|loaded|loading": 13
+}

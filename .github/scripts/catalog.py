@@ -14,6 +14,14 @@ docs/catalog/descriptions.json, written by a Haiku pass (see the `catalog-descri
 keyed by symbol with a hash of its code: a symbol whose code changed is reported as stale.
 Tags are derived from the path and the name, from the closed vocabulary in TAGS.
 
+Two more checks live here, for what jscpd cannot see:
+- Members of the hub types (HUB_TYPES, `AppEnvironment`) are listed when they have a `///` doc
+  comment, because everything goes through them (`contentScope`, `libraryScope`...) and a feature
+  that misses one of them has bugs the compiler cannot show.
+- `duplicates` finds enums declaring the same cases (the `Phase` enums of the view models are
+  too short for jscpd). It fails when a group grows beyond `.reuse-baseline.json`, the count of
+  copies already accepted; `--update-baseline` rewrites it.
+
 Only the standard library is used. The parser is a small lexer (comments and string literals,
 including raw and multi-line strings, are masked) plus brace matching; it is not a full Swift
 parser, but it is enough for declarations.
@@ -68,6 +76,10 @@ MODIFIERS = {
     "borrowing", "package",
 }
 SKIP_TYPE_NAMES = {"CodingKeys", "Previews"}
+# Types most features read or write through: their documented members are catalogued too.
+HUB_TYPES = {"AppEnvironment"}
+BASELINE = ROOT / ".reuse-baseline.json"
+MIN_ENUM_CASES = 3
 
 # Domain files: first matching prefix wins. Extension members on external types go to "ui"
 # when they extend a SwiftUI/UIKit/AppKit type, otherwise to "foundation".
@@ -311,7 +323,7 @@ def parse_file(path: Path, declared: set[str] | None) -> list[Symbol]:
             line_idx = line_of(t.start())
             prefix = masked[line_starts[line_idx]:t.start()]
             # Statement-start check: only modifiers and attributes may precede the keyword.
-            words = re.findall(r"@?\w+(?:\([^)]*\))?", prefix)
+            words = re.findall(r"@?\w+(?:\([^)]*\))?", re.sub(r"\((?:set)\)", "", prefix))
             if any(not (w.startswith("@") or w in MODIFIERS) for w in words):
                 k += 1
                 continue
@@ -320,7 +332,8 @@ def parse_file(path: Path, declared: set[str] | None) -> list[Symbol]:
             while j >= 0 and re.match(r"^\s*@\w", masked[line_starts[j]:line_starts[j + 1]]):
                 attrs = masked[line_starts[j]:line_starts[j + 1]] + attrs
                 j -= 1
-            is_private = bool(re.search(r"\b(private|fileprivate)\b", attrs)) or bool(
+            readable = re.sub(r"\b(?:private|fileprivate)\(set\)", "", attrs)
+            is_private = bool(re.search(r"\b(private|fileprivate)\b", readable)) or bool(
                 parent and parent.private
             )
             name_tok = tokens[k + 1]
@@ -366,6 +379,13 @@ def parse_file(path: Path, declared: set[str] | None) -> list[Symbol]:
                 if parent is None and tok == "func":
                     record = True
                 elif parent is not None and parent.kind == "extension" and parent.external:
+                    record = True
+                elif (
+                    parent is not None
+                    and parent.kind in TYPE_KINDS | {"extension"}
+                    and parent.name.split(".")[0] in HUB_TYPES
+                    and doc_comment(lines, line_idx)
+                ):
                     record = True
             if record and declared is not None:
                 display = name
@@ -439,6 +459,8 @@ def tags_for(s: Symbol) -> list[str]:
         add("view")
     if base.endswith(("State", "Store", "Model", "ViewModel", "Controller", "Manager", "Registry")) and s.kind in TYPE_KINDS:
         add("state")
+    if s.kind in MEMBER_KINDS and s.name.split(".")[0] in HUB_TYPES and "." in s.name:
+        add("state")
     if "Cache" in base or "Persist" in base or "Storage" in base:
         add("cache")
     if "Script" in base:
@@ -462,6 +484,97 @@ def domain_for(s: Symbol) -> str:
         if p.startswith(prefix):
             return domain
     return "app"
+
+
+# --------------------------------------------------------------------------- duplicate enums
+
+
+def enum_cases(body: str) -> list[str]:
+    """Case signatures declared directly in an enum body (masked source), without raw values."""
+    cases: list[str] = []
+    brace = paren = 0
+    stmt, stmt_brace = "", 0
+    for ch in body + "\n":
+        if not stmt.strip():
+            stmt_brace = brace
+        if ch == "{":
+            brace += 1
+        elif ch == "}":
+            brace -= 1
+        elif ch == "(":
+            paren += 1
+        elif ch == ")":
+            paren -= 1
+        if (ch == "\n" or ch == ";") and paren == 0:
+            text = stmt.strip()
+            if stmt_brace == 0 and re.match(r"case\s", text):
+                depth, cur = 0, ""
+                for c in text[4:] + ",":
+                    if c in "([<":
+                        depth += 1
+                    elif c in ")]>":
+                        depth -= 1
+                    if c == "," and depth == 0:
+                        name = re.split(r"=(?!=)", cur, maxsplit=1)[0]
+                        name = re.sub(r"\s+", "", name)
+                        if name:
+                            cases.append(name)
+                        cur = ""
+                    else:
+                        cur += c
+            stmt = ""
+        else:
+            stmt += ch
+    return cases
+
+
+def enum_groups(files: list[Path] | None = None) -> dict[str, list[str]]:
+    """Enums declaring the same cases, keyed by the sorted case list; only groups of two or more."""
+    groups: dict[str, list[str]] = {}
+    for path in files if files is not None else swift_files():
+        masked = mask(path.read_text(encoding="utf-8"))
+        rel = str(path.relative_to(ROOT)).removeprefix("Sources/")
+        for m in re.finditer(r"\benum\s+([A-Z]\w*)\b[^{;]*\{", masked):
+            name = m.group(1)
+            if name in SKIP_TYPE_NAMES:
+                continue
+            cases = enum_cases(masked[m.end():matching(masked, m.end() - 1, "{", "}")])
+            if len(cases) >= MIN_ENUM_CASES:
+                groups.setdefault("|".join(sorted(cases)), []).append(f"{rel}: {name}")
+    return {k: v for k, v in groups.items() if len(v) >= 2}
+
+
+def check_duplicate_enums(update: bool) -> int:
+    groups = enum_groups()
+    counts = {k: len(v) for k, v in sorted(groups.items())}
+    if update:
+        BASELINE.write_text(json.dumps(counts, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"{BASELINE.name}: {len(counts)} group(s) of enums with the same cases")
+        return 0
+    baseline = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.exists() else {}
+    failed = False
+    for key, where in sorted(groups.items()):
+        allowed = baseline.get(key, 1)
+        if len(where) > allowed:
+            failed = True
+            print(f"::error::{len(where)} enums declare the same cases ({key.replace('|', ', ')}), "
+                  f"{allowed} accepted:")
+            for w in where:
+                print(f"  {w}")
+        elif len(where) < allowed:
+            print(f"::notice::Same cases ({key.replace('|', ', ')}): {len(where)} copies left, "
+                  f"lower {BASELINE.name} from {allowed}.")
+    for key, allowed in baseline.items():
+        if key not in groups:
+            print(f"::notice::{BASELINE.name} lists cases no longer duplicated "
+                  f"({key.replace('|', ', ')}): remove the entry.")
+    if failed:
+        print("Reuse the existing enum, or extract one shared type. AGENTS.md: ask the user first "
+              "(refactor candidates). If they chose 'not now', raise the count with "
+              "`catalog.py duplicates --update-baseline` and list the candidate in the PR.")
+        return 1
+    print(f"{sum(1 for _ in groups)} group(s) of enums with the same cases, none grown")
+    return 0
 
 
 # --------------------------------------------------------------------------- catalog
@@ -565,12 +678,16 @@ def write(files: dict[str, str]) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", nargs="?", default="build", choices=["build", "pending", "apply"])
+    ap.add_argument("command", nargs="?", default="build", choices=["build", "pending", "apply", "duplicates"])
     ap.add_argument("file", nargs="?", help="results file for 'apply'")
     ap.add_argument("--check", action="store_true", help="fail instead of writing when the catalog is stale")
     ap.add_argument("--domain", help="'pending': only symbols of this domain")
+    ap.add_argument("--update-baseline", action="store_true", help="'duplicates': accept the current copies")
     ap.add_argument("--stale", action="store_true", help="'pending': include descriptions whose code changed")
     args = ap.parse_args()
+
+    if args.command == "duplicates":
+        return check_duplicate_enums(args.update_baseline)
 
     symbols = collect()
     cache = load_cache()

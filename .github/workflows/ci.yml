@@ -17,17 +17,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Test the catalog script
-        run: cd .github/scripts && python3 -m unittest test_catalog
-
-      - name: Check the reusable-code catalog
-        # Fails when docs/catalog was not regenerated, or a new symbol has no /// doc comment.
-        run: python3 .github/scripts/catalog.py --check
-
-      - name: Check duplicated code
-        # Fails when duplicated lines in Sources/ go above the threshold in .jscpd.json.
-        # Lower the threshold when clones are removed; never raise it to make a PR pass.
-        run: npx -y jscpd@5.4.3 --config .jscpd.json
+      - name: Check reuse and duplication
+        # The script contributors run before a PR. Fails when docs/catalog was not regenerated,
+        # a new symbol has no /// doc comment, or duplicated lines in Sources/ go above the
+        # threshold in .jscpd.json. Lower the threshold when clones are removed; never raise
+        # it to make a PR pass.
+        run: .github/scripts/check-reuse.sh --ci
 
   ios:
     name: iOS (build + tests)

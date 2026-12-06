@@ -118,15 +118,23 @@ before you add a third copy.
 
   Wait for the answer before writing code that depends on it. In automated runs, where nobody
   can answer (GitHub Actions), take option 3.
-- **Doc comments.** Give every new non-private type, and every helper added to a system type,
-  a one-sentence `///` doc comment saying what it is for. The catalog is built from them.
+- **Doc comments.** Give every new non-private type, every helper added to a system type, and
+  every member you add to `AppEnvironment`, a one-sentence `///` doc comment saying what it is
+  for. The catalog is built from them. `AppEnvironment` is the hub most screens go through
+  (`contentScope`, `libraryScope`, `accountRevision`...): its documented members are in the
+  catalog, so read them before writing a screen that loads personal data or reacts to a
+  sign-in, an account switch or a library change.
 - **Regenerate** with `python3 .github/scripts/catalog.py` after adding, renaming or moving
   symbols (Claude Code does it automatically after each Swift edit). Do not edit
   `docs/catalog/*.md` by hand.
-- **Guardrails.** CI fails when the catalog is stale, when a new symbol has no description, or
-  when duplicated lines in `Sources/` go above the threshold in `.jscpd.json` (jscpd). In Claude
-  Code, a hook reports clones in the code you just wrote. Lower the threshold when you remove
-  clones; never raise it to make a PR pass. A Claude review comments on duplication in each PR.
+- **Guardrails.** `.github/scripts/check-reuse.sh` fails when the catalog is stale, when a new
+  symbol has no description, when a group of enums with the same cases grows beyond
+  `.reuse-baseline.json` (the short duplicates jscpd cannot see, like the load `Phase` enums),
+  or when duplicated lines in `Sources/` go above the threshold in `.jscpd.json` (jscpd). Run it before every PR (Workflow, step 4); CI runs the same script, so
+  nothing depends on a tool you use. Claude Code also reports clones in the code you just wrote
+  through a hook, as you edit. Lower the threshold and the baseline when you remove
+  clones; never raise them to make a PR pass, except for an enum duplicate the user accepted
+  with *Not now* (see *Refactor candidates*).
 
 ## Claude Code: model per phase
 
@@ -166,7 +174,10 @@ Before starting a task:
 2. Make the change on both platforms (rule 1) and choose the version step (rule 2).
 3. Run `xcodegen generate` after adding, removing or moving files. The Xcode project is
    generated and not committed.
-4. Build both targets and run the tests (see below) before opening the PR.
+4. Before opening the PR, run `.github/scripts/check-reuse.sh` (needs Node.js): it regenerates
+   the catalog, then checks that every symbol has a description and that duplicated code stays
+   under the threshold. This is the same check CI runs. Then build both targets and run the
+   tests (see below).
 5. Update `README.md` (features, limitations) and `ROADMAP.md` (move items to *Shipped*) when
    the change affects them.
 6. Open a PR against `develop` (rule 4). Keep it focused on one topic. The maintainer reviews
