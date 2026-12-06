@@ -234,6 +234,45 @@ struct PageScriptTests {
         #expect(context.exception == nil, "page script threw: \(context.exception?.toString() ?? "")")
     }
 
+    /// The credited artists come from the queue item of the playing video, never from another one.
+    @Test func stateReportsTheArtistsOfTheQueueItemOfThePlayingVideo() throws {
+        let context = self.makeContext()
+        context.evaluateScript("""
+        function URLSearchParams() { this.get = function () { return null; }; }
+        var __video = { video_id: 'B', title: 'Song B', author: 'Artist B' };
+        var __player = { getVideoData: function () { return __video; } };
+        document.getElementById = function (id) { return id === 'movie_player' ? __player : null; };
+        var __run = function (text, id) {
+          return id ? { text: text, navigationEndpoint: { browseEndpoint: { browseId: id } } } : { text: text };
+        };
+        var __item = function (data) {
+          return { data: data, hasAttribute: function () { return false; }, getAttribute: function () { return null; },
+            classList: { contains: function () { return false; } }, querySelector: function () { return null; } };
+        };
+        var __items = [
+          __item({ videoId: 'A', longBylineText: { runs: [__run('Someone', 'UCaaaaaaaaaaaaaaaaaaaaaa')] } }),
+          __item({ playlistPanelVideoRenderer: { videoId: 'B', longBylineText: { runs: [
+            __run('One', 'UCbbbbbbbbbbbbbbbbbbbbbb'), __run(' & ', null), __run('Two', 'MPLAUCcccccccccccccccccccccc')
+          ] } } })
+        ];
+        document.querySelectorAll = function () { return __items; };
+        """)
+        context.evaluateScript(PlayerScripts.page)
+        func state() throws -> PlaybackState {
+            let json = try #require(context.evaluateScript("JSON.stringify(window.__kaset.state())").toString())
+            let message = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+            return PlaybackState().applying(message)
+        }
+
+        #expect(try state().artistIds == ["UCbbbbbbbbbbbbbbbbbbbbbb", "UCcccccccccccccccccccccc"])
+        // A video without a queue item gets no ids.
+        context.evaluateScript("__video = { video_id: 'Z', title: 'Song Z', author: 'Artist Z' };")
+        #expect(try state().artistIds == nil)
+        context.evaluateScript("__video = { video_id: 'A', title: 'Song A', author: 'Someone' };")
+        #expect(try state().artistIds == ["UCaaaaaaaaaaaaaaaaaaaaaa"])
+        #expect(context.exception == nil, "page script threw: \(context.exception?.toString() ?? "")")
+    }
+
     /// The queue reads each item's video id at whatever depth the renderer holds it.
     @Test func queueReadsVideoIdsAtAnyDepth() throws {
         let context = self.makeContext()

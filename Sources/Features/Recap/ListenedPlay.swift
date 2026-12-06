@@ -12,6 +12,8 @@ struct ListenedPlay: Codable, Hashable, Identifiable, Sendable {
     let startedAt: Date
     /// Time actually listened (paused time and ads do not count).
     var seconds: TimeInterval
+    /// Public channel ids of the credited artists; nil for plays recorded before they were captured, or when the page had none.
+    var artistIds: [String]? = nil
 }
 
 /// The play log as written to disk and to the sync file.
@@ -20,11 +22,21 @@ struct ListeningLog: Codable, Equatable, Sendable {
     var plays: [ListenedPlay] = []
 
     /// Union of two logs (this device and the sync file): one entry per play id, keeping the
-    /// longest listening time when both sides have it. Sorted oldest first.
+    /// longest listening time when both sides have it (and the artist ids of either side when the
+    /// kept one has none). Sorted oldest first.
     func merged(with other: ListeningLog) -> ListeningLog {
         var byId = Dictionary(self.plays.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for play in other.plays {
-            if let mine = byId[play.id], mine.seconds >= play.seconds { continue }
+            if let mine = byId[play.id] {
+                if mine.seconds >= play.seconds {
+                    if mine.artistIds == nil, play.artistIds != nil { byId[play.id]?.artistIds = play.artistIds }
+                    continue
+                }
+                var kept = play
+                if kept.artistIds == nil { kept.artistIds = mine.artistIds }
+                byId[play.id] = kept
+                continue
+            }
             byId[play.id] = play
         }
         return ListeningLog(version: self.version, plays: byId.values.sorted { $0.startedAt < $1.startedAt })
@@ -85,7 +97,8 @@ struct PlayTracker: Equatable, Sendable {
         if self.current?.videoId != videoId || restarted {
             self.current = ListenedPlay(
                 id: UUID(), videoId: videoId, title: state.title ?? "", artist: state.artist ?? "",
-                album: state.album, artworkURL: state.artworkURL, startedAt: now, seconds: 0
+                album: state.album, artworkURL: state.artworkURL, startedAt: now, seconds: 0,
+                artistIds: state.artistIds
             )
             self.isRecorded = false
             return nil
@@ -97,6 +110,7 @@ struct PlayTracker: Equatable, Sendable {
         if let artist = state.artist { play.artist = artist }
         if state.album != nil { play.album = state.album }
         if state.artworkURL != nil { play.artworkURL = state.artworkURL }
+        if let ids = state.artistIds { play.artistIds = ids }
 
         if self.wasPlaying, let lastUpdate = self.lastUpdate {
             let gap = now.timeIntervalSince(lastUpdate)

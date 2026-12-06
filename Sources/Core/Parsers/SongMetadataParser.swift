@@ -90,6 +90,16 @@ enum SongMetadataParser {
         return "Unknown"
     }
 
+    /// Public artist channel ids (`UC…`) credited in a byline's runs, in order and without duplicates; `nil` when none links to a page.
+    static func artistChannelIds(inBylineRuns runs: [[String: Any]]) -> [String]? {
+        let artists = self.parseArtists(from: ["longBylineText": ["runs": runs]])
+        var seen = Set<String>()
+        let ids = artists
+            .compactMap { Artist.publicChannelId(for: $0.id) }
+            .filter { seen.insert($0).inserted }
+        return ids.isEmpty ? nil : ids
+    }
+
     /// Parses artists from the panel video renderer's longBylineText.
     static func parseArtists(from renderer: [String: Any]) -> [Artist] {
         var artists: [Artist] = []
