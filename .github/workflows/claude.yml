@@ -67,7 +67,7 @@ jobs:
           claude_args: |
             --max-turns 150
             --permission-mode acceptEdits
-            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(xcodegen generate),Bash(xcodebuild:*),Bash(xcrun simctl list:*),Bash(.github/scripts/version.sh:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push -u origin ${{ env.BRANCH }}),Bash(gh issue view ${{ inputs.issue }}:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh run view:*),Bash(gh pr create --base develop:*),Bash(gh issue comment ${{ inputs.issue }}:*)"
+            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(xcodegen generate),Bash(xcodebuild:*),Bash(xcrun simctl list:*),Bash(.github/scripts/version.sh:*),Bash(.github/scripts/check-reuse.sh),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push -u origin ${{ env.BRANCH }}),Bash(gh issue view ${{ inputs.issue }}:*),Bash(gh pr list:*),Bash(gh pr view:*),Bash(gh run view:*),Bash(gh pr create --base develop:*),Bash(gh issue comment ${{ inputs.issue }}:*)"
 
   mention:
     name: Answer @claude
@@ -107,4 +107,4 @@ jobs:
           claude_args: |
             --max-turns 150
             --append-system-prompt "Before anything else, read .claude/github-bot.md and follow it."
-            --allowedTools "Bash(xcodegen generate),Bash(xcodebuild:*),Bash(xcrun simctl list:*),Bash(.github/scripts/version.sh:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr create --base develop:*)"
+            --allowedTools "Bash(xcodegen generate),Bash(xcodebuild:*),Bash(xcrun simctl list:*),Bash(.github/scripts/version.sh:*),Bash(.github/scripts/check-reuse.sh),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh issue view:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr create --base develop:*)"
