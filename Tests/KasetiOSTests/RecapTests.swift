@@ -298,6 +298,18 @@ struct ArtistListeningTests {
         #expect(try #require(Self.stats(log, name: "A")).favourite?.videoId == "w")
     }
 
+    @Test func minutesBelowOneOnlyForSomeListeningUnderAMinute() throws {
+        #expect(try #require(Self.stats([Self.play("A", seconds: 40)], name: "A")).minutesBelowOne)
+        #expect(try !#require(Self.stats([Self.play("A", seconds: 60)], name: "A")).minutesBelowOne)
+        #expect(try !#require(Self.stats([Self.play("A", seconds: 0)], name: "A")).minutesBelowOne)
+    }
+
+    @Test func favouriteWithoutATitleIsNotOffered() throws {
+        var untitled = Self.play("A", video: "x")
+        untitled.title = " "
+        #expect(try #require(Self.stats([untitled, untitled], name: "A")).favourite == nil)
+    }
+
     @Test func countedSinceDependsOnTheLogsFirstWeek() throws {
         // The log starts with another artist on day 0.
         let early = try #require(Self.stats([Self.play("Z"), Self.play("A", day: 3)], name: "A"))

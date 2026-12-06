@@ -342,7 +342,6 @@ struct ArtistSongsView: View {
 /// "Your listening" on an artist page: plays, minutes and first play from the on-device play log, and the most played song.
 struct ArtistListeningSection: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let artistIds: Set<String>
     let name: String
@@ -351,16 +350,10 @@ struct ArtistListeningSection: View {
         if let stats = self.environment.listening.artistListening(ids: self.artistIds, name: self.name) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Your listening").font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader)
-                let layout = self.dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-                    : AnyLayout(HStackLayout(alignment: .top, spacing: 28))
-                layout {
-                    self.figure(Text(stats.plays, format: .number), caption: String(localized: "listening.playsCaption \(stats.plays)"))
-                    self.figure(Text(stats.minutes, format: .number), caption: String(localized: "listening.minutesCaption \(stats.minutes)"))
-                    self.figure(
-                        Text(stats.firstPlayed.formatted(date: .abbreviated, time: .omitted)),
-                        caption: stats.isCountedSince ? String(localized: "Counted since") : String(localized: "First played")
-                    )
+                // Side by side when they fit, stacked otherwise (large text, narrow window).
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 28) { self.figures(stats) }
+                    VStack(alignment: .leading, spacing: 12) { self.figures(stats) }
                 }
                 if let favourite = stats.favourite {
                     TrackRow(
@@ -377,6 +370,20 @@ struct ArtistListeningSection: View {
             .frame(maxWidth: Platform.isMac ? 760 : .infinity, alignment: .leading)
             .padding(.horizontal, AdaptiveLayout.horizontalPadding)
         }
+    }
+
+    @ViewBuilder
+    private func figures(_ stats: ArtistListening) -> some View {
+        self.figure(Text(stats.plays, format: .number), caption: String(localized: "listening.playsCaption \(stats.plays)"))
+        if stats.minutesBelowOne {
+            self.figure(Text(verbatim: "< 1"), caption: String(localized: "listening.minutesCaption \(1)"))
+        } else {
+            self.figure(Text(stats.minutes, format: .number), caption: String(localized: "listening.minutesCaption \(stats.minutes)"))
+        }
+        let caption = stats.isCountedSince ? String(localized: "Counted since") : String(localized: "First played")
+        let date = stats.firstPlayed.formatted(date: .abbreviated, time: .omitted)
+        self.figure(Text(date), caption: caption)
+            .accessibilityLabel("\(caption) \(date)")
     }
 
     private func figure(_ value: Text, caption: String) -> some View {
