@@ -104,6 +104,20 @@ before you add a third copy.
   three files that look relevant. Do not explore the repository broadly for this.
 - **Reuse scout.** For a task that creates new code (not a bug fix or a text change), Claude Code
   can delegate this lookup to the `reuse-scout` agent (Haiku, read-only).
+- **Refactor candidates: ask first.** When a task runs into code that should be extracted or
+  unified (duplicated logic, parallel types, copies a shared helper would replace), do not
+  refactor on your own, and do not quietly add one more copy either. Stop and ask the user,
+  saying what is duplicated (symbols, paths, number of copies), the extraction you propose, and
+  your recommendation among:
+  1. **Separate PR first**: a `refactor/` PR, then the task on top of it. Best when the refactor
+     touches files outside the task or many call sites.
+  2. **Same PR**: the refactor as its own commit, before the task's commits. Fine when it is
+     small and stays within the files the task touches.
+  3. **Not now**: the task follows the existing pattern, and the PR description lists the
+     candidate under *Refactor candidates* so it is not lost.
+
+  Wait for the answer before writing code that depends on it. In automated runs, where nobody
+  can answer (GitHub Actions), take option 3.
 - **Doc comments.** Give every new non-private type, and every helper added to a system type,
   a one-sentence `///` doc comment saying what it is for. The catalog is built from them.
 - **Regenerate** with `python3 .github/scripts/catalog.py` after adding, renaming or moving
@@ -196,6 +210,8 @@ Include:
   reason (rule 1).
 - **Testing**: what you built and ran, on which platforms and devices.
 - Screenshots for UI changes, on both platforms when the UI differs.
+- **Refactor candidates** (when there are any): duplicated code noticed but left for later, with
+  paths.
 
 ## Project conventions
 

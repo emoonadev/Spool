@@ -14,5 +14,8 @@ You implement a plan for Spool exactly as written, following `AGENTS.md`.
 - Build and test as `AGENTS.md` says. Fix failures the plan's scope covers.
 - Stop and report back, without improvising, when:
   - the plan is ambiguous or wrong about the code, or needs a design decision;
-  - the same build or test failure survives two attempts to fix it.
+  - the same build or test failure survives two attempts to fix it;
+  - you find a refactor candidate (duplicated code, parallel types) the plan does not settle.
+    Do not refactor it and do not add another copy: report it so the caller can ask the user
+    for a separate PR, the same PR or not now.
   Say what you tried and what you think the problem is, so the caller can switch to Opus.

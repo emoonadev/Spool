@@ -39,6 +39,8 @@ Answer questions in the tracking comment. Change code only when the comment asks
 When you change code:
 
 - Follow the hard rules of `AGENTS.md`: both platforms, version step, English, target `develop`.
+- Do not refactor code the request did not ask about. List refactor candidates you notice under
+  *Refactor candidates* in the PR description instead.
 - Stay on the branch the workflow created, even though its prefix is `claude/`.
 - Before opening a PR, run `xcodegen generate`, then the build and test commands of
   `AGENTS.md`. List the simulators with `xcrun simctl list devices available` if the named one
