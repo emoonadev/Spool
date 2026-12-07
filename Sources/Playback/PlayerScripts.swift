@@ -528,6 +528,18 @@ enum PlayerScripts {
             setInterval(apply, 5000);
           })();
 
+          // Unrequested pauses: post their context so the log says who paused (PauseDiagnostics).
+          \(PauseDiagnostics.watcher)
+          __kasetPauseWatch({
+            post: post, adNow: adNow, vis: realVis,
+            isMedia: (t) => !!t && !!t.tagName && /^(VIDEO|AUDIO)$/.test(t.tagName),
+            userActionKey: '__kasetUserActionAt',
+            flags: () => [
+              Date.now() < (window.__kasetBackgroundGuardUntil || 0) ? 'guard' : '',
+              window.__kasetInterrupted ? 'interrupted' : ''
+            ].filter(Boolean).join(',')
+          });
+
           // Keep the page alive while paused: an inaudible AudioContext that is never torn
           // down and is resumed whenever it is interrupted/suspended (spike findings §2).
           let ctx = null;
