@@ -303,6 +303,7 @@ struct PageScriptTests {
             ("playNext", PlayerScripts.playNext(videoId: "abc", afterVideoId: "def", attempt: 1)),
             ("addToQueue", PlayerScripts.addToQueue(videoId: "abc", attempt: 2)),
             ("watchEndpoint", PlayerScripts.watchEndpointScript(videoId: "abc", playlistId: "RDAMVMabc")),
+            ("shuffledPlaylist", PlayerScripts.shuffledPlaylistScript(playlistId: "PLabc")),
             ("audioQualityOverride", PlaybackAudioQualityScripts.playbackAudioQualityOverrideScript),
             ("bufferBootstrap", BufferScripts.bootstrap(extended: true)),
             ("audioQualityBootstrap", PlaybackAudioQualityScripts.playbackAudioQualityBootstrapScript(quality: .high)),

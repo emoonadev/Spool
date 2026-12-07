@@ -69,11 +69,17 @@ enum PlayerScripts {
     /// the caller checks that the track really changed.
     static func watchEndpointScript(videoId: String, playlistId: String?) -> String {
         let list = playlistId.map { ", playlistId: \(self.literal($0))" } ?? ""
-        return """
+        return self.navigateScript(endpointJSON: "{ watchEndpoint: { videoId: \(self.literal(videoId))\(list) } }")
+    }
+
+    /// Sends `endpointJSON` (a JS object literal) to the loaded web app: through `resolveCommand`
+    /// where the page still has it, else through a `yt-navigate` event.
+    private static func navigateScript(endpointJSON: String) -> String {
+        """
         (function () {
           const app = document.querySelector('ytmusic-app');
           if (!app) { return false; }
-          const endpoint = { watchEndpoint: { videoId: \(self.literal(videoId))\(list) } };
+          const endpoint = \(endpointJSON);
           try {
             if (typeof app.resolveCommand === 'function') { app.resolveCommand(endpoint); return 'resolveCommand'; }
           } catch (e) {}
@@ -92,20 +98,7 @@ enum PlayerScripts {
     /// Starts a playlist shuffled, inside the loaded web app (same mechanisms as
     /// `watchEndpointScript`).
     static func shuffledPlaylistScript(playlistId: String) -> String {
-        """
-        (function () {
-          const app = document.querySelector('ytmusic-app');
-          if (!app) { return false; }
-          const endpoint = { watchPlaylistEndpoint: { playlistId: \(self.literal(playlistId)), params: \(self.literal(self.shuffleParams)) } };
-          try {
-            if (typeof app.resolveCommand === 'function') { app.resolveCommand(endpoint); return 'resolveCommand'; }
-          } catch (e) {}
-          try {
-            app.dispatchEvent(new CustomEvent('yt-navigate', { bubbles: true, composed: true, detail: { endpoint: endpoint } }));
-            return 'yt-navigate';
-          } catch (e) { return false; }
-        })();
-        """
+        self.navigateScript(endpointJSON: "{ watchPlaylistEndpoint: { playlistId: \(self.literal(playlistId)), params: \(self.literal(self.shuffleParams)) } }")
     }
 
     /// Names on `ytmusic-app` that look like a navigation entry point; logged when in-page
