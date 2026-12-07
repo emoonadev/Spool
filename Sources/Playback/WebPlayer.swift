@@ -78,7 +78,14 @@ final class WebPlayer: NSObject {
     #if os(iOS)
     @ObservationIgnored private let callObserver = CXCallObserver()
     @ObservationIgnored private var callDelegate: CallDelegate?
+    @ObservationIgnored private var silentPageWatchdog: Task<Void, Never>?
+    @ObservationIgnored private var recoveringSilentPage = false
     #endif
+    /// When a command that pauses was last sent to the page; a suspended page may still hold it unread.
+    @ObservationIgnored private var lastPauseIntent: Date?
+    /// Reloads the silent-page watchdog did since the last heartbeat or foreground.
+    @ObservationIgnored private var silentPageReloads = 0
+    @ObservationIgnored private var silentPageGaveUp = false
     /// A phone call is in progress and playback was paused for it.
     @ObservationIgnored private var isInCall = false
     @ObservationIgnored private var pausedForCall = false
@@ -660,6 +667,7 @@ final class WebPlayer: NSObject {
     }
 
     private func command(_ name: String, argument: String? = nil) {
+        if name == "pause" || (name == "toggle" && self.state.isPlaying) { self.lastPauseIntent = Date() }
         if name == "play" || name == "toggle", !self.isInCall { self.releasePageInterruption() }
         let call = "\(name)(\(argument ?? ""))"
         let js = "window.__kaset ? String(window.__kaset.\(call)) : 'no-page'"
@@ -687,6 +695,8 @@ final class WebPlayer: NSObject {
                     self.log.log("js", "GAP \(Int(now.timeIntervalSince(previous)))s between heartbeats")
                 }
                 self.lastBeat = now
+                self.silentPageReloads = 0
+                self.silentPageGaveUp = false
             }
             if self.isShowingRestoredSession {
                 // Keep the restored track on screen until the page really has a track. The
@@ -1101,6 +1111,12 @@ final class WebPlayer: NSObject {
         if command == "play" || command == "toggle", self.recoverFailedMedia() { return .success }
         if command == "previous" || (command == "next" && self.state.canGoNext) { self.beginTrackChange() }
         self.command(command)
+        #if os(iOS)
+        // A press on a suspended page goes nowhere: wake it (pause never needs this).
+        if command != "pause", !(command == "toggle" && self.state.isPlaying) {
+            Task { await self.wakeSilentPageIfNeeded() }
+        }
+        #endif
         return .success
     }
 
@@ -1186,22 +1202,111 @@ final class WebPlayer: NSObject {
         self.resumedAfterBackgroundPause = true
         self.log.log("bg", "paused by backgrounding: resuming")
 
+        self.resumeInBackground(taskName: "resume-after-background-pause", logTag: "bg")
+    }
+
+    /// Resumes the page from the background: keeps the app awake with a background task, reactivates
+    /// the audio session, then retries `play` until `until` holds (by default the page reports playing).
+    /// With `plays` false it only reactivates the session and releases the page. Stops early when a call
+    /// starts. The task's result tells whether `until` held.
+    @discardableResult
+    private func resumeInBackground(
+        taskName: String,
+        logTag: String,
+        initialDelay: Duration = .zero,
+        plays: Bool = true,
+        until: (@MainActor () -> Bool)? = nil
+    ) -> Task<Bool, Never> {
         var task = UIBackgroundTaskIdentifier.invalid
-        task = UIApplication.shared.beginBackgroundTask(withName: "resume-after-background-pause") {
+        task = UIApplication.shared.beginBackgroundTask(withName: taskName) {
             UIApplication.shared.endBackgroundTask(task)
         }
-        Task {
+        return Task {
+            defer { if task != .invalid { UIApplication.shared.endBackgroundTask(task) } }
+            if initialDelay > .zero { try? await Task.sleep(for: initialDelay) }
             _ = await Task.detached(priority: .userInitiated) { Self.activateAudioSession(configuring: false) }.value
+            guard plays else {
+                self.releasePageInterruption()
+                return true
+            }
             for attempt in 1 ... 4 {
+                if self.isInCall { return false }
                 self.releasePageInterruption()
                 self.command("play")
                 try? await Task.sleep(for: .milliseconds(900))
-                if self.state.isPlaying {
-                    self.log.log("bg", "resumed (attempt \(attempt))")
-                    break
+                if until?() ?? self.state.isPlaying {
+                    self.log.log(logTag, "resumed (attempt \(attempt))")
+                    return true
                 }
             }
-            if task != .invalid { UIApplication.shared.endBackgroundTask(task) }
+            return false
+        }
+    }
+
+    /// Whether the page stopped sending heartbeats while it claims to play: iOS suspended it and the
+    /// audio is silent even though the position (and the lock-screen seek bar) keeps moving.
+    nonisolated static func pageLooksSuspended(
+        isPlaying: Bool,
+        isInCall: Bool,
+        lastBeat: Date?,
+        now: Date,
+        lastPauseIntent: Date? = nil,
+        threshold: TimeInterval = 10
+    ) -> Bool {
+        guard isPlaying, !isInCall, let lastBeat else { return false }
+        // A pause sent after the last beat is probably still queued in the suspended page.
+        if let lastPauseIntent, lastPauseIntent > lastBeat { return false }
+        return now.timeIntervalSince(lastBeat) > threshold
+    }
+
+    /// Whether the watchdog may reload a silent page again in this background session.
+    nonisolated static func allowsSilentPageReload(reloadsSoFar: Int, limit: Int = 2) -> Bool {
+        reloadsSoFar < limit
+    }
+
+    /// Starts the background watchdog that wakes a page iOS suspended while it reports playing.
+    private func startSilentPageWatchdog() {
+        self.silentPageWatchdog?.cancel()
+        self.silentPageWatchdog = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(4))
+                guard !Task.isCancelled, let self else { return }
+                await self.wakeSilentPageIfNeeded()
+            }
+        }
+    }
+
+    private func wakeSilentPageIfNeeded() async {
+        let now = Date()
+        guard !self.recoveringSilentPage,
+              Self.pageLooksSuspended(
+                  isPlaying: self.state.isPlaying,
+                  isInCall: self.isInCall,
+                  lastBeat: self.lastBeat,
+                  now: now,
+                  lastPauseIntent: self.lastPauseIntent
+              )
+        else { return }
+        guard Self.allowsSilentPageReload(reloadsSoFar: self.silentPageReloads) else {
+            if !self.silentPageGaveUp {
+                self.silentPageGaveUp = true
+                self.log.log("bg", "silent page: giving up until foreground")
+            }
+            return
+        }
+        let silence = Int(now.timeIntervalSince(self.lastBeat ?? now))
+        self.log.log("bg", "no page heartbeat for \(silence)s while playing: waking it")
+        self.recoveringSilentPage = true
+        defer { self.recoveringSilentPage = false }
+        let attemptStart = Date()
+        let woke = await self.resumeInBackground(taskName: "wake-silent-page", logTag: "bg") { [weak self] in
+            guard let beat = self?.lastBeat else { return false }
+            return beat > attemptStart
+        }.value
+        if !woke, !Task.isCancelled, !self.isInCall, self.state.isPlaying {
+            self.silentPageReloads += 1
+            self.recover(reason: "silent page in background")
+            self.lastBeat = Date()
         }
     }
 
@@ -1248,13 +1353,13 @@ final class WebPlayer: NSObject {
             let shouldResume = self.pausedForCall
             self.pausedForCall = false
             self.log.log("call", "call ended (resume=\(shouldResume))")
-            Task {
-                // Give the system a moment to hand the audio route back before playing.
-                try? await Task.sleep(for: .milliseconds(800))
-                _ = await Task.detached(priority: .userInitiated) { Self.activateAudioSession(configuring: false) }.value
-                self.releasePageInterruption()
-                if shouldResume { self.command("play") }
-            }
+            // Give the system a moment to hand the audio route back before playing.
+            self.resumeInBackground(
+                taskName: shouldResume ? "resume-after-call" : "release-after-call",
+                logTag: "call",
+                initialDelay: .milliseconds(800),
+                plays: shouldResume
+            )
         }
     }
 
@@ -1298,8 +1403,12 @@ final class WebPlayer: NSObject {
                         self.playingWhenBackgrounded = self.state.isPlaying && !self.isInCall
                         self.backgroundedAt = Date()
                         self.resumedAfterBackgroundPause = false
+                        self.startSilentPageWatchdog()
                     }
                     if label == "willEnterForeground" {
+                        self?.silentPageWatchdog?.cancel()
+                        self?.silentPageReloads = 0
+                        self?.silentPageGaveUp = false
                         self?.playingWhenBackgrounded = false
                         self?.refreshState()
                         self?.callStateChanged()
