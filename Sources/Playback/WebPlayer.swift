@@ -304,6 +304,8 @@ final class WebPlayer: NSObject {
     @ObservationIgnored private var loggedRouterCandidates = false
     /// Increments on every `play`; lets the delayed navigation check tell it was superseded.
     @ObservationIgnored private var playRequest = 0
+    /// The shuffled start running now, so a second tap on the same list does not restart it.
+    @ObservationIgnored private var shuffledStart: ShuffledStart.InFlight?
 
     private func logRouterCandidatesOnce() async {
         guard !self.loggedRouterCandidates else { return }
@@ -373,20 +375,45 @@ final class WebPlayer: NSObject {
         }
     }
 
-    func toggleShuffle() { self.command("shuffle") }
+    func toggleShuffle() {
+        Task { [weak self] in
+            guard let self else { return }
+            let result = await self.commandResult("shuffle")
+            if Self.shuffleUnavailable(result) { self.postShuffleUnavailableNotice() }
+        }
+    }
+
     func cycleRepeat() { self.command("repeat") }
+
+    /// Whether a page answer to `shuffle` / `setShuffle` means shuffle could not be changed.
+    private static func shuffleUnavailable(_ result: String) -> Bool {
+        result.hasPrefix("missing:") || result.hasPrefix("error") || result == "no-page"
+    }
+
+    private func postShuffleUnavailableNotice() {
+        self.postNotice(String(localized: "Shuffle isn't available right now. Playing in order."))
+    }
 
     /// Starts a playlist shuffled: YouTube Music's own shuffle endpoint, so playback starts on a
     /// random track of an already shuffled queue. Falls back to playing the list and turning the
-    /// page's shuffle on, then skipping the first track, when the in-page router is missing.
+    /// page's shuffle on, then skipping the first track, when the endpoint is not usable (the
+    /// in-page router is missing, or the list is one the endpoint cannot shuffle).
     func playShuffled(videoId: String?, playlistId: String) {
+        if let running = self.shuffledStart, running.absorbs(playlistId: playlistId, currentRequest: self.playRequest) {
+            self.log.log("cmd", "shuffled start already running for list=\(playlistId), tap ignored")
+            return
+        }
         self.lastCommandAt = Date()
-        guard videoId == nil, self.hasLoadedPage else {
+        guard ShuffledStart.route(videoId: videoId, playlistId: playlistId, hasLoadedPage: self.hasLoadedPage) == .shuffleEndpoint else {
+            if videoId == nil, self.hasLoadedPage {
+                self.log.log("cmd", "no shuffle endpoint for list=\(playlistId)")
+            }
             self.playThenShuffle(videoId: videoId, playlistId: playlistId)
             return
         }
         self.playRequest &+= 1
         let request = self.playRequest
+        self.shuffledStart = ShuffledStart.InFlight(playlistId: playlistId, request: request)
         let previousVideo = self.state.videoId
         self.webView.evaluateJavaScript(PlayerScripts.shuffledPlaylistScript(playlistId: playlistId)) { [weak self] result, _ in
             Task { @MainActor in
@@ -401,6 +428,8 @@ final class WebPlayer: NSObject {
                 if self.state.videoId == nil || self.state.videoId == previousVideo || self.state.listId != playlistId {
                     self.log.log("cmd", "shuffled start did not take, falling back")
                     self.playThenShuffle(videoId: nil, playlistId: playlistId)
+                } else {
+                    self.shuffledStart = nil
                 }
             }
         }
@@ -409,15 +438,28 @@ final class WebPlayer: NSObject {
     private func playThenShuffle(videoId: String?, playlistId: String) {
         self.play(videoId: videoId, playlistId: playlistId)
         let request = self.playRequest
-        Task {
+        self.shuffledStart = ShuffledStart.InFlight(playlistId: playlistId, request: request)
+        Task { [weak self] in
+            defer {
+                if let self, self.shuffledStart?.request == request { self.shuffledStart = nil }
+            }
             for _ in 0 ..< 20 {
                 try? await Task.sleep(for: .seconds(1))
-                guard request == self.playRequest else { return }
+                guard let self, request == self.playRequest else { return }
                 guard self.state.hasMedia, self.state.isPlaying || self.state.duration > 0 else { continue }
-                if !self.state.isShuffleEnabled { self.toggleShuffle() }
+                let result = await self.commandResult("setShuffle", argument: "true")
+                guard request == self.playRequest else { return }
+                if Self.shuffleUnavailable(result) {
+                    self.log.log("cmd", "shuffle unavailable (\(result)), playing in order")
+                    self.postShuffleUnavailableNotice()
+                    return
+                }
                 // The list started on its first track; shuffle only reorders what follows.
                 if videoId == nil {
-                    try? await Task.sleep(for: .milliseconds(600))
+                    // Wait for the page to confirm shuffle before skipping, up to 2 s.
+                    for _ in 0 ..< 8 where !self.state.isShuffleEnabled {
+                        try? await Task.sleep(for: .milliseconds(250))
+                    }
                     if request == self.playRequest { self.next() }
                 }
                 return
@@ -680,17 +722,24 @@ final class WebPlayer: NSObject {
         self.lastCommandAt = Date()
         if name == "pause" || (name == "toggle" && self.state.isPlaying) { self.lastPauseIntent = Date() }
         if name == "play" || name == "toggle", !self.isInCall { self.releasePageInterruption() }
+        Task { await self.commandResult(name, argument: argument) }
+    }
+
+    /// Runs a page command and returns what the page answered (`no-page`, `nil` or `error: …` included).
+    @discardableResult
+    private func commandResult(_ name: String, argument: String? = nil) async -> String {
+        // Also set here: some callers need the answer and skip `command`.
+        self.lastCommandAt = Date()
         let call = "\(name)(\(argument ?? ""))"
         let js = "window.__kaset ? String(window.__kaset.\(call)) : 'no-page'"
-        Task {
-            let result: String
-            do {
-                result = (try await self.webView.evaluateJavaScript(js) as? String) ?? "nil"
-            } catch {
-                result = "error: \(error.localizedDescription)"
-            }
-            self.log.log("cmd", "\(call) → \(result)")
+        let result: String
+        do {
+            result = (try await self.webView.evaluateJavaScript(js) as? String) ?? "nil"
+        } catch {
+            result = "error: \(error.localizedDescription)"
         }
+        self.log.log("cmd", "\(call) → \(result)")
+        return result
     }
 
     // MARK: - Page messages

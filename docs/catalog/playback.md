@@ -28,6 +28,8 @@
 - `PlayerScripts` (enum) | Playback/PlayerScripts.swift | JavaScript for the playback page (`music.youtube.com`, full desktop player, hidden 1×1). | #playback #script
 - `QueueReorderPlan` (struct) | Playback/QueueReorderPlan.swift | How to realise "move this Up Next entry here" with the only two queue primitives the page offers: *Play next* (inserts right after the current track) and *Add to queue* (appends). | #playback
 - `QueueReorderPlan.Mode` (enum) | Playback/QueueReorderPlan.swift | How a queue reorder re-inserts tracks in the web player: at the front with Play next, or at the end with Add to queue. | #playback
+- `ShuffledStart` (enum) | Playback/ShuffledStart.swift | How a "play shuffled" request starts, and the bookkeeping that keeps a second tap from restarting it. | #playback
+- `ShuffledStart.InFlight` (struct) | Playback/ShuffledStart.swift | A shuffled start that is still running for one list and one play request. | #playback
 - `WebPlayer` (class) | Playback/WebPlayer.swift | The playback engine: a hidden `music.youtube.com` web view that owns the queue. | #playback
 - `WebViewHost` (struct) | Playback/WebViewHost.swift | SwiftUI wrapper that embeds the shared WKWebView hosting the YouTube Music player on iOS. | #playback
 - `YouTubeCaptionTrack` (struct) | Playback/YouTubePlaybackOptions.swift | A caption track of the video. | #playback #youtube

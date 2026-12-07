@@ -51,7 +51,7 @@ struct PageScriptTests {
         #expect(context.evaluateScript("typeof window.__kaset").toString() == "object")
         #expect(context.evaluateScript("__posts.length > 0 && __posts[0].kind").toString() == "boot")
         for command in ["play", "pause", "toggle", "next", "previous", "seek", "state",
-                        "playQueueIndex", "removeQueueIndexAsync", "inspectQueue", "health", "shuffle", "repeat", "setInterrupted", "setBackgroundGuard"]
+                        "playQueueIndex", "removeQueueIndexAsync", "inspectQueue", "health", "shuffle", "setShuffle", "repeat", "setInterrupted", "setBackgroundGuard"]
         {
             #expect(
                 context.evaluateScript("typeof window.__kaset.\(command)").toString() == "function",
@@ -85,6 +85,8 @@ struct PageScriptTests {
         // Track-only checks wait for a track instead of failing.
         #expect(byId["queue"]?.status == .needsTrack)
         #expect(byId["menu"]?.status == .needsTrack)
+        #expect(byId["shuffle"]?.status == .needsTrack)
+        #expect(byId["shuffleState"]?.status == .needsTrack)
         #expect(report.failing.allSatisfy { !$0.needsTrack })
     }
 
@@ -296,6 +298,71 @@ struct PageScriptTests {
         let items = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]])
         #expect(items.map { $0["videoId"] as? String } == ["DEEP", "TOP", "", "SNAKE"])
         #expect(context.exception == nil, "page script threw: \(context.exception?.toString() ?? "")")
+    }
+
+    /// A context whose `document.querySelector` answers from `elements` (keyed by selector).
+    private func makeShuffleContext(elements: String) -> JSContext {
+        let context = self.makeContext()
+        context.evaluateScript("""
+        var __calls = [];
+        var __elements = \(elements);
+        document.querySelector = function (selector) { return __elements[selector] || null; };
+        """)
+        context.evaluateScript(PlayerScripts.page)
+        return context
+    }
+
+    private static let queueElement = """
+    { queue: { shuffle: function () { __calls.push('queue.shuffle'); } } }
+    """
+
+    @Test func shuffleFallsBackToTheQueueWhenTheButtonAndPlayerBarAreGone() {
+        let context = self.makeShuffleContext(elements: "{ 'ytmusic-player-queue': \(Self.queueElement) }")
+        #expect(context.evaluateScript("window.__kaset.shuffle()").toString() == "queue-shuffle")
+        #expect(context.evaluateScript("__calls.join(',')").toString() == "queue.shuffle")
+        #expect(context.exception == nil)
+    }
+
+    @Test func shufflePrefersThePlayerBarHandlerOverTheQueue() {
+        let context = self.makeShuffleContext(elements: """
+        { 'ytmusic-miniplayer': { tagName: 'YTMUSIC-MINIPLAYER', onShuffleButtonClick: function () { __calls.push('bar'); } },
+          'ytmusic-player-queue': \(Self.queueElement) }
+        """)
+        #expect(context.evaluateScript("window.__kaset.shuffle()").toString() == "component")
+        #expect(context.evaluateScript("__calls.join(',')").toString() == "bar")
+        #expect(context.exception == nil)
+    }
+
+    @Test func shuffleStillClicksTheButtonFirst() {
+        let context = self.makeShuffleContext(elements: """
+        { 'ytmusic-player-bar': {
+            querySelector: function (sel) {
+              return sel === '.shuffle' ? { click: function () { __calls.push('click'); }, getAttribute: function () { return null; },
+                hasAttribute: function () { return false; }, classList: { contains: function () { return false; } } } : null;
+            },
+            onShuffleButtonClick: function () { __calls.push('bar'); } },
+          'ytmusic-player-queue': \(Self.queueElement) }
+        """)
+        #expect(context.evaluateScript("window.__kaset.shuffle()").toString() == "clicked")
+        #expect(context.evaluateScript("__calls.join(',')").toString() == "click")
+        #expect(context.exception == nil)
+    }
+
+    @Test func setShuffleOnlyTogglesWhenNeeded() {
+        // Already on: nothing to do.
+        let on = self.makeShuffleContext(elements: """
+        { 'ytmusic-player-bar': { tagName: 'YTMUSIC-PLAYER-BAR', querySelector: function () { return null; }, shuffleOn: true, onShuffleButtonClick: function () { __calls.push('bar'); } } }
+        """)
+        #expect(on.evaluateScript("window.__kaset.setShuffle(true)").toString() == "already")
+        #expect(on.evaluateScript("__calls.length").toInt32() == 0)
+        // Off, and only the queue can toggle it.
+        let off = self.makeShuffleContext(elements: "{ 'ytmusic-player-queue': \(Self.queueElement) }")
+        #expect(off.evaluateScript("window.__kaset.setShuffle(true)").toString() == "queue-shuffle")
+        #expect(off.evaluateScript("window.__kaset.setShuffle('true')").toString() == "queue-shuffle")
+        // Nothing on the page.
+        let none = self.makeShuffleContext(elements: "{}")
+        #expect(none.evaluateScript("window.__kaset.setShuffle(true)").toString() == "missing:shuffle")
+        #expect(none.exception == nil)
     }
 
     @Test func injectedScriptsAreSyntacticallyValid() {
