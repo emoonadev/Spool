@@ -356,13 +356,32 @@ struct PageScriptTests {
         #expect(on.evaluateScript("window.__kaset.setShuffle(true)").toString() == "already")
         #expect(on.evaluateScript("__calls.length").toInt32() == 0)
         // Off, and only the queue can toggle it.
-        let off = self.makeShuffleContext(elements: "{ 'ytmusic-player-queue': \(Self.queueElement) }")
+        let off = self.makeShuffleContext(elements: """
+        { 'ytmusic-player-queue': { queue: { shuffle: function () { __calls.push('queue.shuffle'); },
+          store: { getState: function () { return { shuffleOn: false }; } } } } }
+        """)
         #expect(off.evaluateScript("window.__kaset.setShuffle(true)").toString() == "queue-shuffle")
         #expect(off.evaluateScript("window.__kaset.setShuffle('true')").toString() == "queue-shuffle")
         // Nothing on the page.
         let none = self.makeShuffleContext(elements: "{}")
-        #expect(none.evaluateScript("window.__kaset.setShuffle(true)").toString() == "missing:shuffle")
+        #expect(none.evaluateScript("window.__kaset.setShuffle(true)").toString() == "unknown")
+        #expect(none.evaluateScript("window.__kaset.shuffle()").toString() == "missing:shuffle")
         #expect(none.exception == nil)
+    }
+
+    @Test func setShuffleLeavesAnUnreadableStateAlone() {
+        // No readable state at all: toggling could turn shuffle off.
+        let context = self.makeShuffleContext(elements: "{ 'ytmusic-player-queue': \(Self.queueElement) }")
+        #expect(context.evaluateScript("window.__kaset.setShuffle(true)").toString() == "unknown")
+        #expect(context.evaluateScript("__calls.length").toInt32() == 0)
+        // A store that only says shuffle is available is not a shuffle state.
+        let store = self.makeShuffleContext(elements: """
+        { 'ytmusic-player-queue': { queue: { shuffle: function () { __calls.push('queue.shuffle'); },
+          store: { getState: function () { return { shuffleAvailable: true, nested: { shuffleEnabled: true } }; } } } } }
+        """)
+        #expect(store.evaluateScript("window.__kaset.setShuffle(true)").toString() == "unknown")
+        #expect(store.evaluateScript("__calls.length").toInt32() == 0)
+        #expect(store.exception == nil)
     }
 
     @Test func injectedScriptsAreSyntacticallyValid() {

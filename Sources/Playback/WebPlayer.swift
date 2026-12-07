@@ -391,7 +391,7 @@ final class WebPlayer: NSObject {
     }
 
     private func postShuffleUnavailableNotice() {
-        self.postNotice(String(localized: "Shuffle isn't available right now. Playing in order."))
+        self.postNotice(String(localized: "Shuffle isn't available right now."))
     }
 
     /// Starts a playlist shuffled: YouTube Music's own shuffle endpoint, so playback starts on a
@@ -399,7 +399,7 @@ final class WebPlayer: NSObject {
     /// page's shuffle on, then skipping the first track, when the endpoint is not usable (the
     /// in-page router is missing, or the list is one the endpoint cannot shuffle).
     func playShuffled(videoId: String?, playlistId: String) {
-        if let running = self.shuffledStart, running.absorbs(playlistId: playlistId, currentRequest: self.playRequest) {
+        if let running = self.shuffledStart, running.absorbs(playlistId: playlistId, currentRequest: self.playRequest, now: Date()) {
             self.log.log("cmd", "shuffled start already running for list=\(playlistId), tap ignored")
             return
         }
@@ -413,7 +413,7 @@ final class WebPlayer: NSObject {
         }
         self.playRequest &+= 1
         let request = self.playRequest
-        self.shuffledStart = ShuffledStart.InFlight(playlistId: playlistId, request: request)
+        self.shuffledStart = ShuffledStart.InFlight(playlistId: playlistId, request: request, startedAt: Date())
         let previousVideo = self.state.videoId
         self.webView.evaluateJavaScript(PlayerScripts.shuffledPlaylistScript(playlistId: playlistId)) { [weak self] result, _ in
             Task { @MainActor in
@@ -438,7 +438,7 @@ final class WebPlayer: NSObject {
     private func playThenShuffle(videoId: String?, playlistId: String) {
         self.play(videoId: videoId, playlistId: playlistId)
         let request = self.playRequest
-        self.shuffledStart = ShuffledStart.InFlight(playlistId: playlistId, request: request)
+        self.shuffledStart = ShuffledStart.InFlight(playlistId: playlistId, request: request, startedAt: Date())
         Task { [weak self] in
             defer {
                 if let self, self.shuffledStart?.request == request { self.shuffledStart = nil }
@@ -447,7 +447,11 @@ final class WebPlayer: NSObject {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, request == self.playRequest else { return }
                 guard self.state.hasMedia, self.state.isPlaying || self.state.duration > 0 else { continue }
-                let result = await self.commandResult("setShuffle", argument: "true")
+                var result = await self.commandResult("setShuffle", argument: "true")
+                if result == "unknown" {
+                    // The page cannot tell its shuffle state: trust the mirrored one, else toggle.
+                    result = self.state.isShuffleEnabled ? "already" : await self.commandResult("shuffle")
+                }
                 guard request == self.playRequest else { return }
                 if Self.shuffleUnavailable(result) {
                     self.log.log("cmd", "shuffle unavailable (\(result)), playing in order")

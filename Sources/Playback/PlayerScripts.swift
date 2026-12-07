@@ -322,8 +322,8 @@ enum PlayerScripts {
             const qq = q && q.queue;
             return qq && typeof qq.shuffle === 'function' ? qq : null;
           };
-          const SHUFFLE_KEYS = /shuffle/i;
-          // A boolean whose key mentions shuffle, in the queue store's state (two levels deep).
+          const SHUFFLE_KEYS = ['shuffleOn', 'isShuffleOn', 'isShuffled', 'shuffled'];
+          // A boolean under one of the exact shuffle keys, in the queue store's state (two levels deep).
           const storeShuffle = () => {
             try {
               const q = document.querySelector('ytmusic-player-queue');
@@ -333,7 +333,7 @@ enum PlayerScripts {
               const scan = (o, depth) => {
                 for (const k of Object.keys(o)) {
                   const v = o[k];
-                  if (SHUFFLE_KEYS.test(k) && typeof v === 'boolean') { return v; }
+                  if (SHUFFLE_KEYS.indexOf(k) !== -1 && typeof v === 'boolean') { return v; }
                   if (depth < 2 && v && typeof v === 'object') {
                     const found = scan(v, depth + 1);
                     if (found !== null) { return found; }
@@ -352,9 +352,7 @@ enum PlayerScripts {
             }
             const hosts = shuffleHosts();
             for (const el of hosts) {
-              for (const key of ['shuffleOn', 'shuffleEnabled']) {
-                if (typeof el[key] === 'boolean') { return { on: el[key], via: el.tagName.toLowerCase() + '.' + key }; }
-              }
+              if (typeof el.shuffleOn === 'boolean') { return { on: el.shuffleOn, via: el.tagName.toLowerCase() + '.shuffleOn' }; }
             }
             const stored = storeShuffle();
             if (stored !== null) { return { on: stored, via: 'queue-store' }; }
@@ -927,7 +925,9 @@ enum PlayerScripts {
             // Turns shuffle on or off, toggling only when the page is not already there.
             setShuffle: (on) => {
               const want = on === true || on === 'true';
-              if (shuffleOn() === want) { return 'already'; }
+              const now = shuffleOn();
+              if (now === null) { return 'unknown'; }
+              if (now === want) { return 'already'; }
               return toggleShuffle();
             },
             repeat: () => { const b = repeatButton(); if (!b) { return 'missing:repeat'; } b.click(); return 'clicked'; },

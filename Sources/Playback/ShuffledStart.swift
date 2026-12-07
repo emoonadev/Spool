@@ -25,10 +25,16 @@ enum ShuffledStart {
         let playlistId: String
         /// The `playRequest` the start belongs to.
         let request: Int
+        /// When the start began; a tap long after it is a retry, not a double tap.
+        let startedAt: Date
+
+        /// Seconds after which a tap on the same list starts over instead of being ignored.
+        static let window: TimeInterval = 4
 
         /// Whether a new tap on `playlistId` is the same start still running, and should be ignored.
-        func absorbs(playlistId: String, currentRequest: Int) -> Bool {
+        func absorbs(playlistId: String, currentRequest: Int, now: Date) -> Bool {
             self.playlistId == playlistId && self.request == currentRequest
+                && now.timeIntervalSince(self.startedAt) < Self.window
         }
     }
 }

@@ -3260,12 +3260,12 @@
         }
       }
     },
-    "Shuffle isn't available right now. Playing in order." : {
+    "Shuffle isn't available right now." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La lecture aléatoire n'est pas disponible pour le moment. Lecture dans l'ordre."
+            "value" : "La lecture aléatoire n'est pas disponible pour le moment."
           }
         }
       }

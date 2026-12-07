@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import KasetiOS
@@ -14,10 +15,13 @@ struct ShuffledStartTests {
         #expect(ShuffledStart.route(videoId: nil, playlistId: "RDTMAK5uy_x", hasLoadedPage: true) == .playThenShuffle)
     }
 
-    @Test func aTapOnTheRunningStartIsAbsorbed() {
-        let running = ShuffledStart.InFlight(playlistId: "PLabc", request: 4)
-        #expect(running.absorbs(playlistId: "PLabc", currentRequest: 4))
-        #expect(!running.absorbs(playlistId: "PLother", currentRequest: 4))
-        #expect(!running.absorbs(playlistId: "PLabc", currentRequest: 5))
+    @Test func aTapOnTheRunningStartIsAbsorbedOnlyBriefly() {
+        let start = Date()
+        let running = ShuffledStart.InFlight(playlistId: "PLabc", request: 4, startedAt: start)
+        let soon = start.addingTimeInterval(1)
+        #expect(running.absorbs(playlistId: "PLabc", currentRequest: 4, now: soon))
+        #expect(!running.absorbs(playlistId: "PLother", currentRequest: 4, now: soon))
+        #expect(!running.absorbs(playlistId: "PLabc", currentRequest: 5, now: soon))
+        #expect(!running.absorbs(playlistId: "PLabc", currentRequest: 4, now: start.addingTimeInterval(5)))
     }
 }
