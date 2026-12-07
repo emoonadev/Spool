@@ -14,7 +14,7 @@ Descriptions come from `///` doc comments; give every new non-private type one.
 | [api](api.md) | InnerTube clients and requests | 18 |
 | [parsers](parsers.md) | InnerTube JSON parsers | 35 |
 | [models](models.md) | Models | 76 |
-| [playback](playback.md) | Playback engines and state | 29 |
+| [playback](playback.md) | Playback engines and state | 33 |
 | [app](app.md) | App entry, environment, platform helpers | 102 |
 | [ui](ui.md) | Shared UI components and SwiftUI extensions | 38 |
 | [features](features.md) | Feature screens | 153 |
