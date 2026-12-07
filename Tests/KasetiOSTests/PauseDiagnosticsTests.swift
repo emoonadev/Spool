@@ -32,10 +32,17 @@ struct PauseDiagnosticsTests {
         }
         #expect(line(["userMs": 500]) == nil)
         #expect(line(["inputMs": 800]) == nil)
-        #expect(line(["msAct": "pause", "msActMs": 300]) == nil)
         #expect(line([:]) { $0.commandAge = 1.0 } == nil)
         #expect(line([:]) { $0.remoteAge = 0.5 } == nil)
         #expect(line([:]) { $0.trackChangeAge = -0.8 } == nil)
+    }
+
+    @Test func pauseFromTheSystemHandlerIsLoggedWithItsAge() throws {
+        let line = try #require(PauseDiagnostics.logLine(
+            self.page.merging(["msAct": "pause", "msActMs": 300]) { $1 }, native: self.native
+        ))
+        #expect(line.contains("msAct=pause@0.3s"))
+        #expect(line.contains("out=bluetooth#93"))
     }
 
     @Test func olderActionsDoNotExplainAPause() throws {

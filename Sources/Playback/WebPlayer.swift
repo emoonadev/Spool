@@ -837,13 +837,10 @@ final class WebPlayer: NSObject {
 
     /// What the app knew at `date` (the moment of a pause), for the `[pause]` line.
     private func pauseContext(at date: Date) -> PauseDiagnostics.NativeContext {
-        PauseDiagnostics.NativeContext(
+        PauseDiagnostics.NativeContext.current(
             commandAge: PauseDiagnostics.age(of: self.lastCommandAt, at: date),
             remoteAge: PauseDiagnostics.age(of: self.lastRemoteCommand, at: date),
-            trackChangeAge: PauseDiagnostics.age(of: self.lastTrackChangeAt, at: date),
-            appState: DeviceContext.appState,
-            output: DeviceContext.audioOutput,
-            system: DeviceContext.lockState
+            trackChangeAge: PauseDiagnostics.age(of: self.lastTrackChangeAt, at: date)
         )
     }
 
@@ -926,7 +923,6 @@ final class WebPlayer: NSObject {
     /// Brings playback back after a page failure: same track, same list, same position.
     /// Rate limited so a persistent failure cannot loop.
     func recover(reason: String) {
-        self.lastCommandAt = Date()
         let now = Date()
         // Reloading without a network fails and throws away what the page had buffered; wait for
         // the network instead (`networkReturned`).
@@ -936,6 +932,7 @@ final class WebPlayer: NSObject {
             return
         }
         guard now.timeIntervalSince(self.lastRecovery) > 15 else { return }
+        self.lastCommandAt = now
         guard let videoId = self.state.videoId else {
             self.webView.reload()
             return

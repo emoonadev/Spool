@@ -15,6 +15,15 @@ enum PauseDiagnostics {
         var appState: String
         var output: String
         var system: String
+
+        /// The context with the device facts (app state, audio output, lock state) read now.
+        @MainActor
+        static func current(commandAge: TimeInterval?, remoteAge: TimeInterval?, trackChangeAge: TimeInterval?) -> Self {
+            Self(
+                commandAge: commandAge, remoteAge: remoteAge, trackChangeAge: trackChangeAge,
+                appState: DeviceContext.appState, output: DeviceContext.audioOutput, system: DeviceContext.lockState
+            )
+        }
     }
 
     /// Seconds from `date` to `now`, or `nil` when `date` is `.distantPast` (never happened).
@@ -28,8 +37,8 @@ enum PauseDiagnostics {
     }
 
     /// The `[pause]` line for a `pausectx` message, or `nil` when the pause is explained
-    /// (recent app command, remote command, page input, Media Session action, track change,
-    /// or the end of the track).
+    /// (recent app command, remote command, page input, track change, or the end of the track).
+    /// A recent page Media Session action does not explain it: it comes from the system.
     static func logLine(_ page: [String: Any], native: NativeContext) -> String? {
         func number(_ key: String) -> Double? { (page[key] as? NSNumber)?.doubleValue }
         func text(_ key: String) -> String {
@@ -44,7 +53,7 @@ enum PauseDiagnostics {
         let userAge = number("userMs").map { $0 / 1000 }
         let inputAge = number("inputMs").map { $0 / 1000 }
         let actionAge = number("msActMs").map { $0 / 1000 }
-        let recent = [userAge, inputAge, actionAge, native.commandAge, native.remoteAge]
+        let recent = [userAge, inputAge, native.commandAge, native.remoteAge]
         if recent.contains(where: { ($0 ?? -1) >= 0 && ($0 ?? -1) < self.explainedWindow }) { return nil }
         if let change = native.trackChangeAge, abs(change) < self.explainedWindow { return nil }
         let ct = number("ct") ?? 0

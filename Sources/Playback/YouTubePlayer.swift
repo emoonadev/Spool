@@ -165,7 +165,6 @@ final class YouTubePlayer: NSObject {
     /// The reloaded page does not replay the ad break it was interrupted by. At most once every
     /// 2 minutes per video, so an ad that comes back does not cause a reload loop.
     private func reloadPastAd() {
-        self.lastCommandAt = Date()
         guard let video = self.state.video else { return }
         if let last = self.lastAdReload, last.videoId == video.videoId, Date().timeIntervalSince(last.at) < 120 {
             self.log.log("ad", "reload skipped: already reloaded \(video.videoId) recently")
@@ -377,11 +376,10 @@ final class YouTubePlayer: NSObject {
             self.log.log("yt", "page script booted \(message["path"] as? String ?? "")")
         case "pausectx":
             let pausedAt = PauseDiagnostics.pauseDate(message, receivedAt: Date())
-            let native = PauseDiagnostics.NativeContext(
+            let native = PauseDiagnostics.NativeContext.current(
                 commandAge: PauseDiagnostics.age(of: self.lastCommandAt, at: pausedAt),
                 remoteAge: nil,  // remote commands reach this player through `command`, already counted
-                trackChangeAge: PauseDiagnostics.age(of: self.lastTrackChangeAt, at: pausedAt),
-                appState: DeviceContext.appState, output: DeviceContext.audioOutput, system: DeviceContext.lockState
+                trackChangeAge: PauseDiagnostics.age(of: self.lastTrackChangeAt, at: pausedAt)
             )
             if let line = PauseDiagnostics.logLine(message, native: native) { self.log.log("pause", "video \(line)") }
         case "ms":
