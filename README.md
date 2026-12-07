@@ -66,7 +66,7 @@ The macOS app (macOS 26, Apple silicon and Intel) and an iPhone / iPad `.ipa` ar
 - **Mac:** open the DMG and drag Spool to Applications.
 - **iPhone / iPad:** no Xcode needed, see [Install on iPhone without Xcode](#install-on-iphone-without-xcode).
 
-The app is not notarized, so on first launch right-click Spool and choose **Open** (or go to System Settings → Privacy &amp; Security → **Open Anyway**), or run `xattr -dr com.apple.quarantine /Applications/Spool.app`.
+The Mac app is signed with a Developer ID and notarized by Apple, so it opens like any other app. If a release's notes say it is **not notarized** (built without the signing keys), right-click Spool and choose **Open** the first time (or go to System Settings → Privacy &amp; Security → **Open Anyway**), or run `xattr -dr com.apple.quarantine /Applications/Spool.app`.
 
 ## Install on iPhone without Xcode
 
@@ -284,6 +284,38 @@ it. Run
 Run the checks on GitHub rather than on your own Mac: their test host is the app itself, with its
 settings and Keychain. Only runs of `develop` use the test account; pull requests are checked as a
 guest.
+
+### Releases
+
+Every day, [`sync-main.yml`](.github/workflows/sync-main.yml) fast-forwards `main` to `develop` when
+CI is green and triggers [`release.yml`](.github/workflows/release.yml). It builds the Mac app,
+re-signs it with a Developer ID certificate (hardened runtime, secure timestamp), notarizes and
+staples the app and the DMG, and builds the unsigned iOS `.ipa`. The signing steps live in
+[`.github/scripts/macos-sign.sh`](.github/scripts/macos-sign.sh). Without the signing secrets the
+release falls back to an ad-hoc, non-notarized Mac build, and the release notes say so. Dry runs
+(*Release* with `dry_run`) follow the same rule, so they test the signing setup without releasing.
+
+Add these as repository secrets (Settings → Secrets and variables → Actions). Set all six or none:
+a partial set fails the release.
+
+| Secret | Content |
+| --- | --- |
+| `MACOS_CERT_P12_BASE64` | Developer ID Application certificate and its private key, exported as .p12, base64 |
+| `MACOS_CERT_PASSWORD` | the .p12 export password |
+| `APPLE_TEAM_ID` | 10-character Team ID (developer.apple.com → Account → Membership details) |
+| `NOTARY_KEY_ID` | App Store Connect API key ID |
+| `NOTARY_ISSUER_ID` | App Store Connect API issuer ID |
+| `NOTARY_KEY_P8_BASE64` | the downloaded `AuthKey_<ID>.p8`, base64 |
+
+- **Certificate.** Only the Account Holder can create a Developer ID Application certificate: Xcode
+  → Settings → Accounts → Manage Certificates → **+** → Developer ID Application (or the
+  Certificates page on developer.apple.com with a CSR from Keychain Access). In Keychain Access,
+  *My Certificates*, select the certificate **with its private key**, Export → .p12, set a password.
+  Then `base64 -i DeveloperID.p12 | gh secret set MACOS_CERT_P12_BASE64`.
+- **API key.** App Store Connect → Users and Access → Integrations → App Store Connect API → Team
+  Keys → **+**, access **Developer**. Note the Key ID and the Issuer ID, and download the .p8 (only
+  once): `base64 -i AuthKey_XXXX.p8 | gh secret set NOTARY_KEY_P8_BASE64`.
+- Never commit the .p12 or the .p8, and delete the local copies once they are stored.
 
 See the [roadmap](ROADMAP.md) for what is planned next.
 
