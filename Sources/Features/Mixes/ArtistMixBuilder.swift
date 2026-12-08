@@ -179,6 +179,18 @@ struct ArtistMixBuilder {
         Set(await self.recentHistorySongs().map(\.videoId))
     }
 
+    /// How often each artist with a navigable id appears on `songs`, most played first (ties in no fixed order).
+    static func historyArtistCounts(_ songs: [Song]) -> [(artist: MixArtist, count: Int)] {
+        var counts: [String: (artist: MixArtist, count: Int)] = [:]
+        for song in songs {
+            for artist in song.artists where artist.hasNavigableId {
+                let mixArtist = MixArtist(artist)
+                counts[mixArtist.id, default: (mixArtist, 0)].count += 1
+            }
+        }
+        return counts.values.sorted { $0.count > $1.count }
+    }
+
     /// The first page of the history without touching the History screen's pagination.
     func recentHistorySongs() async -> [Song] {
         guard let data = try? await self.client.request(
