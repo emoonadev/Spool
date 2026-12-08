@@ -38,9 +38,16 @@ final class MixEditorModel {
         self.generatedDraft = mix
     }
 
-    /// Whether the name, the artists or the options differ from the mix Describe a Mix generated.
+    /// Whether the name, the artists or the options differ from the mix Describe a Mix generated; artist photos, which load after the editor opens, do not count.
     var hasEditsSinceGenerated: Bool {
-        self.generatedDraft.map { $0 != self.mix } ?? false
+        guard let draft = self.generatedDraft else { return false }
+        return Self.withoutPhotos(draft) != Self.withoutPhotos(self.mix)
+    }
+
+    private static func withoutPhotos(_ mix: ArtistMix) -> ArtistMix {
+        var mix = mix
+        mix.artists = mix.artists.map { MixArtist(id: $0.id, name: $0.name, thumbnailURL: nil) }
+        return mix
     }
 
     var canSave: Bool { !self.mix.artists.isEmpty && !self.isSaving }

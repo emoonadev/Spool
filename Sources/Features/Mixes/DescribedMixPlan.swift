@@ -190,9 +190,10 @@ enum DescribedMixLanguages {
             guard self.english.localizedString(forLanguageCode: code) != nil else { continue }
             // The sentence's own language counts only when the sentence names it.
             if Self.canonical(code) == own, !self.normalizedNames(of: code).contains(where: { normalizedSentence.contains($0) }) { continue }
-            result.append(code)
+            // Folded codes, so "nb" from the model and "Norwegian" in the sentence make one group.
+            if !result.contains(Self.canonical(code)) { result.append(Self.canonical(code)) }
         }
-        for code in self.named(in: sentence) where !result.contains(code) { result.append(code) }
+        for code in self.named(in: sentence).map(Self.canonical) where !result.contains(code) { result.append(code) }
         return Array(result.prefix(self.maxLanguages))
     }
 
@@ -221,6 +222,14 @@ enum DescribedMixLanguages {
     /// Endings a language word can take in a sentence ("francaises", "italienne").
     private static let wordEndings: Set<String> = ["", "s", "e", "es", "ne", "nes"]
 
+    /// Whether a sentence's word is the language name, possibly inflected ("francaises", "grecques", "turque").
+    private static func isForm(_ token: String, of name: String) -> Bool {
+        if token.hasPrefix(name), Self.wordEndings.contains(String(token.dropFirst(name.count))) { return true }
+        // French "-c" adjectives turn into "-que" in the feminine: grec gives grecque, turc gives turque.
+        guard name.hasSuffix("c") else { return false }
+        return [name, String(name.dropLast())].contains { token == $0 + "que" || token == $0 + "ques" }
+    }
+
     /// Codes of the languages a sentence names (Spanish, espagnol, française, Israeli...), in order of appearance.
     static func named(in sentence: String) -> [String] {
         let tokens = ArtistListening.normalized(sentence).split { !$0.isLetter }.map(String.init)
@@ -229,9 +238,7 @@ enum DescribedMixLanguages {
             var code = Self.demonyms[token]
             if code == nil {
                 code = Self.languageWords.first { entry in
-                    entry.names.contains { name in
-                        token.hasPrefix(name) && Self.wordEndings.contains(String(token.dropFirst(name.count)))
-                    }
+                    entry.names.contains { Self.isForm(token, of: $0) }
                 }?.code
             }
             if let code, !result.contains(code) { result.append(code) }

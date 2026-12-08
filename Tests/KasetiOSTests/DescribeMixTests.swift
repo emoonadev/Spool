@@ -222,6 +222,18 @@ struct DescribeMixTests {
         #expect(DescribedMixLanguages.matches([Self.song("Jeg har aldri sett noe så vakkert som deg", [])], languageCode: "nb"))
     }
 
+    @Test func norwegianFromTheModelAndTheSentenceMakeOneGroup() {
+        #expect(DescribedMixLanguages.resolve(["nb"], sentence: "calm Norwegian songs") == ["no"])
+        let plan = Self.plan(sentence: "calm Norwegian songs", searches: ["night"], languages: ["nb"], mood: "calm")
+        #expect(plan.groups.map(\.languageCode) == ["no"])
+    }
+
+    @Test func frenchQueFormsNameALanguage() {
+        #expect(DescribedMixLanguages.named(in: "de la musique grecque et des chansons turques") == ["el", "tr"])
+        #expect(DescribedMixLanguages.named(in: "un air grec, un rythme turc") == ["el", "tr"])
+        #expect(DescribedMixLanguages.named(in: "une musique pour la nuit, des classiques et du rock").isEmpty)
+    }
+
     @Test func languagesKeepEnglishWhenTheSentenceNamesIt() {
         let named = DescribedMixLanguages.resolve(["Hebrew", "English"], sentence: "calm Hebrew and English songs")
         #expect(named == ["he", "en"])

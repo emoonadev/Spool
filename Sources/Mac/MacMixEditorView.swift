@@ -4,7 +4,7 @@ import SwiftUI
 /// The mix editor as a macOS sheet: the mix (name, options, picked artists) in a grouped form
 /// on the left, an artist browser (search field, suggestions, results) on the right, and the
 /// sheet's buttons at the bottom trailing edge, the default one bound to Return and Cancel to
-/// Escape.
+/// Escape (Back, for a mix made by Describe a Mix).
 struct MacMixEditorView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
@@ -30,7 +30,7 @@ struct MacMixEditorView: View {
         .frame(minWidth: 780, idealWidth: 840, minHeight: 560, idealHeight: 640)
         .mixEditorDialogs(model: self.model) { self.dismiss() }
         .confirmsTryAgain(isPresented: self.$isConfirmingTryAgain) { self.described?.tryAgain() }
-        .interactiveDismissDisabled(self.model.isSaving)
+        .interactiveDismissDisabled(self.model.isSaving || self.described != nil)
         .task {
             await self.model.loadArtistPhotos(environment: self.environment)
             await self.model.loadSuggestions(environment: self.environment)
@@ -66,7 +66,9 @@ struct MacMixEditorView: View {
     private var footer: some View {
         HStack(spacing: 12) {
             if let described = self.described {
+                // Escape goes back to the sentence, so it never drops a generated mix.
                 Button("Back", action: described.back)
+                    .keyboardShortcut(.cancelAction)
                     .disabled(self.model.isSaving)
                 Button("Try Again", systemImage: "arrow.clockwise") {
                     if self.model.hasEditsSinceGenerated { self.isConfirmingTryAgain = true } else { described.tryAgain() }
@@ -82,7 +84,7 @@ struct MacMixEditorView: View {
                     .controlSize(.small)
             }
             Button("Cancel", role: .cancel) { self.dismiss() }
-                .keyboardShortcut(.cancelAction)
+                .keyboardShortcut(self.described == nil ? KeyboardShortcut.cancelAction : nil)
             Button("Save") { Task { await self.save(thenPlay: false) } }
                 .disabled(!self.model.canSave)
             Button(self.model.isNew ? "Create and Play" : "Save and Play") {

@@ -47,6 +47,16 @@ struct MixEditorModelTests {
         #expect(model.canSave)
     }
 
+    @Test func loadedPhotosAreNotEditsButUntickingAnArtistIs() {
+        let model = MixEditorModel(newMix: ArtistMix(name: "Night", artists: [Self.artist("UCa"), Self.artist("UCb")]))
+        // What `loadArtistPhotos` does once the editor is open.
+        let first = model.mix.artists[0]
+        model.mix.artists[0] = MixArtist(id: first.id, name: first.name, thumbnailURL: URL(string: "https://example.com/a.jpg"))
+        #expect(!model.hasEditsSinceGenerated)
+        model.toggle(model.mix.artists[1])
+        #expect(model.hasEditsSinceGenerated)
+    }
+
     @Test func editsToAGeneratedMixAreDetected() {
         let model = MixEditorModel(newMix: ArtistMix(name: "Night", artists: [Self.artist("UCa")]))
         #expect(!model.hasEditsSinceGenerated)

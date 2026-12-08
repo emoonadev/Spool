@@ -88,7 +88,7 @@ struct IOSMixEditorForm: View {
         .navigationTitle(self.model.isNew ? "New Mix" : "Edit Mix")
         .inlineNavigationTitle()
         .toolbar {
-            // A described mix has the back button instead (swiping down still closes the sheet).
+            // A described mix has the back button instead; swiping down is disabled so the result is not lost.
             if let described = self.described {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Try Again", systemImage: "arrow.clockwise") {
@@ -129,7 +129,7 @@ struct IOSMixEditorForm: View {
         }
         .mixEditorDialogs(model: self.model) { self.close() }
         .confirmsTryAgain(isPresented: self.$isConfirmingTryAgain) { self.described?.tryAgain() }
-        .interactiveDismissDisabled(self.model.isSaving)
+        .interactiveDismissDisabled(self.model.isSaving || self.described != nil)
         .task {
             await self.model.loadArtistPhotos(environment: self.environment)
             await self.model.loadSuggestions(environment: self.environment)

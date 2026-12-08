@@ -201,18 +201,21 @@ private struct DescribeMixLifecycle: ViewModifier {
             .onAppear(perform: self.appear)
             .onDisappear(perform: self.disappear)
             .onChange(of: self.scope, self.scopeChanged)
-            .onChange(of: self.rows.count) {
-                // VoiceOver hears each step as it starts.
-                guard let row = self.rows.last else { return }
-                switch row.kind {
-                case .readingListening:
-                    AccessibilityNotification.Announcement(String(localized: "Reading your listening")).post()
-                case .understandingRequest:
-                    AccessibilityNotification.Announcement(String(localized: "Understanding your request")).post()
-                case let .searching(query):
-                    AccessibilityNotification.Announcement(String(localized: "Searching YouTube Music for “\(query)”")).post()
-                }
+            .onChange(of: self.rows.count) { old, new in
+                // VoiceOver hears each step as it starts; steps that start together share one
+                // announcement, since a second one would cut off the first.
+                guard new > old else { return }
+                let steps = self.rows.dropFirst(old).map { self.announcement(for: $0.kind) }
+                AccessibilityNotification.Announcement(steps.joined(separator: ", ")).post()
             }
+    }
+
+    private func announcement(for kind: DescribeMixModel.ProgressRow.Kind) -> String {
+        switch kind {
+        case .readingListening: String(localized: "Reading your listening")
+        case .understandingRequest: String(localized: "Understanding your request")
+        case let .searching(query): String(localized: "Searching YouTube Music for “\(query)”")
+        }
     }
 }
 
