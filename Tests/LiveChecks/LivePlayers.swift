@@ -83,7 +83,7 @@ enum LivePlayers {
     private static func musicControls(_ player: WebPlayer, blocked: Bool, add: (String, LiveStatus, String) -> Void) async {
         // Without media (bot check), a command that has no effect proves nothing.
         let failure: LiveStatus = blocked ? .unknown : .broken
-        func effect(_ id: String, seconds: Int = 15, note: String? = nil, _ condition: () -> Bool) async {
+        func effect(_ id: String, seconds: Int = 15, note: String? = nil, otherwise: LiveStatus? = nil, _ condition: () -> Bool) async {
             var done = false
             for _ in 0 ..< seconds {
                 player.refreshState()
@@ -91,29 +91,34 @@ enum LivePlayers {
                 if condition() { done = true; break }
             }
             let state = player.state
-            add(id, done ? .ok : failure,
+            add(id, done ? .ok : (otherwise ?? failure),
                 done ? "" : "no effect: queue=\(state.queue.count) shuffle=\(state.isShuffleEnabled) repeat=\(state.repeatMode) ad=\(state.isAd) t=\(Int(state.position)) \(note ?? player.lastQueueResult?.reason ?? "")")
         }
         func ids() -> [String] { player.state.queue.map(\.videoId) }
 
         // The skip above started another song, possibly with an ad first: commands wait for it.
+        // YouTube can ask a guest for the bot check on this song after letting the first one play.
+        var nextSongBlocked = blocked
         if !blocked {
             let ready = await self.wait(120) {
                 player.state.isPlaying && !player.state.isAd && !player.state.isChangingTrack && player.state.position > 1
             }
             if !ready {
                 let state = player.state
-                let page = await self.js(player.webView, "JSON.stringify(window.__kaset ? window.__kaset.state() : null).slice(0, 300)")
-                let playability = await self.pageState(player.webView).playability
-                let media = await self.js(player.webView, self.mediaDump)
-                add("nextSongPlays", .broken, "playing=\(state.isPlaying) ad=\(state.isAd) changing=\(state.isChangingTrack) t=\(Int(state.position)) \(playability) \(media) page=\(page.prefix(80))")
+                let page = await self.pageState(player.webView)
+                nextSongBlocked = page.isBotCheck
+                let dump = await self.js(player.webView, "JSON.stringify(window.__kaset ? window.__kaset.state() : null).slice(0, 300)")
+                add("nextSongPlays", nextSongBlocked ? .unknown : .broken, nextSongBlocked
+                    ? "bot check: \(page.playability)"
+                    : "playing=\(state.isPlaying) ad=\(state.isAd) changing=\(state.isChangingTrack) t=\(Int(state.position)) \(page.playability) page=\(dump)")
             } else {
                 add("nextSongPlays", .ok, "")
             }
         }
 
         player.seek(to: 90)
-        await effect("seek") { player.state.position >= 89 }
+        // Seeking needs this song's media; the queue commands below do not.
+        await effect("seek", otherwise: nextSongBlocked ? .unknown : nil) { player.state.position >= 89 }
 
         // The queue: append, move, remove, jump, go back.
         _ = player.addToQueue(videoId: self.queuedVideoId)
@@ -172,21 +177,6 @@ enum LivePlayers {
             add("resume", resumed ? .ok : .broken, "resumed=\(resumed)")
         }
     }
-
-    /// Why the page's media is not playing: the player's state and the element's.
-    private static let mediaDump = """
-    (function () {
-      const player = document.getElementById('movie_player');
-      const m = document.querySelector('video');
-      let state = '?', response = '?';
-      try { state = player.getPlayerState(); } catch (e) {}
-      try { response = player.getPlayerResponse().videoDetails.videoId; } catch (e) {}
-      return 'player=' + state + ' response=' + response + (m ? ' ready=' + m.readyState + ' network=' + m.networkState
-        + ' error=' + (m.error ? m.error.code : 'none') + ' src=' + !!m.currentSrc : ' no media')
-        + ' dialog=' + Array.from(document.querySelectorAll('ytmusic-you-there-renderer, yt-confirm-dialog-renderer, yt-playability-error-supported-renderers'))
-          .filter((e) => e.offsetParent !== null).map((e) => e.tagName.toLowerCase()).join(',');
-    })()
-    """
 
     private static let openPlayerMenu = """
     (function () {
