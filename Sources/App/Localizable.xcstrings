@@ -690,6 +690,16 @@
         }
       }
     },
+    "Changing the description or the length picks new songs." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier la description ou la durée choisit de nouveaux titres."
+          }
+        }
+      }
+    },
     "Channels" : {
       "localizations" : {
         "fr" : {
@@ -1136,6 +1146,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décrivez ce que vous voulez écouter. Apple Intelligence choisit les titres."
+          }
+        }
+      }
+    },
+    "Description" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Description"
           }
         }
       }
@@ -3112,6 +3132,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Régénérer"
+          }
+        }
+      }
+    },
+    "Regenerating this mix needs Apple Intelligence" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La régénération de ce mix nécessite Apple Intelligence"
           }
         }
       }

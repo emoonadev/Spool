@@ -36,4 +36,18 @@ struct MixEditorModelTests {
         #expect(merged.map(\.id) == ["UCb", "UCa"])
         #expect(merged[1].thumbnailURL?.absoluteString == "https://example.com/a.jpg")
     }
+
+    @Test func aDescribedMixNeedsASentenceNotArtists() {
+        let sentence = String(repeating: "calm ", count: 20)
+        let model = MixEditorModel(mix: ArtistMix(playlistId: "PL1", name: "", artists: [], sentence: sentence))
+        #expect(model.canSave)
+        #expect(model.namePlaceholder == String(sentence.prefix(DescribedMixPlan.maxNameLength)))
+        model.sentence = "  \n"
+        #expect(!model.canSave)
+        model.sentence = "<>"
+        #expect(!model.canSave)
+        model.sentence = "sad\nsongs" + String(repeating: "a", count: 300)
+        #expect(model.sentence.hasPrefix("sadsongs"))
+        #expect(model.sentence.count == DescribeMixModel.maxLength)
+    }
 }

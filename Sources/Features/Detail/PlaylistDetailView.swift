@@ -104,6 +104,7 @@ struct PlaylistDetailView: View {
     @State private var failureMessage: String?
     @State private var editingMix: ArtistMix?
     @State private var isRegenerating = false
+    @State private var describeAvailability = DescribeMixAvailability.current
     @Environment(\.dismiss) private var dismiss
 
     let id: String
@@ -165,6 +166,7 @@ struct PlaylistDetailView: View {
         } message: {
             Text(self.failureMessage ?? "")
         }
+        .tracksDescribeAvailability(self.$describeAvailability)
         .task {
             if self.model == nil { self.model = PlaylistDetailModel(id: self.id, client: self.environment.client) }
             if self.model?.detail == nil { await self.model?.load() }
@@ -240,10 +242,19 @@ struct PlaylistDetailView: View {
                 .buttonStyle(SecondaryActionButtonStyle())
             }
 
-            // Artist mix: a new pick of songs from the same artists.
+            // A mix: a new pick of songs from the same artists, or for the same sentence.
             if let mix = self.mix(detail) {
-                MixRegenerateButton(isRegenerating: self.isRegenerating) { self.regenerate(mix, model: model) }
-                Text("Mix of \(mix.artistSummary)")
+                let blocker = self.regenerationBlocker(for: mix)
+                MixRegenerateButton(isRegenerating: self.isRegenerating, blocker: blocker) {
+                    self.regenerate(mix, model: model)
+                }
+                if let blocker {
+                    Text(blocker)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                Text(mix.detailSummary)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -274,7 +285,7 @@ struct PlaylistDetailView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 if let mix = self.mix(detail) {
-                    Text("Mix of \(mix.artistSummary)")
+                    Text(mix.detailSummary)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -288,13 +299,20 @@ struct PlaylistDetailView: View {
                     }
                     .buttonStyle(SecondaryActionButtonStyle())
                     if let mix = self.mix(detail) {
-                        MixRegenerateButton(isRegenerating: self.isRegenerating, compact: true) {
+                        MixRegenerateButton(
+                            isRegenerating: self.isRegenerating, blocker: self.regenerationBlocker(for: mix), compact: true
+                        ) {
                             self.regenerate(mix, model: model)
                         }
                     }
                 }
                 .frame(maxWidth: self.mix(detail) == nil ? 300 : 460)
                 .padding(.top, 6)
+                if let blocker = self.mix(detail).flatMap(self.regenerationBlocker) {
+                    Text(blocker)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -376,6 +394,10 @@ struct PlaylistDetailView: View {
         )
     }
 
+    private func regenerationBlocker(for mix: ArtistMix) -> LocalizedStringResource? {
+        ArtistMixLibrary.regenerationBlocker(for: mix, availability: self.describeAvailability)
+    }
+
     private func regenerate(_ mix: ArtistMix, model: PlaylistDetailModel) {
         self.isRegenerating = true
         Task {
@@ -415,9 +437,11 @@ struct PlaylistDetailView: View {
     }
 }
 
-/// The mix playlist header's Regenerate button, on both layouts: a spinner while the new pick runs.
+/// The mix playlist header's Regenerate button, on both layouts: a spinner while the new pick runs, dimmed with the reason when it cannot.
 private struct MixRegenerateButton: View {
     let isRegenerating: Bool
+    /// Why the button is off, or nil.
+    let blocker: LocalizedStringResource?
     /// The Mac header's smaller spinner.
     var compact = false
     let action: () -> Void
@@ -431,7 +455,9 @@ private struct MixRegenerateButton: View {
             }
         }
         .buttonStyle(SecondaryActionButtonStyle())
-        .disabled(self.isRegenerating)
+        .disabled(self.isRegenerating || self.blocker != nil)
+        .opacity(self.blocker == nil ? 1 : 0.5)
+        .help(self.blocker.map { String(localized: $0) } ?? "")
     }
 }
 

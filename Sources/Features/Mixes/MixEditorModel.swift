@@ -25,7 +25,17 @@ final class MixEditorModel {
         self.mix = mix ?? ArtistMix(name: "", artists: [])
     }
 
-    var canSave: Bool { !self.mix.artists.isEmpty && !self.isSaving }
+    var canSave: Bool {
+        guard !self.isSaving else { return false }
+        if let sentence = self.mix.sentence { return !ArtistMixMarker.storableSentence(sentence).isEmpty }
+        return !self.mix.artists.isEmpty
+    }
+
+    /// A described mix's sentence as typed: no line breaks, at most `DescribeMixModel.maxLength`.
+    var sentence: String {
+        get { self.mix.sentence ?? "" }
+        set { self.mix.sentence = DescribeMixModel.sanitized(newValue).text }
+    }
 
     var isSearchActive: Bool {
         !self.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -33,7 +43,8 @@ final class MixEditorModel {
 
     /// Shown in the empty name field: the name the mix gets if the field stays empty.
     var namePlaceholder: String {
-        let name = ArtistMix.defaultName(for: self.mix.artists)
+        let name = self.mix.sentence.map { String($0.prefix(DescribedMixPlan.maxNameLength)) }
+            ?? ArtistMix.defaultName(for: self.mix.artists)
         return name.isEmpty ? String(localized: "My mix") : name
     }
 
@@ -67,6 +78,8 @@ final class MixEditorModel {
     func save(environment: AppEnvironment) async -> ArtistMix? {
         self.isSaving = true
         defer { self.isSaving = false }
+        // Kept as the playlist description stores it, which is what Regenerate reads.
+        self.mix.sentence = self.mix.sentence.map(ArtistMixMarker.storableSentence)
         let library = environment.mixes
         do {
             if let original = self.original {

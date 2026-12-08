@@ -18,7 +18,12 @@ final class ArtistMixLibrary {
     private(set) var busyPlaylistId: String?
     private(set) var isCreating = false
 
+    /// Composes a described mix's songs (sentence, length, video ids to avoid); replaced in tests.
+    typealias DescribedSongs = @MainActor (String, ArtistMix.Length, Set<String>, AppEnvironment) async throws -> [Song]
+
     private let defaults: UserDefaults
+    private let availability: @MainActor () -> DescribeMixAvailability
+    private let describedSongs: DescribedSongs
     /// Library playlists already read and found not to be mixes (their description is not
     /// fetched again).
     private var nonMixIds: Set<String>
@@ -30,11 +35,27 @@ final class ArtistMixLibrary {
     @ObservationIgnored private var lastRefresh: Date?
     @ObservationIgnored private var refreshTask: Task<Bool, Never>?
 
-    init(defaults: UserDefaults = .standard) {
+    init(
+        defaults: UserDefaults = .standard,
+        availability: @escaping @MainActor () -> DescribeMixAvailability = { .current },
+        describedSongs: DescribedSongs? = nil
+    ) {
         self.defaults = defaults
+        self.availability = availability
+        self.describedSongs = describedSongs ?? { sentence, length, avoiding, environment in
+            try await DescribedMixComposer(
+                planner: AppleIntelligenceMixPlanner(), searcher: LiveDescribedMixSearch(environment: environment)
+            )
+            .compose(sentence: sentence, length: length, avoiding: avoiding).songs
+        }
         self.mixes = defaults.data(forKey: Self.cacheKey)
             .flatMap { try? JSONDecoder().decode([ArtistMix].self, from: $0) } ?? []
         self.nonMixIds = Set(defaults.stringArray(forKey: Self.nonMixKey) ?? [])
+    }
+
+    /// Why Regenerate is off for this mix (a described mix without a ready Apple Intelligence), or nil when it can run.
+    static func regenerationBlocker(for mix: ArtistMix, availability: DescribeMixAvailability) -> LocalizedStringResource? {
+        mix.isDescribed && availability != .ready ? "Regenerating this mix needs Apple Intelligence" : nil
     }
 
     func mix(forPlaylistId id: String) -> ArtistMix? {
@@ -160,20 +181,22 @@ final class ArtistMixLibrary {
         return created
     }
 
-    /// Saves edited settings: rename, new description, and new songs if the selection changed.
+    /// Saves edited settings: new songs if the selection changed (picked first, so a failed pick
+    /// changes nothing), rename and new description.
     func update(_ mix: ArtistMix, from previous: ArtistMix, environment: AppEnvironment) async throws {
         guard let id = mix.playlistId else { return }
         self.busyPlaylistId = id
         defer { self.busyPlaylistId = nil }
         let client = environment.client
+        let songs = mix.hasSameSelection(as: previous)
+            ? nil : try await self.buildSongs(for: mix, environment: environment)
         if mix.displayName != previous.displayName {
             try await client.renamePlaylist(id: id, title: mix.displayName)
         }
         try await client.setPlaylistDescription(id: id, description: ArtistMixMarker.description(for: mix))
         var saved = mix
         saved.name = mix.displayName
-        if !mix.hasSameSelection(as: previous) {
-            let songs = try await self.buildSongs(for: mix, environment: environment)
+        if let songs {
             try await client.replacePlaylistSongs(id: id, with: songs.map(\.videoId))
             saved.thumbnailURL = songs.first?.thumbnailURL ?? saved.thumbnailURL
         }
@@ -186,7 +209,12 @@ final class ArtistMixLibrary {
         guard let id = mix.playlistId else { return }
         self.busyPlaylistId = id
         defer { self.busyPlaylistId = nil }
-        let songs = try await self.buildSongs(for: mix, environment: environment)
+        // A described mix prefers songs the playlist does not hold yet.
+        var current: Set<String> = []
+        if mix.isDescribed, self.availability() == .ready {
+            current = Set((try? await environment.client.getPlaylist(id: id).detail.tracks)?.map(\.videoId) ?? [])
+        }
+        let songs = try await self.buildSongs(for: mix, avoiding: current, environment: environment)
         try await environment.client.replacePlaylistSongs(id: id, with: songs.map(\.videoId))
         var updated = mix
         updated.thumbnailURL = songs.first?.thumbnailURL ?? mix.thumbnailURL
@@ -218,8 +246,20 @@ final class ArtistMixLibrary {
 
     // MARK: - Helpers
 
-    private func buildSongs(for mix: ArtistMix, environment: AppEnvironment) async throws -> [Song] {
-        let songs = await ArtistMixBuilder(client: environment.client).build(mix).songs
+    private func buildSongs(
+        for mix: ArtistMix, avoiding: Set<String> = [], environment: AppEnvironment
+    ) async throws -> [Song] {
+        let songs: [Song]
+        if let sentence = mix.sentence {
+            guard self.availability() == .ready else { throw MixError.needsAppleIntelligence }
+            do {
+                songs = try await self.describedSongs(sentence, mix.length, avoiding, environment)
+            } catch DescribeMixNotice.nothingFound {
+                throw MixError.noSongs
+            }
+        } else {
+            songs = await ArtistMixBuilder(client: environment.client).build(mix).songs
+        }
         guard !songs.isEmpty else { throw MixError.noSongs }
         return songs
     }
@@ -245,9 +285,13 @@ final class ArtistMixLibrary {
 
     enum MixError: LocalizedError {
         case noSongs
+        case needsAppleIntelligence
 
         var errorDescription: String? {
-            String(localized: "Couldn't find songs for this mix")
+            switch self {
+            case .noSongs: String(localized: "Couldn't find songs for this mix")
+            case .needsAppleIntelligence: String(localized: "Regenerating this mix needs Apple Intelligence")
+            }
         }
     }
 }

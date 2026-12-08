@@ -152,6 +152,56 @@ struct ArtistMixTests {
         #expect(mix.summary.contains(sentence))
     }
 
+    @Test func regenerationIsBlockedForDescribedMixesWithoutAppleIntelligence() {
+        let described = ArtistMix(playlistId: "PL1", name: "N", artists: [], sentence: "calm")
+        let artists = ArtistMix(playlistId: "PL2", name: "A", artists: [MixArtist(id: "UC1", name: "One", thumbnailURL: nil)])
+        for availability in [DescribeMixAvailability.ready, .off, .preparing, .hidden] {
+            let blocked = ArtistMixLibrary.regenerationBlocker(for: described, availability: availability) != nil
+            #expect(blocked == (availability != .ready))
+            #expect(ArtistMixLibrary.regenerationBlocker(for: artists, availability: availability) == nil)
+        }
+    }
+
+    @Test func describedCardShowsTheSentenceAndNoAuthors() {
+        let entity = MixesShelf.entity(for: ArtistMix(playlistId: "PL1", name: "N", artists: [], sentence: "calm night"))
+        #expect(entity.subtitle == ArtistMix(name: "N", artists: [], sentence: "calm night").summary)
+        #expect(entity.subtitle?.contains("calm night") == true)
+        #expect(entity.authorEntities.isEmpty)
+    }
+
+    /// The failing paths stop before anything is written, so no request leaves the test.
+    @Test func regenerateNeedsAppleIntelligence() async throws {
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let environment = AppEnvironment(defaults: defaults)
+        let mix = ArtistMix(playlistId: "PL1", name: "N", artists: [], length: .short, sentence: "calm")
+        let blocked = ArtistMixLibrary(defaults: defaults, availability: { .off }) { _, _, _, _ in
+            Issue.record("composed without Apple Intelligence")
+            return []
+        }
+        await #expect(throws: ArtistMixLibrary.MixError.needsAppleIntelligence) {
+            try await blocked.regenerate(mix, environment: environment)
+        }
+    }
+
+    @Test func aNewSentenceIsComposedBeforeAnythingIsWritten() async throws {
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let environment = AppEnvironment(defaults: defaults)
+        let previous = ArtistMix(playlistId: "PL1", name: "N", artists: [], length: .short, sentence: "calm")
+        var edited = previous
+        edited.sentence = "sad"
+        edited.length = .long
+        var asked: [String] = []
+        let library = ArtistMixLibrary(defaults: defaults, availability: { .ready }) { sentence, length, avoiding, _ in
+            asked.append("\(sentence) \(length.trackCount) \(avoiding.count)")
+            throw DescribeMixNotice.nothingFound
+        }
+        await #expect(throws: ArtistMixLibrary.MixError.noSongs) {
+            try await library.update(edited, from: previous, environment: environment)
+        }
+        #expect(asked == ["sad 50 0"])
+        #expect(environment.libraryRevision == 0)
+    }
+
     @Test func ordinaryPlaylistsAreNotMixes() {
         #expect(ArtistMixMarker.mix(from: nil, playlistId: "PL1", title: "x", thumbnailURL: nil) == nil)
         #expect(ArtistMixMarker.mix(from: "My road trip songs", playlistId: "PL1", title: "x", thumbnailURL: nil) == nil)

@@ -4,6 +4,7 @@
 
 `Symbol (kind) | file | what it is for | tags`
 
+- `MacDescribedMixEditorView` (struct) | Mac/MacDescribedMixEditorView.swift | The described mix editor as a macOS sheet: name, sentence and length in one form, Delete Mix…, Cancel and Save. | #mac-shell #view
 - `MacDescribedMixResultView` (struct) | Mac/MacDescribedMixResultView.swift | The Describe a Mix result as the New Mix sheet's content on macOS: header, name and song list in one column, and Back, Try Again, Cancel, Save and Create and Play. | #mac-shell #view
 - `MacMainWindow` (struct) | Mac/MacMainWindow.swift | Main window, laid out like Kaset for macOS: sidebar, content with the player bar floating at its bottom, and the lyrics / queue glass panel sliding in from the right. | #mac-shell
 - `MacMixEditorSegments` (struct) | Mac/MacMixEditorView.swift | What the New Mix sheet adds to the Mac editor: the segmented control, and the Describe side that can take the place of the artist panes and the buttons. | #mac-shell

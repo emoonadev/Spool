@@ -84,13 +84,20 @@ struct MixesShelf: View {
     private func menu(for mix: ArtistMix) -> some View {
         let library = self.environment.mixes
         Button("Play", systemImage: "play.fill") { library.play(mix, environment: self.environment) }
-        Button("Regenerate", systemImage: "arrow.triangle.2.circlepath") {
+        let blocker = ArtistMixLibrary.regenerationBlocker(for: mix, availability: self.describeAvailability)
+        Button {
             Task {
                 do { try await library.regenerate(mix, environment: self.environment) } catch {
                     self.failureMessage = error.localizedDescription
                 }
             }
+        } label: {
+            Text("Regenerate")
+            // A menu item's second line: why it is off.
+            if let blocker { Text(blocker) }
+            Image(systemName: "arrow.triangle.2.circlepath")
         }
+        .disabled(blocker != nil)
         Button("Edit Mix…", systemImage: "slider.horizontal.3") { self.editing = EditorTarget(mix: mix) }
     }
 
@@ -117,12 +124,13 @@ struct MixesShelf: View {
     }
 
     static func entity(for mix: ArtistMix) -> MediaEntity {
-        // The subtitle names the mix's artists: it offers each one's page.
+        // The subtitle names the mix's artists (it offers each one's page), or quotes the sentence
+        // of a described mix, which has none.
         let authors = mix.artists
             .filter { Artist.isNavigableId($0.id) }
             .map { MediaEntity.Author(name: $0.name, target: .artist(id: $0.id)) }
         return MediaEntity(
-            id: "mix-\(mix.id)", title: mix.displayName, subtitle: mix.artistSummary,
+            id: "mix-\(mix.id)", title: mix.displayName, subtitle: mix.summary,
             thumbnailURL: mix.thumbnailURL, target: .playlist(id: mix.playlistId ?? ""), isCircular: false,
             author: authors.first, otherAuthors: Array(authors.dropFirst())
         )

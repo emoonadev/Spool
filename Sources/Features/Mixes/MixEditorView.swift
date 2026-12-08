@@ -5,7 +5,8 @@ import SwiftUI
 /// YouTube Music playlist; "Play" saves and starts it.
 ///
 /// iOS shows a navigation form with a bottom "Play" button; macOS shows a two-pane sheet
-/// (`MacMixEditorView`) with the actions at the bottom trailing edge.
+/// (`MacMixEditorView`) with the actions at the bottom trailing edge. A described mix has its
+/// own, shorter form (name, sentence, length).
 struct MixEditorView: View {
     @State private var model: MixEditorModel
 
@@ -16,10 +17,20 @@ struct MixEditorView: View {
 
     var body: some View {
         #if os(macOS)
-        MacMixEditorView(model: self.model)
-            .interactiveDismissDisabled(self.model.isSaving)
+        Group {
+            if self.model.mix.isDescribed {
+                MacDescribedMixEditorView(model: self.model)
+            } else {
+                MacMixEditorView(model: self.model)
+            }
+        }
+        .interactiveDismissDisabled(self.model.isSaving)
         #else
-        IOSMixEditorView(model: self.model)
+        if self.model.mix.isDescribed {
+            IOSDescribedMixEditorView(model: self.model)
+        } else {
+            IOSMixEditorView(model: self.model)
+        }
         #endif
     }
 }
