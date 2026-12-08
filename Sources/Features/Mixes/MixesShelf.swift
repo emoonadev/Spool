@@ -23,7 +23,13 @@ struct MixesShelf: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: AdaptiveLayout.cardSpacing) {
                     Button { self.startNewMix() } label: {
-                        NewMixCard(isFirst: library.mixes.isEmpty, isCreating: library.isCreating)
+                        MixShelfActionCard(
+                            symbol: "plus",
+                            title: "New Mix",
+                            subtitle: library.isCreating ? "Creating…" : (library.mixes.isEmpty ? "Pick your artists" : "Another set of artists"),
+                            accessibilityHint: "Creates a playlist from artists you pick",
+                            isBusy: library.isCreating
+                        )
                     }
                     .buttonStyle(.plain)
                     .disabled(library.isCreating)
@@ -100,10 +106,16 @@ struct MixesShelf: View {
     }
 }
 
-/// Dashed square with a plus; doubles as the explanation when there are no mixes yet.
-private struct NewMixCard: View {
-    let isFirst: Bool
-    let isCreating: Bool
+/// Dashed square with a symbol; doubles as the explanation when there are no mixes yet.
+private struct MixShelfActionCard: View {
+    let symbol: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
+    let accessibilityHint: LocalizedStringKey
+    /// Shows a progress indicator instead of the symbol.
+    var isBusy = false
+    /// `false` draws the symbol and the title in secondary color (the caller also disables the card).
+    var isEnabled = true
     private let width: CGFloat = AdaptiveLayout.cardWidth
 
     var body: some View {
@@ -112,24 +124,25 @@ private struct NewMixCard: View {
                 .strokeBorder(.secondary.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
                 .frame(width: self.width, height: self.width)
                 .overlay {
-                    if self.isCreating {
+                    if self.isBusy {
                         ProgressView()
                     } else {
-                        Image(systemName: "plus")
+                        Image(systemName: self.symbol)
                             .font(.system(size: 34, weight: .semibold))
-                            .foregroundStyle(Color.brand)
+                            .foregroundStyle(self.isEnabled ? AnyShapeStyle(Color.brand) : AnyShapeStyle(.secondary))
                     }
                 }
-            Text("New Mix")
+            Text(self.title)
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(self.isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 .padding(.top, 2)
-            Text(self.isCreating ? "Creating…" : (self.isFirst ? "Pick your artists" : "Another set of artists"))
+            Text(self.subtitle)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
         .frame(width: self.width, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Creates a playlist from artists you pick")
+        .accessibilityHint(self.accessibilityHint)
     }
 }
