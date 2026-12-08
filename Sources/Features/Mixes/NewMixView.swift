@@ -10,9 +10,6 @@ struct NewMixView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    #if os(iOS)
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    #endif
     // Both sides' input lives here, so switching segments (or showing a result) keeps it.
     @State private var editor = MixEditorModel()
     @State private var describe = DescribeMixModel(planner: AppleIntelligenceMixPlanner())
@@ -104,7 +101,6 @@ struct NewMixView: View {
         @Bindable var describe = self.describe
         let shown = self.shownSegment
         let offersDescribe = self.availability.offersDescribe
-        let isLargeText = self.dynamicTypeSize.isAccessibilitySize
         return NavigationStack {
             ZStack {
                 IOSMixEditorForm(
@@ -131,24 +127,14 @@ struct NewMixView: View {
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: shown)
-            // At accessibility text sizes the segments do not fit in the navigation bar.
+            // The segments sit under the navigation bar (and the search field), on the root only:
+            // the pushed result has none.
             .safeAreaInset(edge: .top, spacing: 0) {
-                if offersDescribe, isLargeText {
+                if offersDescribe {
                     self.segmentPicker
                         .padding(.horizontal)
-                        .padding(.bottom, 8)
+                        .padding(.vertical, 8)
                         .background(.bar)
-                }
-            }
-            .toolbar {
-                if offersDescribe, !isLargeText {
-                    ToolbarItem(placement: .principal) {
-                        // A new control for each enabled state: Try Again disables it while the
-                        // result is still popping, which leaves labels drawn over one another.
-                        self.segmentPicker
-                            .fixedSize()
-                            .id(self.describe.step == .working)
-                    }
                 }
             }
             .navigationDestination(item: $describe.generated) { generated in

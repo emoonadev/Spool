@@ -19,6 +19,11 @@ struct MacMixEditorView: View {
     var body: some View {
         VStack(spacing: 0) {
             self.header
+            if let segments = self.segments {
+                segments.picker
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 12)
+            }
             Divider()
             ZStack {
                 // Both sides stay mounted; the hidden one takes no clicks, focus or VoiceOver.
@@ -68,26 +73,23 @@ struct MacMixEditorView: View {
     // MARK: - Header and footer
 
     private var header: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(self.model.isNew ? "New Mix" : "Edit Mix")
-                    .font(.headline)
-                Group {
-                    if let described = self.described {
-                        Text("Picked by Apple Intelligence for “\(described.sentence)”")
-                    } else if self.showsDescribe {
-                        Text("Describe what you want to hear. Apple Intelligence picks the artists.")
-                    } else {
-                        Text("Pick artists on the right, then set the options. The mix is saved as a private playlist in your YouTube Music account.")
-                    }
+        VStack(alignment: .leading, spacing: 2) {
+            Text(self.model.isNew ? "New Mix" : "Edit Mix")
+                .font(.headline)
+            Group {
+                if let described = self.described {
+                    Text("Picked by Apple Intelligence for “\(described.sentence)”")
+                } else if self.showsDescribe {
+                    Text("Describe what you want to hear. Apple Intelligence picks the artists.")
+                } else {
+                    Text("Pick artists on the right, then set the options. The mix is saved as a private playlist in your YouTube Music account.")
                 }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            self.segments?.picker
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
     }
