@@ -23,74 +23,86 @@ struct MixEditorView: View {
 }
 
 #if os(iOS)
+/// The standalone iOS editor sheet: the form inside its own navigation stack.
 private struct IOSMixEditorView: View {
-    @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
     @Bindable var model: MixEditorModel
 
     var body: some View {
         NavigationStack {
-            List {
-                if self.model.query.isEmpty {
-                    self.nameSection
-                    self.optionsSection
-                    self.artistsSection
-                    self.suggestionsSection
-                    if !self.model.isNew {
-                        Section {
-                            Button("Delete Mix", role: .destructive) { self.model.isConfirmingDelete = true }
-                        }
-                    }
-                } else {
-                    self.resultsSection
-                }
-            }
-            .searchable(text: self.$model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search artists")
-            .navigationTitle(self.model.isNew ? "New Mix" : "Edit Mix")
-            .inlineNavigationTitle()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { self.dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    if self.model.isSaving {
-                        ProgressView()
-                    } else {
-                        Button("Save") { Task { await self.save(thenPlay: false) } }
-                            .disabled(self.model.mix.artists.isEmpty)
-                    }
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                if self.model.query.isEmpty {
-                    Button {
-                        Task { await self.save(thenPlay: true) }
-                    } label: {
-                        if self.model.isSaving {
-                            ProgressView().tint(.white)
-                        } else {
-                            Label(self.model.isNew ? "Create and Play" : "Save and Play", systemImage: "play.fill")
-                        }
-                    }
-                    .buttonStyle(PrimaryActionButtonStyle())
-                    .disabled(!self.model.canSave)
-                    .opacity(self.model.mix.artists.isEmpty ? 0.5 : 1)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 8)
-                    .background(.bar)
-                }
-            }
-            .mixEditorDialogs(model: self.model) { self.dismiss() }
-            .interactiveDismissDisabled(self.model.isSaving)
-            .task {
-                await self.model.loadArtistPhotos(environment: self.environment)
-                await self.model.loadSuggestions(environment: self.environment)
-            }
-            .task(id: self.model.query) { await self.model.search(environment: self.environment) }
+            IOSMixEditorForm(model: self.model, close: { self.dismiss() })
         }
+    }
+}
+
+/// The iOS mix editor without its navigation stack, so it can be the root of the editor sheet or be pushed by another flow.
+struct IOSMixEditorForm: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Bindable var model: MixEditorModel
+    /// Closes the sheet that shows the editor.
+    let close: () -> Void
+
+    var body: some View {
+        List {
+            if self.model.query.isEmpty {
+                self.nameSection
+                self.optionsSection
+                self.artistsSection
+                self.suggestionsSection
+                if !self.model.isNew {
+                    Section {
+                        Button("Delete Mix", role: .destructive) { self.model.isConfirmingDelete = true }
+                    }
+                }
+            } else {
+                self.resultsSection
+            }
+        }
+        .searchable(text: self.$model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search artists")
+        .navigationTitle(self.model.isNew ? "New Mix" : "Edit Mix")
+        .inlineNavigationTitle()
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { self.close() } }
+            ToolbarItem(placement: .confirmationAction) {
+                if self.model.isSaving {
+                    ProgressView()
+                } else {
+                    Button("Save") { Task { await self.save(thenPlay: false) } }
+                        .disabled(self.model.mix.artists.isEmpty)
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if self.model.query.isEmpty {
+                Button {
+                    Task { await self.save(thenPlay: true) }
+                } label: {
+                    if self.model.isSaving {
+                        ProgressView().tint(.white)
+                    } else {
+                        Label(self.model.isNew ? "Create and Play" : "Save and Play", systemImage: "play.fill")
+                    }
+                }
+                .buttonStyle(PrimaryActionButtonStyle())
+                .disabled(!self.model.canSave)
+                .opacity(self.model.mix.artists.isEmpty ? 0.5 : 1)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .background(.bar)
+            }
+        }
+        .mixEditorDialogs(model: self.model) { self.close() }
+        .interactiveDismissDisabled(self.model.isSaving)
+        .task {
+            await self.model.loadArtistPhotos(environment: self.environment)
+            await self.model.loadSuggestions(environment: self.environment)
+        }
+        .task(id: self.model.query) { await self.model.search(environment: self.environment) }
     }
 
     private func save(thenPlay: Bool) async {
         guard let saved = await self.model.save(environment: self.environment) else { return }
-        self.dismiss()
+        self.close()
         if thenPlay { self.environment.mixes.play(saved, environment: self.environment) }
     }
 

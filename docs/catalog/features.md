@@ -35,6 +35,7 @@
 - `ArtistMixLibrary` (class) | Features/Mixes/ArtistMixLibrary.swift | The user's artist mixes. | #feature
 - `ArtistMixLibrary.MixError` (enum) | Features/Mixes/ArtistMixLibrary.swift | Error thrown when an artist mix has no songs, with a localized message. | #feature
 - `MixEditorModel` (class) | Features/Mixes/MixEditorModel.swift | State and actions of the mix editor, shared by the iOS form and the macOS sheet: the mix being edited, artist search, suggestions, saving and deleting. | #feature #state
+- `IOSMixEditorForm` (struct) | Features/Mixes/MixEditorView.swift | The iOS mix editor without its navigation stack, so it can be the root of the editor sheet or be pushed by another flow. | #feature
 - `MixEditorView` (struct) | Features/Mixes/MixEditorView.swift | Creates or edits an artist mix: picked artists, suggestions (followed artists and the history), artist search, and the options. | #feature #view
 - `MixesShelf` (struct) | Features/Mixes/MixesShelf.swift | "My Mixes" on Home. | #feature
 - `NewRelease` (struct) | Features/NewReleases/NewReleaseState.swift | An album or single that appeared on a followed artist's page since the previous check. | #feature
