@@ -38,10 +38,23 @@ final class LiveDescribedMixSearch: DescribedMixSearching {
     }
 
     func playlistArtists(for query: String) async throws -> [MixArtist] {
-        let started = ContinuousClock.now
         let client = self.environment.client
-        async let featuredSearch = self.playlists(for: query, scope: .featured)
-        async let communitySearch = self.playlists(for: query, scope: .community)
+        return try await Self.playlistArtists(
+            for: query,
+            searchPlaylists: { query, scope in try await client.search(query: query, params: scope.params).playlists },
+            loadTracks: { id in try await client.getPlaylist(id: id).detail.tracks }
+        )
+    }
+
+    /// The query's artists from its playlists, with the two network calls injected so tests can fake them: both searches failing, or every page failing, throws; a cancellation always throws.
+    static func playlistArtists(
+        for query: String,
+        searchPlaylists: @escaping @Sendable (String, PlaylistSearchScope) async throws -> [Playlist],
+        loadTracks: @escaping @Sendable (String) async throws -> [Song]
+    ) async throws -> [MixArtist] {
+        let started = ContinuousClock.now
+        async let featuredSearch = DescribeMixModel.capture { try await searchPlaylists(query, .featured) }
+        async let communitySearch = DescribeMixModel.capture { try await searchPlaylists(query, .community) }
         let (featured, community) = await (featuredSearch, communitySearch)
         for case let .failure(error) in [featured, community] where error is CancellationError { throw error }
         if case let .failure(error) = featured, case .failure = community { throw error }
@@ -52,22 +65,27 @@ final class LiveDescribedMixSearch: DescribedMixSearching {
         let unique = playlists.filter { seen.insert($0.id).inserted }
 
         // First page of each playlist, in playlist order; a failed page is skipped, a cancellation is not.
-        var pages = [[Song]](repeating: [], count: unique.count)
-        try await withThrowingTaskGroup(of: (Int, [Song]).self) { group in
+        var pages = [Result<[Song], any Error>](repeating: .success([]), count: unique.count)
+        await withTaskGroup(of: (Int, Result<[Song], any Error>).self) { group in
             for (index, playlist) in unique.enumerated() {
-                group.addTask {
-                    do {
-                        return (index, try await client.getPlaylist(id: playlist.id).detail.tracks)
-                    } catch is CancellationError {
-                        throw CancellationError()
-                    } catch {
-                        return (index, [])
-                    }
-                }
+                group.addTask { (index, await DescribeMixModel.capture { try await loadTracks(playlist.id) }) }
             }
-            for try await (index, tracks) in group { pages[index] = tracks }
+            for await (index, result) in group { pages[index] = result }
         }
-        let artists = DescribedMixRanker.playlistArtists(pages)
+        let failures = pages.compactMap { result -> (any Error)? in
+            if case let .failure(error) = result { error } else { nil }
+        }
+        if let cancelled = failures.first(where: { $0 is CancellationError }) { throw cancelled }
+        if !failures.isEmpty {
+            let types = Set(failures.map { String(describing: type(of: $0)) }).sorted().joined(separator: ", ")
+            DiagnosticsLogger.mixes.error(
+                "[describe] \(failures.count) of \(unique.count) playlist pages failed: \(types, privacy: .public)"
+            )
+        }
+        // Every page failing is a failure (connection lost), not an empty result.
+        if let first = failures.first, failures.count == unique.count { throw first }
+
+        let artists = DescribedMixRanker.playlistArtists(pages.map { (try? $0.get()) ?? [] })
         let elapsed = (ContinuousClock.now - started).wholeMilliseconds
         DiagnosticsLogger.mixes.info(
             "[describe] query: \(unique.count) playlists, \(artists.count) artists in \(elapsed)ms"
@@ -94,15 +112,6 @@ final class LiveDescribedMixSearch: DescribedMixSearching {
         // Minutes in the play log, plus two per appearance in the recent history.
         let seconds = self.environment.listening.artistListening(ids: [artist.id], name: artist.name)?.seconds ?? 0
         return seconds / 60 + Double(self.historyCounts[artist.id] ?? 0) * 2
-    }
-
-    /// One scope of the playlist search, its failure kept as a value so the other scope can still answer.
-    private func playlists(for query: String, scope: PlaylistSearchScope) async -> Result<[Playlist], any Error> {
-        do {
-            return .success(try await self.environment.client.search(query: query, params: scope.params).playlists)
-        } catch {
-            return .failure(error)
-        }
     }
 }
 
@@ -240,7 +249,7 @@ final class DescribeMixModel {
                     case let .playlists(index, result):
                         perQuery[index] = result
                         if case let .failure(error) = result, !(error is CancellationError) {
-                            DiagnosticsLogger.mixes.error("[describe] query #\(index) failed: \(String(describing: type(of: error)))")
+                            DiagnosticsLogger.mixes.error("[describe] query #\(index) failed: \(String(describing: type(of: error)), privacy: .public)")
                         }
                         if runID == self.runID { self.rows[index + 1].isDone = true }
                     case let .named(index, result):
@@ -314,7 +323,7 @@ final class DescribeMixModel {
     }
 
     /// Runs a lookup and keeps its failure as a value, so one failed search does not end the run.
-    private nonisolated static func capture<T: Sendable>(_ work: @Sendable () async throws -> T) async -> Result<T, any Error> {
+    nonisolated static func capture<T: Sendable>(_ work: @Sendable () async throws -> T) async -> Result<T, any Error> {
         do { return .success(try await work()) } catch { return .failure(error) }
     }
 

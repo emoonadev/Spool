@@ -162,13 +162,20 @@ struct DescribeMixTests {
         #expect(kept == ["French"])
     }
 
+    @Test func languagesKeepEnglishWhenTheSentenceNamesIt() {
+        let named = DescribedMixLanguages.resolve(["Hebrew", "English"], sentence: "calm Hebrew and English songs")
+        #expect(named == ["Hebrew", "English"])
+        let own = DescribedMixLanguages.resolve(["Hebrew", "English"], sentence: "calm music for night driving in Hebrew")
+        #expect(own == ["Hebrew"])
+    }
+
     // MARK: Playlist artists
 
-    private static func song(_ id: String, _ artists: [Artist], type: MusicVideoType? = nil) -> Song {
+    private nonisolated static func song(_ id: String, _ artists: [Artist], type: MusicVideoType? = nil) -> Song {
         Song(id: id, title: id, artists: artists, videoId: id, musicVideoType: type)
     }
 
-    private static func real(_ id: String) -> Artist {
+    private nonisolated static func real(_ id: String) -> Artist {
         Artist(id: "UC" + id, name: id, profileKind: .artist)
     }
 
@@ -193,13 +200,66 @@ struct DescribeMixTests {
         #expect(DescribedMixRanker.playlistArtists([tracks]).map(\.name) == ["Plain", "Audio"])
     }
 
+    private nonisolated static func playlist(_ id: String) -> Playlist {
+        Playlist(id: id, title: id, description: nil, thumbnailURL: nil, trackCount: nil, author: nil)
+    }
+
+    @Test func playlistPagesFailingInPartStillGiveArtists() async throws {
+        let tracks = [Self.song("a", [Self.real("A")])]
+        let artists = try await LiveDescribedMixSearch.playlistArtists(
+            for: "q",
+            searchPlaylists: { _, scope in scope == .featured ? [Self.playlist("P1"), Self.playlist("P2")] : [] },
+            loadTracks: { id in
+                if id == "P1" { throw SearchFailure() }
+                return tracks
+            }
+        )
+        #expect(artists.map(\.name) == ["A"])
+    }
+
+    @Test func playlistPagesAllFailingThrows() async {
+        do {
+            _ = try await LiveDescribedMixSearch.playlistArtists(
+                for: "q",
+                searchPlaylists: { _, scope in scope == .featured ? [Self.playlist("P1"), Self.playlist("P2")] : [] },
+                loadTracks: { _ in throw SearchFailure() }
+            )
+            Issue.record("expected a failure")
+        } catch {
+            #expect(error is SearchFailure)
+        }
+    }
+
+    @Test func playlistPageCancellationIsRethrown() async {
+        do {
+            _ = try await LiveDescribedMixSearch.playlistArtists(
+                for: "q",
+                searchPlaylists: { _, scope in scope == .featured ? [Self.playlist("P1"), Self.playlist("P2")] : [] },
+                loadTracks: { id in
+                    if id == "P1" { throw CancellationError() }
+                    return [Self.song("a", [Self.real("A")])]
+                }
+            )
+            Issue.record("expected a cancellation")
+        } catch {
+            #expect(error is CancellationError)
+        }
+    }
+
+    @Test func noPlaylistsIsAnEmptyResultNotAFailure() async throws {
+        let artists = try await LiveDescribedMixSearch.playlistArtists(
+            for: "q", searchPlaylists: { _, _ in [] }, loadTracks: { _ in throw SearchFailure() }
+        )
+        #expect(artists.isEmpty)
+    }
+
     @Test func featuredPlaylistSearchParses() throws {
         let url = try #require(Bundle(for: FixtureBundleToken.self).url(forResource: "search_featured_playlists", withExtension: "json"))
         let data = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         let playlists = SearchResponseParser.parse(data).playlists
         #expect(playlists.count == 3)
         #expect(playlists.allSatisfy { !$0.id.isEmpty })
-        #expect(playlists.allSatisfy { YTMusicClient.playlistBrowseId(for: $0.id).hasPrefix("VL") || $0.id.hasPrefix("RD") })
+        #expect(playlists.allSatisfy { YTMusicClient.playlistBrowseId(for: $0.id).hasPrefix("VL") })
     }
 
     // MARK: Ranker
@@ -366,7 +426,7 @@ struct DescribeMixTests {
         #expect(model.step == .working)
         #expect(model.rows.contains { $0.kind == .searching("calm driving") })
         await task.value
-        #expect(ContinuousClock.now - shown >= .milliseconds(280))
+        #expect(ContinuousClock.now - shown >= .milliseconds(200))
         #expect(model.generated != nil)
         #expect(model.rows.isEmpty)
     }

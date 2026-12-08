@@ -85,7 +85,7 @@ struct DescribedMixPlan: Equatable, Sendable {
     }
 }
 
-/// Turns the model's song languages into English language names, dropping unknown values, English, and the sentence's own language unless the sentence names it.
+/// Turns the model's song languages into English language names, dropping unknown values and the sentence's own language unless the sentence names it.
 enum DescribedMixLanguages {
     static let maxLanguages = 3
     private static let english = Locale(identifier: "en")
@@ -118,7 +118,7 @@ enum DescribedMixLanguages {
         }
     }
 
-    /// Language codes for names ("Hebrew") or codes ("he") the model wrote; unknown values and English are dropped.
+    /// Language codes for names ("Hebrew") or codes ("he") the model wrote; unknown values are dropped.
     private static func codes(_ names: [String]) -> [String] {
         let known = Locale.LanguageCode.isoLanguageCodes.map(\.identifier)
         var result: [String] = []
@@ -131,7 +131,7 @@ enum DescribedMixLanguages {
                 let wanted = ArtistListening.normalized(value)
                 code = known.first { ArtistListening.normalized(self.english.localizedString(forLanguageCode: $0) ?? "") == wanted }
             }
-            if let code, code != "en", !result.contains(code) { result.append(code) }
+            if let code, !result.contains(code) { result.append(code) }
         }
         return result
     }
