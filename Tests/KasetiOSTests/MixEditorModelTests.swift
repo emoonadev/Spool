@@ -36,4 +36,14 @@ struct MixEditorModelTests {
         #expect(merged.map(\.id) == ["UCb", "UCa"])
         #expect(merged[1].thumbnailURL?.absoluteString == "https://example.com/a.jpg")
     }
+
+    @Test func newMixDraftIsNewAndSavable() {
+        let draft = ArtistMix(playlistId: "PLx", name: "Night", artists: [Self.artist("UCa")], discoveryPercent: 30)
+        let model = MixEditorModel(newMix: draft)
+        #expect(model.isNew)
+        #expect(model.mix.playlistId == nil)
+        #expect(model.mix.artists.map(\.id) == ["UCa"])
+        #expect(model.mix.discoveryPercent == 30)
+        #expect(model.canSave)
+    }
 }

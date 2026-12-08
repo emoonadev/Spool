@@ -25,6 +25,15 @@ final class MixEditorModel {
         self.mix = mix ?? ArtistMix(name: "", artists: [])
     }
 
+    /// Opens the editor on an unsaved mix filled in elsewhere (Describe a Mix): saving creates it.
+    init(newMix draft: ArtistMix) {
+        self.isNew = true
+        self.original = nil
+        var mix = draft
+        mix.playlistId = nil
+        self.mix = mix
+    }
+
     var canSave: Bool { !self.mix.artists.isEmpty && !self.isSaving }
 
     var isSearchActive: Bool {
