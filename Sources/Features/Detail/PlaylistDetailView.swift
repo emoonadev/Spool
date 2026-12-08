@@ -471,6 +471,8 @@ struct TrackRow: View {
     /// Removes the song from the playlist on screen (playlists the user owns). Offered in the
     /// menus too: a mouse cannot swipe.
     var onRemove: (() -> Void)?
+    /// The menu item that calls `onRemove`.
+    var removeLabel: LocalizedStringKey = "Remove from Playlist"
     /// Replaces the artists line when set (e.g. "Most played · 3 plays").
     var subtitle: String?
     let onPlay: () -> Void
@@ -574,7 +576,7 @@ struct TrackRow: View {
         }
         if let onRemove {
             Divider()
-            Button("Remove from Playlist", systemImage: "minus.circle", role: .destructive, action: onRemove)
+            Button(self.removeLabel, systemImage: "minus.circle", role: .destructive, action: onRemove)
         }
     }
 

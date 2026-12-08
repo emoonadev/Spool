@@ -49,7 +49,7 @@ struct DescribedMixPlan: Equatable, Sendable {
     /// Groups the queries by song language (the language's mood query first, then the model's queries that name it, else its topic), and keeps a named artist only when `sentence` contains it and it is a real name, not a language or a mood.
     init(
         sentence: String, searches: [String], songLanguages: [String], mood: String, namedArtists: [String],
-        name: String, longMix: Bool, skipRecentlyPlayed: Bool
+        name: String, skipRecentlyPlayed: Bool
     ) {
         let normalizedSentence = ArtistListening.normalized(sentence)
         let trimmedMood = mood.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -80,8 +80,38 @@ struct DescribedMixPlan: Equatable, Sendable {
         )
         self.name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxNameLength))
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        self.longMix = longMix
+        self.longMix = Self.asksForLongMix(sentence)
         self.skipRecentlyPlayed = skipRecentlyPlayed
+    }
+
+    /// Explicit asks for a long mix, in English or French, matched on the normalized sentence (lowercase, no accents).
+    private static let longMixPatterns: [String] = {
+        // A duration of 2 to 12 hours, or "several" hours; not "1.5", not a time of day.
+        let numbers = "(?:[2-9]|1[0-2]|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|deux|trois|quatre|cinq|sept|huit|neuf|dix|douze)"
+        let several = "(?:several|few|couple of|plusieurs|quelques)"
+        let start = #"(?<![\p{L}\p{N}.,:])"#
+        let end = #"(?![\p{L}\p{N}-])"#
+        let notClockTime = #"(?!\s+(?:du matin|du soir|de l.apres|[ap]\.?m(?![\p{L}])))"#
+        return [
+            // "long mix", "a long playlist"; "an all night long mix" is about the night.
+            #"(?<!all night )(?<!all day )long (?:mix|playlist)"#,
+            "a (?:very |really )?long one",
+            "longue (?:playlist|compilation|selection|liste)",
+            "(?:playlist|compilation|selection|liste) (?:tres |bien |assez )?longue",
+            // "un mix long", "mix long pour la route", but not "mix long drive songs".
+            #"mix (?:tres |bien |assez )?long(?=\s*$|\s*[^\p{L}\p{N}\s-]|\s+(?:de|pour|avec|et|en|sur)(?![\p{L}]))"#,
+            "\(numbers)[ -]?(?:hours?|hrs?)",
+            // "a 3 heures" and "a 18h" are times, not durations.
+            "(?<!(?<![a-z])a )(?<!vers )\(numbers) ?(?:heures?|h)\(notClockTime)",
+            "\(several) (?:hours|heures)\(notClockTime)",
+            "(?:50|fifty|cinquante) (?:songs|tracks|titres|chansons|morceaux)",
+        ].map { start + "(?:" + $0 + ")" + end }
+    }()
+
+    /// Whether the sentence itself asks for a long mix (50 songs): "long mix", "playlist longue", "3 hours", "50 titres"... "A long drive" or "all night long" do not.
+    static func asksForLongMix(_ sentence: String) -> Bool {
+        let text = ArtistListening.normalized(sentence).lowercased()
+        return Self.longMixPatterns.contains { text.range(of: $0, options: .regularExpression) != nil }
     }
 
     private static func cleaned(_ values: [String]) -> [String] {

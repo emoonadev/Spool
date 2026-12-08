@@ -73,8 +73,6 @@ struct GeneratedMixPlan {
     var namedArtists: [String]
     @Guide(description: "A short mix name of two to four words, in the language of the request")
     var name: String
-    @Guide(description: "True only when the request asks for a long mix")
-    var longMix: Bool
     @Guide(description: "False only when the request asks to hear recently played songs again")
     var skipRecentlyPlayed: Bool
 }
@@ -114,7 +112,7 @@ final class AppleIntelligenceMixPlanner: DescribedMixPlanning {
             let plan = response.content
             return DescribedMixPlan(
                 sentence: sentence, searches: plan.searches, songLanguages: plan.songLanguages, mood: plan.mood,
-                namedArtists: plan.namedArtists, name: plan.name, longMix: plan.longMix,
+                namedArtists: plan.namedArtists, name: plan.name,
                 skipRecentlyPlayed: plan.skipRecentlyPlayed
             )
         } catch let error as LanguageModelSession.GenerationError {

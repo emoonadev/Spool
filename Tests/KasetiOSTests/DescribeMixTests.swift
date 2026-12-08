@@ -58,6 +58,7 @@ private struct SearchFailure: Error {}
 @MainActor
 struct DescribeMixTests {
     private static let english = "Calm music for night driving"
+    private static let longEnglish = "A long mix of calm music for night driving"
 
     private static func artist(_ id: String) -> MixArtist {
         MixArtist(id: "UC" + id, name: id, thumbnailURL: nil)
@@ -85,11 +86,11 @@ struct DescribeMixTests {
     private static func plan(
         sentence: String = english, searches: [String] = ["calm driving", "french night"], named: [String] = [],
         languages: [String] = [], mood: String = "none", name: String = "Night Drive",
-        longMix: Bool = false, skip: Bool = true
+        skip: Bool = true
     ) -> DescribedMixPlan {
         DescribedMixPlan(
             sentence: sentence, searches: searches, songLanguages: languages, mood: mood, namedArtists: named,
-            name: name, longMix: longMix, skipRecentlyPlayed: skip
+            name: name, skipRecentlyPlayed: skip
         )
     }
 
@@ -113,15 +114,43 @@ struct DescribeMixTests {
     }
 
     @Test func planReadsLongMix() async {
-        for (longMix, count) in [(false, 25), (true, 50)] {
-            let model = DescribeMixModel(planner: FakePlanner(.success(Self.plan(longMix: longMix))), minimumSearchDisplay: .zero)
-            model.sentence = Self.english
+        for (sentence, count) in [(Self.english, 25), (Self.longEnglish, 50)] {
+            let model = DescribeMixModel(planner: FakePlanner(.success(Self.plan(sentence: sentence))), minimumSearchDisplay: .zero)
+            model.sentence = sentence
             let searcher = FakeSearcher()
             searcher.playlists = ["calm driving": .success(Self.tracks("A", 80))]
             await model.start(searcher: searcher).value
             #expect(model.draft?.length.trackCount == count)
             #expect(model.draft?.songs.count == count)
         }
+    }
+
+    @Test(arguments: [
+        "a long mix of Daft Punk and Justice style french touch", "Long playlist for the road",
+        "A LONG PLAYLIST", "make it a long one", "a really long one please", "an extra-long mix",
+        "une longue playlist pour la route", "une playlist longue et calme", "une playlist très longue",
+        "un mix long", "mix long pour le trajet", "un mix long, calme",
+        "2 hours of jazz", "a 3-hour set", "two hours of rock", "4hrs of lofi", "several hours of focus music",
+        "a few hours of house", "a couple of hours of soul", "2 heures de jazz", "de la musique pour 3h de route",
+        "plusieurs heures de piano", "quelques heures de chansons douces", "deux heures de rap",
+        "50 songs for the gym", "50 titres pour courir", "50 chansons françaises", "fifty tracks",
+    ])
+    func sentencesThatAskForALongMix(sentence: String) {
+        #expect(DescribedMixPlan.asksForLongMix(sentence))
+    }
+
+    @Test(arguments: [
+        "calm music for night driving, Hebrew and French", "sad Spanish songs for a rainy day",
+        "something upbeat for the gym", "music for a long drive", "after a long day", "long-haired rock bands",
+        "ça fait longtemps, des classiques", "dance all night long", "an all night long mix", "a mix, long drive",
+        "chill mix long drive songs", "Long Live by Taylor Swift", "songs like The Long One by Nobody",
+        "a long mixtape-free evening", "des chansons à écouter le long de la route", "1 hour of jazz", "1.5 hours of jazz",
+        "half an hour of pop", "24 hour party people", "golden hour music", "une heure de piano",
+        "musique pour 5 heures du matin", "something for 3h du matin", "pour s'endormir à 2 heures", "vers 11h",
+        "150 songs", "songs from the 50s", "top 50", "50 Cent songs",
+    ])
+    func sentencesThatDoNotAskForALongMix(sentence: String) {
+        #expect(!DescribedMixPlan.asksForLongMix(sentence))
     }
 
     @Test func groupsAnchorEveryQueryToALanguage() {
@@ -685,7 +714,10 @@ struct DescribeMixTests {
         searcher.playlists = ["calm driving": .success(Self.tracks("A", 80))]
         let long = try await Self.composer(Self.plan(), searcher).compose(sentence: Self.english, length: .long)
         #expect(long.songs.count == 50)
-        let short = try await Self.composer(Self.plan(longMix: true), searcher).compose(sentence: Self.english, length: .short)
+        // The 25 / 50 choice made in Edit Mix wins over what the sentence says.
+        let short = try await Self.composer(Self.plan(sentence: Self.longEnglish), searcher)
+            .compose(sentence: Self.longEnglish, length: .short)
+        #expect(short.plan.longMix)
         #expect(short.songs.count == 25)
     }
 

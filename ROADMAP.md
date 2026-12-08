@@ -46,8 +46,8 @@ Legend: `[x]` shipped · `[ ]` planned.
       songs)
 - [x] Describe a Mix (*Home → My Mixes → New Mix → Describe*, iOS and macOS): a sentence becomes a list
       of songs. The on-device model (Foundation Models, one guided-generation call) writes up to
-      4 YouTube Music playlist searches (song languages and mood first), whether the mix is long,
-      whether to skip recently played songs, and a name. The app reads the tracks of the matching
+      4 YouTube Music playlist searches (song languages and mood first), whether to skip
+      recently played songs, and a name; the sentence alone decides whether the mix is long. The app reads the tracks of the matching
       featured and community playlists and picks 25 songs (50 for a long mix): the named artists'
       share first, an even share per language, few songs from artists you already play, a new
       pick on every run. Remove songs, then *Save* or *Create and Play*; the mix is a private

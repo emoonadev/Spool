@@ -97,7 +97,11 @@ struct DescribedMixSongsSection: View {
     var body: some View {
         Section {
             ForEach(Array(self.draft.songs.enumerated()), id: \.element.videoId) { index, song in
-                TrackRow(song: song, index: index + 1, onRemove: { self.draft.remove(song) }) {
+                TrackRow(
+                    song: song, index: index + 1, onRemove: { self.draft.remove(song) },
+                    // Nothing is saved yet: there is no playlist to remove from.
+                    removeLabel: "Remove"
+                ) {
                     // The unsaved list has no playlist to queue: the song starts its radio.
                     self.environment.player.play(videoId: song.videoId, playlistId: "RDAMVM\(song.videoId)")
                 }
