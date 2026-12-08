@@ -5,19 +5,32 @@ import SwiftUI
 /// YouTube Music playlist; "Play" saves and starts it.
 ///
 /// iOS shows a navigation form with a bottom "Play" button; macOS shows a two-pane sheet
-/// (`MacMixEditorView`) with the actions at the bottom trailing edge.
+/// (`MacMixEditorView`) with the actions at the bottom trailing edge. A described mix has its
+/// own, shorter form (name, sentence, length).
 struct MixEditorView: View {
     @State private var model: MixEditorModel
 
-    init(mix: ArtistMix? = nil) {
+    /// Edits a saved mix; a new one starts in `NewMixView`.
+    init(mix: ArtistMix) {
         self._model = State(initialValue: MixEditorModel(mix: mix))
     }
 
     var body: some View {
         #if os(macOS)
-        MacMixEditorView(model: self.model)
+        Group {
+            if self.model.mix.isDescribed {
+                MacDescribedMixEditorView(model: self.model)
+            } else {
+                MacMixEditorView(model: self.model)
+            }
+        }
+        .interactiveDismissDisabled(self.model.isSaving)
         #else
-        IOSMixEditorView(model: self.model)
+        if self.model.mix.isDescribed {
+            IOSDescribedMixEditorView(model: self.model)
+        } else {
+            IOSMixEditorView(model: self.model)
+        }
         #endif
     }
 }
@@ -31,16 +44,21 @@ private struct IOSMixEditorView: View {
     var body: some View {
         NavigationStack {
             IOSMixEditorForm(model: self.model, close: { self.dismiss() })
+                .interactiveDismissDisabled(self.model.isSaving)
         }
     }
 }
 
-/// The iOS mix editor without its navigation stack, so it can be the root of the editor sheet or be pushed by another flow.
+/// The iOS mix editor without its navigation stack, so it can be the root of a sheet or be pushed by another flow; its owner decides when the sheet can be swiped away.
 struct IOSMixEditorForm: View {
     @Environment(AppEnvironment.self) private var environment
     @Bindable var model: MixEditorModel
-    /// Closes the sheet that shows the editor.
+    /// Leaves the editor: closes the sheet.
     let close: () -> Void
+    /// `false` while the New Mix sheet shows its other segment over the form: no Save button, no focus.
+    var isActive = true
+    /// `false` when the owner attaches the artist search field itself, to remove it with a segment.
+    var ownsSearchField = true
 
     var body: some View {
         List {
@@ -58,17 +76,20 @@ struct IOSMixEditorForm: View {
                 self.resultsSection
             }
         }
-        .searchable(text: self.$model.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search artists")
+        .disabled(!self.isActive)
+        .modifier(OwnedMixArtistSearch(isOwned: self.ownsSearchField, text: self.$model.query))
         .navigationTitle(self.model.isNew ? "New Mix" : "Edit Mix")
         .inlineNavigationTitle()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { self.close() } }
-            ToolbarItem(placement: .confirmationAction) {
-                if self.model.isSaving {
-                    ProgressView()
-                } else {
-                    Button("Save") { Task { await self.save(thenPlay: false) } }
-                        .disabled(self.model.mix.artists.isEmpty)
+            if self.isActive {
+                ToolbarItem(placement: .confirmationAction) {
+                    if self.model.isSaving {
+                        ProgressView()
+                    } else {
+                        Button("Save") { Task { await self.save(thenPlay: false) } }
+                            .disabled(self.model.mix.artists.isEmpty)
+                    }
                 }
             }
         }
@@ -92,7 +113,6 @@ struct IOSMixEditorForm: View {
             }
         }
         .mixEditorDialogs(model: self.model) { self.close() }
-        .interactiveDismissDisabled(self.model.isSaving)
         .task {
             await self.model.loadArtistPhotos(environment: self.environment)
             await self.model.loadSuggestions(environment: self.environment)
@@ -195,6 +215,27 @@ struct IOSMixEditorForm: View {
                     }
                 }
             }
+        }
+    }
+}
+
+extension View {
+    /// The mix editor's artist search field, pinned under the navigation bar.
+    func mixArtistSearch(text: Binding<String>) -> some View {
+        self.searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search artists")
+    }
+}
+
+/// Adds the artist search field when the form owns it; `isOwned` never changes for a given form.
+private struct OwnedMixArtistSearch: ViewModifier {
+    let isOwned: Bool
+    @Binding var text: String
+
+    func body(content: Content) -> some View {
+        if self.isOwned {
+            content.mixArtistSearch(text: self.$text)
+        } else {
+            content
         }
     }
 }

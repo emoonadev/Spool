@@ -53,11 +53,16 @@ struct ArtistMix: Codable, Identifiable, Hashable {
     var discoveryPercent = 0
     /// The playlist's cover, from the library listing.
     var thumbnailURL: URL?
+    /// The sentence a described mix (Describe a Mix) was made from; nil for an artist mix.
+    var sentence: String?
+
+    /// Whether the mix was made by Describe a Mix: its songs come from its sentence, not from artists.
+    var isDescribed: Bool { self.sentence != nil }
 
     init(
         playlistId: String? = nil, name: String, artists: [MixArtist], length: Length = .long,
         includesSimilarArtists: Bool = false, skipsRecentlyPlayed: Bool = true,
-        discoveryPercent: Int = 0, thumbnailURL: URL? = nil
+        discoveryPercent: Int = 0, thumbnailURL: URL? = nil, sentence: String? = nil
     ) {
         self.playlistId = playlistId
         self.name = name
@@ -67,6 +72,7 @@ struct ArtistMix: Codable, Identifiable, Hashable {
         self.skipsRecentlyPlayed = skipsRecentlyPlayed
         self.discoveryPercent = discoveryPercent
         self.thumbnailURL = thumbnailURL
+        self.sentence = sentence
     }
 
     /// The discoveries option was a 30 % on/off toggle before it became a percentage.
@@ -91,6 +97,7 @@ struct ArtistMix: Codable, Identifiable, Hashable {
             self.discoveryPercent = included ? Self.legacyDiscoveryPercent : 0
         }
         self.thumbnailURL = try container.decodeIfPresent(URL.self, forKey: .thumbnailURL)
+        self.sentence = try container.decodeIfPresent(String.self, forKey: .sentence)
     }
 
     /// What the former "Include discoveries" toggle stood for.
@@ -98,11 +105,27 @@ struct ArtistMix: Codable, Identifiable, Hashable {
 
     var id: String { self.playlistId ?? "new" }
 
-    /// The name, or the first artists when none was given.
+    /// The name, or, when none was given, the start of the sentence or the first artists.
     var displayName: String {
         let trimmed = self.name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty { return trimmed }
+        if let sentence = self.sentence {
+            return String(sentence.prefix(DescribedMixPlan.maxNameLength))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         return Self.defaultName(for: self.artists)
+    }
+
+    /// The card subtitle: the artists, or the sentence in quotes for a described mix.
+    var summary: String {
+        guard let sentence = self.sentence else { return self.artistSummary }
+        return String(localized: "“\(sentence)”")
+    }
+
+    /// The line under a mix playlist's header: "Mix of …" or "From “…”".
+    var detailSummary: LocalizedStringResource {
+        guard let sentence = self.sentence else { return "Mix of \(self.artistSummary)" }
+        return "From “\(sentence)”"
     }
 
     var artistSummary: String {
@@ -125,15 +148,26 @@ struct ArtistMix: Codable, Identifiable, Hashable {
             && self.includesSimilarArtists == other.includesSimilarArtists
             && self.skipsRecentlyPlayed == other.skipsRecentlyPlayed
             && self.discoveryPercent == other.discoveryPercent
+            && self.sentence == other.sentence
     }
 }
 
 // MARK: - ArtistMixMarker
 
 /// Reads and writes a mix's settings in its playlist description: a readable sentence, then
-/// one line `#kaset-mix {json}` the app parses back on any device.
+/// one line the app parses back on any device, `#kaset-mix {json}` for an artist mix or
+/// `#kaset-described {json}` for a described one (a separate tag, so that versions which only
+/// know artist mixes show it as an ordinary playlist).
 enum ArtistMixMarker {
     static let tag = "#kaset-mix "
+    static let describedTag = "#kaset-described "
+
+    private struct DescribedPayload: Codable {
+        var v = 1
+        /// The sentence the mix was made from.
+        var q: String
+        var n: Int
+    }
 
     private struct Payload: Codable {
         var v = 1
@@ -148,26 +182,42 @@ enum ArtistMixMarker {
         var p: Int?
     }
 
+    /// The sentence as stored: no angle brackets (YouTube refuses them) or line breaks, trimmed, at most `DescribeMixModel.maxLength`.
+    static func storableSentence(_ sentence: String) -> String {
+        let cleaned = sentence.filter { $0 != "<" && $0 != ">" }
+            .split(whereSeparator: \.isNewline).joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(cleaned.prefix(DescribeMixModel.maxLength))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     static func description(for mix: ArtistMix) -> String {
+        if let sentence = mix.sentence.map(self.storableSentence) {
+            let json = self.json(DescribedPayload(q: sentence, n: mix.length.trackCount))
+            return "Described mix: “\(sentence)” · Made with Kaset\n\(self.describedTag)\(json)"
+        }
         let payload = Payload(
             a: mix.artists.map { [$0.id, $0.name] }, n: mix.length.trackCount,
             s: mix.includesSimilarArtists, r: mix.skipsRecentlyPlayed,
             d: mix.discoveryPercent > 0, p: mix.discoveryPercent
         )
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.withoutEscapingSlashes, .sortedKeys]
-        let json = (try? encoder.encode(payload)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        let json = self.json(payload)
         let names = mix.artists.map(\.name).joined(separator: ", ")
         return "Mix: \(names) · Made with Kaset\n\(self.tag)\(json)"
     }
 
     /// The mix described by a playlist description, or `nil` for any other playlist.
     static func mix(from description: String?, playlistId: String, title: String, thumbnailURL: URL?) -> ArtistMix? {
-        guard let description,
-              let line = description.split(whereSeparator: \.isNewline).last(where: { $0.hasPrefix(self.tag) }),
-              let data = line.dropFirst(self.tag.count).data(using: .utf8),
-              let payload = try? JSONDecoder().decode(Payload.self, from: data)
-        else { return nil }
+        guard let description else { return nil }
+        if let described: DescribedPayload = self.payload(in: description, tag: self.describedTag) {
+            let sentence = described.q.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !sentence.isEmpty else { return nil }
+            return ArtistMix(
+                playlistId: playlistId, name: title, artists: [], length: .init(trackCount: described.n),
+                thumbnailURL: thumbnailURL, sentence: sentence
+            )
+        }
+        guard let payload: Payload = self.payload(in: description, tag: self.tag) else { return nil }
         let artists = payload.a.compactMap { pair -> MixArtist? in
             guard pair.count >= 2 else { return nil }
             return MixArtist(id: pair[0], name: pair[1], thumbnailURL: nil)
@@ -179,5 +229,19 @@ enum ArtistMixMarker {
             discoveryPercent: payload.p ?? (payload.d == true ? ArtistMix.legacyDiscoveryPercent : 0),
             thumbnailURL: thumbnailURL
         )
+    }
+
+    private static func json(_ payload: some Encodable) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.withoutEscapingSlashes, .sortedKeys]
+        return (try? encoder.encode(payload)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+    }
+
+    /// What the last line starting with `tag` holds, or nil without a readable one.
+    private static func payload<T: Decodable>(in description: String, tag: String) -> T? {
+        guard let line = description.split(whereSeparator: \.isNewline).last(where: { $0.hasPrefix(tag) }),
+              let data = line.dropFirst(tag.count).data(using: .utf8)
+        else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
     }
 }

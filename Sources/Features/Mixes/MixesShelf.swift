@@ -7,6 +7,7 @@ struct MixesShelf: View {
 
     @State private var editing: EditorTarget?
     @State private var failureMessage: String?
+    @State private var describeAvailability = DescribeMixAvailability.current
 
     private struct EditorTarget: Identifiable {
         let mix: ArtistMix?
@@ -26,8 +27,11 @@ struct MixesShelf: View {
                         MixShelfActionCard(
                             symbol: "plus",
                             title: "New Mix",
-                            subtitle: library.isCreating ? "Creating…" : (library.mixes.isEmpty ? "Pick your artists" : "Another set of artists"),
-                            accessibilityHint: "Creates a playlist from artists you pick",
+                            subtitle: Self.newMixSubtitle(
+                                availability: self.describeAvailability,
+                                isCreating: library.isCreating, hasMixes: !library.mixes.isEmpty
+                            ),
+                            accessibilityHint: Self.newMixHint(availability: self.describeAvailability),
                             isBusy: library.isCreating
                         )
                     }
@@ -38,7 +42,7 @@ struct MixesShelf: View {
                         NavigationLink(value: entity) {
                             MediaCard(entity: entity)
                                 .overlay(alignment: .top) {
-                                    if library.busyPlaylistId == mix.playlistId {
+                                    if library.isBusy(mix) {
                                         ProgressView()
                                             .frame(width: AdaptiveLayout.cardWidth, height: AdaptiveLayout.cardWidth)
                                             .background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -55,7 +59,11 @@ struct MixesShelf: View {
             }
         }
         .sheet(item: self.$editing) { target in
-            MixEditorView(mix: target.mix)
+            if let mix = target.mix {
+                MixEditorView(mix: mix)
+            } else {
+                NewMixView()
+            }
         }
         .alert("Mix", isPresented: Binding(
             get: { self.failureMessage != nil },
@@ -65,6 +73,7 @@ struct MixesShelf: View {
         } message: {
             Text(self.failureMessage ?? "")
         }
+        .tracksDescribeAvailability(self.$describeAvailability)
         .task(id: self.environment.contentScope) {
             guard self.environment.auth.state == .signedIn else { return }
             await library.refreshIfNeeded(client: self.environment.client, scope: self.environment.libraryScope)
@@ -75,14 +84,35 @@ struct MixesShelf: View {
     private func menu(for mix: ArtistMix) -> some View {
         let library = self.environment.mixes
         Button("Play", systemImage: "play.fill") { library.play(mix, environment: self.environment) }
-        Button("Regenerate", systemImage: "arrow.triangle.2.circlepath") {
+        let blocker = ArtistMixLibrary.regenerationBlocker(for: mix, availability: self.describeAvailability)
+        Button {
             Task {
                 do { try await library.regenerate(mix, environment: self.environment) } catch {
                     self.failureMessage = error.localizedDescription
                 }
             }
+        } label: {
+            Text("Regenerate")
+            // A menu item's second line: why it is off.
+            if let blocker { Text(blocker) }
+            Image(systemName: "arrow.triangle.2.circlepath")
         }
+        .disabled(blocker != nil || library.isBusy(mix))
         Button("Edit Mix…", systemImage: "slider.horizontal.3") { self.editing = EditorTarget(mix: mix) }
+    }
+
+    /// The New Mix card's second line.
+    static func newMixSubtitle(availability: DescribeMixAvailability, isCreating: Bool, hasMixes: Bool) -> LocalizedStringKey {
+        if isCreating { return "Creating…" }
+        if availability.offersDescribe { return "Pick or describe" }
+        return hasMixes ? "Another set of artists" : "Pick your artists"
+    }
+
+    /// What VoiceOver says after the New Mix card's title.
+    static func newMixHint(availability: DescribeMixAvailability) -> LocalizedStringKey {
+        availability.offersDescribe
+            ? "Creates a playlist from artists you pick or from a sentence"
+            : "Creates a playlist from artists you pick"
     }
 
     private func startNewMix() {
@@ -94,12 +124,13 @@ struct MixesShelf: View {
     }
 
     static func entity(for mix: ArtistMix) -> MediaEntity {
-        // The subtitle names the mix's artists: it offers each one's page.
+        // The subtitle names the mix's artists (it offers each one's page), or quotes the sentence
+        // of a described mix, which has none.
         let authors = mix.artists
             .filter { Artist.isNavigableId($0.id) }
             .map { MediaEntity.Author(name: $0.name, target: .artist(id: $0.id)) }
         return MediaEntity(
-            id: "mix-\(mix.id)", title: mix.displayName, subtitle: mix.artistSummary,
+            id: "mix-\(mix.id)", title: mix.displayName, subtitle: mix.summary,
             thumbnailURL: mix.thumbnailURL, target: .playlist(id: mix.playlistId ?? ""), isCircular: false,
             author: authors.first, otherAuthors: Array(authors.dropFirst())
         )
@@ -114,8 +145,6 @@ private struct MixShelfActionCard: View {
     let accessibilityHint: LocalizedStringKey
     /// Shows a progress indicator instead of the symbol.
     var isBusy = false
-    /// `false` draws the symbol and the title in secondary color (the caller also disables the card).
-    var isEnabled = true
     private let width: CGFloat = AdaptiveLayout.cardWidth
 
     var body: some View {
@@ -129,12 +158,11 @@ private struct MixShelfActionCard: View {
                     } else {
                         Image(systemName: self.symbol)
                             .font(.system(size: 34, weight: .semibold))
-                            .foregroundStyle(self.isEnabled ? AnyShapeStyle(Color.brand) : AnyShapeStyle(.secondary))
+                            .foregroundStyle(Color.brand)
                     }
                 }
             Text(self.title)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(self.isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 .padding(.top, 2)
             Text(self.subtitle)
                 .font(.footnote)

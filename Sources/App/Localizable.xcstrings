@@ -1,6 +1,46 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld songs found" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld song found"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld songs found"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld titre trouvé"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld titres trouvés"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "(edited)" : {
       "localizations" : {
         "fr" : {
@@ -207,6 +247,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un titre, idéalement avec l’artiste."
+          }
+        }
+      }
+    },
+    "Apple Intelligence can't help with this request. Try describing the music differently." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence ne peut pas traiter cette demande. Décrivez la musique autrement."
+          }
+        }
+      }
+    },
+    "Apple Intelligence doesn't understand this language yet. Try writing in English or French." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence ne comprend pas encore cette langue. Écrivez en anglais ou en français."
+          }
+        }
+      }
+    },
+    "Apple Intelligence is getting ready" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence se prépare"
+          }
+        }
+      }
+    },
+    "Apple Intelligence is off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence est désactivé"
+          }
+        }
+      }
+    },
+    "Apple Intelligence picks songs from what you listen to and from YouTube Music. Nothing leaves your device except the searches." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence choisit des titres parmi ce que vous écoutez et sur YouTube Music. Seules les recherches quittent votre appareil."
           }
         }
       }
@@ -518,6 +608,16 @@
         }
       }
     },
+    "Back" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retour"
+          }
+        }
+      }
+    },
     "Back to Spool" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -545,6 +645,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comportement"
+          }
+        }
+      }
+    },
+    "Calm music for night driving, Hebrew and French" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musique calme pour conduire la nuit, en hébreu et en français"
           }
         }
       }
@@ -580,6 +690,16 @@
         }
       }
     },
+    "Changing the description or the length picks new songs." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier la description ou la durée choisit de nouveaux titres."
+          }
+        }
+      }
+    },
     "Channels" : {
       "localizations" : {
         "fr" : {
@@ -608,6 +728,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vérifier maintenant"
+          }
+        }
+      }
+    },
+    "Choosing the songs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choix des titres"
           }
         }
       }
@@ -724,6 +854,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de supprimer la playlist."
+          }
+        }
+      }
+    },
+    "Couldn't find songs for that. Try a mood, a genre or an artist you like." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun titre trouvé. Essayez une ambiance, un genre ou un artiste que vous aimez."
           }
         }
       }
@@ -864,6 +1004,16 @@
         }
       }
     },
+    "Creates a playlist from artists you pick or from a sentence" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crée une playlist à partir d'artistes que vous choisissez ou d'une phrase"
+          }
+        }
+      }
+    },
     "Creating…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -970,6 +1120,46 @@
         }
       }
     },
+    "Describe" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décrire"
+          }
+        }
+      }
+    },
+    "Describe the music" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décrivez la musique"
+          }
+        }
+      }
+    },
+    "Describe what you want to hear. Apple Intelligence picks the songs." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décrivez ce que vous voulez écouter. Apple Intelligence choisit les titres."
+          }
+        }
+      }
+    },
+    "Description" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Description"
+          }
+        }
+      }
+    },
     "Developer" : {
       "localizations" : {
         "fr" : {
@@ -987,6 +1177,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diagnostic"
+          }
+        }
+      }
+    },
+    "Discard your changes and try again?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler vos modifications et réessayer ?"
           }
         }
       }
@@ -1161,12 +1361,21 @@
       }
     },
     "Find Artists" : {
-      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trouver des artistes"
+          }
+        }
+      }
+    },
+    "Find Songs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouver des titres"
           }
         }
       }
@@ -1220,6 +1429,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "D'après les artistes que tu suis et ton historique récent."
+          }
+        }
+      }
+    },
+    "From “%@”" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’après « %@ »"
           }
         }
       }
@@ -1356,6 +1575,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heures de la journée"
+          }
+        }
+      }
+    },
+    "How to make the mix" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment créer le mix"
           }
         }
       }
@@ -1804,6 +2033,16 @@
         }
       }
     },
+    "Mood, moment, languages, artists you like…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambiance, moment, langues, artistes que vous aimez…"
+          }
+        }
+      }
+    },
     "Moods" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2200,6 +2439,16 @@
         }
       }
     },
+    "No songs left. Try again for a new pick." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus aucun titre. Réessayez pour une nouvelle sélection."
+          }
+        }
+      }
+    },
     "No songs were played in this period." : {
       "localizations" : {
         "fr" : {
@@ -2369,6 +2618,46 @@
         }
       }
     },
+    "Only %lld songs matched this description." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only %lld song matched this description."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only %lld songs matched this description."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Seul %lld titre correspond à cette description."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Seuls %lld titres correspondent à cette description."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Open in Kaset" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2433,6 +2722,16 @@
         }
       }
     },
+    "Pick or describe" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir ou décrire"
+          }
+        }
+      }
+    },
     "Pick your artists" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2440,6 +2739,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisis tes artistes"
+          }
+        }
+      }
+    },
+    "Picked by Apple Intelligence for “%@”" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis par Apple Intelligence pour « %@ »"
           }
         }
       }
@@ -2785,6 +3094,16 @@
         }
       }
     },
+    "Reading your listening" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture de vos écoutes"
+          }
+        }
+      }
+    },
     "Recap" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2813,6 +3132,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Régénérer"
+          }
+        }
+      }
+    },
+    "Regenerating this mix needs Apple Intelligence" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La régénération de ce mix nécessite Apple Intelligence"
           }
         }
       }
@@ -3110,6 +3439,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechercher sur YouTube Music"
+          }
+        }
+      }
+    },
+    "Searching YouTube Music for “%@”" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de « %@ » sur YouTube Music"
           }
         }
       }
@@ -3487,6 +3826,46 @@
         }
       }
     },
+    "Songs (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Songs (%lld)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Songs (%lld)"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Titres (%lld)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Titres (%lld)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Songs, albums, artists" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3598,6 +3977,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lance une radio à partir d’un titre, ou du titre en cours dans Kaset."
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter"
           }
         }
       }
@@ -3752,6 +4141,16 @@
         }
       }
     },
+    "This mix is already being updated" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce mix est déjà en cours de mise à jour"
+          }
+        }
+      }
+    },
     "This page is coming soon." : {
       "localizations" : {
         "fr" : {
@@ -3800,6 +4199,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réessayer"
+          }
+        }
+      }
+    },
+    "Turn on Apple Intelligence in Settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez Apple Intelligence dans Réglages"
+          }
+        }
+      }
+    },
+    "Turn on Apple Intelligence in System Settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez Apple Intelligence dans Réglages Système"
+          }
+        }
+      }
+    },
+    "Understanding your request" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compréhension de votre demande"
           }
         }
       }
@@ -3967,6 +4396,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous"
+          }
+        }
+      }
+    },
+    "You can describe a mix once it's ready." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pourrez décrire un mix dès qu'il sera prêt."
           }
         }
       }
@@ -4170,6 +4609,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le presse-papiers ne contient pas de lien YouTube."
+          }
+        }
+      }
+    },
+    "“%@”" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ »"
           }
         }
       }

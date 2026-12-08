@@ -248,6 +248,9 @@ struct LiveAccountWrites {
                 try await self.expect("song removed") { try await tracks() == [second] }
                 try await self.music.replacePlaylistSongs(id: id, with: [first])
                 try await self.expect("songs replaced") { try await tracks() == [first] }
+                // A song kept by the new list is added while its old entry is still there.
+                try await self.music.replacePlaylistSongs(id: id, with: [second, first])
+                try await self.expect("kept song replaced in order") { try await tracks() == [second, first] }
             } catch {
                 try? await self.music.deletePlaylist(id: id)
                 throw error

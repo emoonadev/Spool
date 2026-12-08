@@ -104,6 +104,7 @@ struct PlaylistDetailView: View {
     @State private var failureMessage: String?
     @State private var editingMix: ArtistMix?
     @State private var isRegenerating = false
+    @State private var describeAvailability = DescribeMixAvailability.current
     @Environment(\.dismiss) private var dismiss
 
     let id: String
@@ -165,6 +166,7 @@ struct PlaylistDetailView: View {
         } message: {
             Text(self.failureMessage ?? "")
         }
+        .tracksDescribeAvailability(self.$describeAvailability)
         .task {
             if self.model == nil { self.model = PlaylistDetailModel(id: self.id, client: self.environment.client) }
             if self.model?.detail == nil { await self.model?.load() }
@@ -240,18 +242,19 @@ struct PlaylistDetailView: View {
                 .buttonStyle(SecondaryActionButtonStyle())
             }
 
-            // Artist mix: a new pick of songs from the same artists.
+            // A mix: a new pick of songs from the same artists, or for the same sentence.
             if let mix = self.mix(detail) {
-                Button { self.regenerate(mix, model: model) } label: {
-                    if self.isRegenerating {
-                        ProgressView()
-                    } else {
-                        Label("Regenerate", systemImage: "arrow.triangle.2.circlepath")
-                    }
+                let blocker = self.regenerationBlocker(for: mix)
+                MixRegenerateButton(isRegenerating: self.isBusy(mix), blocker: blocker) {
+                    self.regenerate(mix, model: model)
                 }
-                .buttonStyle(SecondaryActionButtonStyle())
-                .disabled(self.isRegenerating)
-                Text("Mix of \(mix.artistSummary)")
+                if let blocker {
+                    Text(blocker)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                Text(mix.detailSummary)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -282,7 +285,7 @@ struct PlaylistDetailView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 if let mix = self.mix(detail) {
-                    Text("Mix of \(mix.artistSummary)")
+                    Text(mix.detailSummary)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -296,19 +299,20 @@ struct PlaylistDetailView: View {
                     }
                     .buttonStyle(SecondaryActionButtonStyle())
                     if let mix = self.mix(detail) {
-                        Button { self.regenerate(mix, model: model) } label: {
-                            if self.isRegenerating {
-                                ProgressView().controlSize(.small)
-                            } else {
-                                Label("Regenerate", systemImage: "arrow.triangle.2.circlepath")
-                            }
+                        MixRegenerateButton(
+                            isRegenerating: self.isBusy(mix), blocker: self.regenerationBlocker(for: mix), compact: true
+                        ) {
+                            self.regenerate(mix, model: model)
                         }
-                        .buttonStyle(SecondaryActionButtonStyle())
-                        .disabled(self.isRegenerating)
                     }
                 }
                 .frame(maxWidth: self.mix(detail) == nil ? 300 : 460)
                 .padding(.top, 6)
+                if let blocker = self.mix(detail).flatMap(self.regenerationBlocker) {
+                    Text(blocker)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -390,6 +394,15 @@ struct PlaylistDetailView: View {
         )
     }
 
+    /// Regenerating from this page, or the mix being changed from elsewhere.
+    private func isBusy(_ mix: ArtistMix) -> Bool {
+        self.isRegenerating || self.environment.mixes.isBusy(mix)
+    }
+
+    private func regenerationBlocker(for mix: ArtistMix) -> LocalizedStringResource? {
+        ArtistMixLibrary.regenerationBlocker(for: mix, availability: self.describeAvailability)
+    }
+
     private func regenerate(_ mix: ArtistMix, model: PlaylistDetailModel) {
         self.isRegenerating = true
         Task {
@@ -429,6 +442,30 @@ struct PlaylistDetailView: View {
     }
 }
 
+/// The mix playlist header's Regenerate button, on both layouts: a spinner while the new pick runs, dimmed with the reason when it cannot.
+private struct MixRegenerateButton: View {
+    let isRegenerating: Bool
+    /// Why the button is off, or nil.
+    let blocker: LocalizedStringResource?
+    /// The Mac header's smaller spinner.
+    var compact = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: self.action) {
+            if self.isRegenerating {
+                ProgressView().controlSize(self.compact ? .small : .regular)
+            } else {
+                Label("Regenerate", systemImage: "arrow.triangle.2.circlepath")
+            }
+        }
+        .buttonStyle(SecondaryActionButtonStyle())
+        .disabled(self.isRegenerating || self.blocker != nil)
+        .opacity(self.blocker == nil ? 1 : 0.5)
+        .help(self.blocker.map { String(localized: $0) } ?? "")
+    }
+}
+
 /// A song in a list: tap plays, long press offers play next / add to queue / like.
 struct TrackRow: View {
     @Environment(AppEnvironment.self) private var environment
@@ -439,6 +476,8 @@ struct TrackRow: View {
     /// Removes the song from the playlist on screen (playlists the user owns). Offered in the
     /// menus too: a mouse cannot swipe.
     var onRemove: (() -> Void)?
+    /// The menu item that calls `onRemove`.
+    var removeLabel: LocalizedStringKey = "Remove from Playlist"
     /// Replaces the artists line when set (e.g. "Most played · 3 plays").
     var subtitle: String?
     let onPlay: () -> Void
@@ -542,7 +581,7 @@ struct TrackRow: View {
         }
         if let onRemove {
             Divider()
-            Button("Remove from Playlist", systemImage: "minus.circle", role: .destructive, action: onRemove)
+            Button(self.removeLabel, systemImage: "minus.circle", role: .destructive, action: onRemove)
         }
     }
 

@@ -4,29 +4,56 @@ import SwiftUI
 /// The mix editor as a macOS sheet: the mix (name, options, picked artists) in a grouped form
 /// on the left, an artist browser (search field, suggestions, results) on the right, and the
 /// sheet's buttons at the bottom trailing edge, the default one bound to Return and Cancel to
-/// Escape.
+/// Escape. In the New Mix sheet, the Describe side can take the place of the panes and the
+/// buttons (`MacMixEditorSegments`).
 struct MacMixEditorView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
     @Bindable var model: MixEditorModel
+    /// Set by the New Mix sheet when it can also describe a mix.
+    var segments: MacMixEditorSegments?
 
     var body: some View {
         VStack(spacing: 0) {
             self.header
-            Divider()
-            HStack(spacing: 0) {
-                self.mixForm
-                    .frame(width: 360)
-                Divider()
-                self.artistBrowser
+            if let segments = self.segments {
+                segments.picker
                     .frame(maxWidth: .infinity)
+                    .padding(.bottom, 12)
             }
             Divider()
-            self.footer
+            ZStack {
+                // Both sides stay mounted; the hidden one takes no clicks, focus or VoiceOver.
+                HStack(spacing: 0) {
+                    self.mixForm
+                        .frame(width: 360)
+                    Divider()
+                    self.artistBrowser
+                        .frame(maxWidth: .infinity)
+                }
+                .opacity(self.showsDescribe ? 0 : 1)
+                .allowsHitTesting(!self.showsDescribe)
+                .accessibilityHidden(self.showsDescribe)
+                .disabled(self.showsDescribe)
+                if let segments = self.segments {
+                    segments.describe
+                        .opacity(segments.showsDescribe ? 1 : 0)
+                        .allowsHitTesting(segments.showsDescribe)
+                        .accessibilityHidden(!segments.showsDescribe)
+                        .disabled(!segments.showsDescribe)
+                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: self.showsDescribe)
+            Divider()
+            // Only the shown side's buttons exist, so Return and Escape never reach the other's.
+            if let segments = self.segments, segments.showsDescribe {
+                segments.describeFooter
+            } else {
+                self.footer
+            }
         }
         .frame(minWidth: 780, idealWidth: 840, minHeight: 560, idealHeight: 640)
         .mixEditorDialogs(model: self.model) { self.dismiss() }
-        .interactiveDismissDisabled(self.model.isSaving)
         .task {
             await self.model.loadArtistPhotos(environment: self.environment)
             await self.model.loadSuggestions(environment: self.environment)
@@ -34,16 +61,24 @@ struct MacMixEditorView: View {
         .task(id: self.model.query) { await self.model.search(environment: self.environment) }
     }
 
+    private var showsDescribe: Bool { self.segments?.showsDescribe == true }
+
     // MARK: - Header and footer
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(self.model.isNew ? "New Mix" : "Edit Mix")
                 .font(.headline)
-            Text("Pick artists on the right, then set the options. The mix is saved as a private playlist in your YouTube Music account.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if self.showsDescribe {
+                    Text("Describe what you want to hear. Apple Intelligence picks the songs.")
+                } else {
+                    Text("Pick artists on the right, then set the options. The mix is saved as a private playlist in your YouTube Music account.")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
@@ -210,6 +245,14 @@ struct MacMixEditorView: View {
     }
 }
 
+/// What the New Mix sheet adds to the Mac editor: the segmented control, and the Describe side that can take the place of the artist panes and the buttons.
+struct MacMixEditorSegments {
+    let picker: AnyView
+    let showsDescribe: Bool
+    let describe: AnyView
+    let describeFooter: AnyView
+}
+
 // MARK: - Rows
 
 /// An artist in the mix: photo, name and a remove button.
@@ -289,6 +332,8 @@ private struct MacSearchField: NSViewRepresentable {
 
     func updateNSView(_ field: NSSearchField, context: Context) {
         context.coordinator.text = self.$text
+        // A disabled (hidden) side must not take keyboard focus; AppKit views do not do it on their own.
+        field.isEnabled = context.environment.isEnabled
         if field.stringValue != self.text { field.stringValue = self.text }
     }
 

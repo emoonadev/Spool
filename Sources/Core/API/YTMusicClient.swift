@@ -127,8 +127,13 @@ final class YTMusicClient {
 
     /// Search, optionally restricted to one kind (YouTube Music's own filter params, from kaset).
     func search(query: String, filter: SearchFilter = .all) async throws -> SearchResponse {
+        try await self.search(query: query, params: filter.params)
+    }
+
+    /// Search with raw YouTube Music filter params.
+    func search(query: String, params: String?) async throws -> SearchResponse {
         var body: [String: Any] = ["query": query]
-        if let params = filter.params { body["params"] = params }
+        if let params { body["params"] = params }
         let data = try await self.request("search", body: body, ttl: APICache.TTL.search)
         return SearchResponseParser.parse(data)
     }
@@ -382,6 +387,19 @@ final class YTMusicAPIKeyResolver {
               let range = Range(match.range(at: 1), in: html)
         else { return nil }
         return String(html[range])
+    }
+}
+
+/// Which playlists a playlist search returns: YouTube Music's curated ones or the community's.
+enum PlaylistSearchScope: CaseIterable {
+    case featured, community
+
+    /// YouTube Music's filter params for this scope.
+    var params: String {
+        switch self {
+        case .featured: "EgeKAQQoADgBagwQDhAKEAMQBBAJEAU="
+        case .community: "EgeKAQQoAEABagwQDhAKEAMQBBAJEAU="
+        }
     }
 }
 
