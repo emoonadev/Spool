@@ -346,13 +346,12 @@ enum PlayerScripts {
           };
           // Whether shuffle is on, and which part of the page said so.
           const shuffleState = () => {
+            for (const el of shuffleHosts()) {
+              if (typeof el.shuffleOn === 'boolean') { return { on: el.shuffleOn, via: el.tagName.toLowerCase() + '.shuffleOn' }; }
+            }
             const b = shuffleButton();
             if (b) {
               return { on: b.getAttribute('aria-pressed') === 'true' || b.hasAttribute('active') || b.classList.contains('active'), via: 'button' };
-            }
-            const hosts = shuffleHosts();
-            for (const el of hosts) {
-              if (typeof el.shuffleOn === 'boolean') { return { on: el.shuffleOn, via: el.tagName.toLowerCase() + '.shuffleOn' }; }
             }
             const stored = storeShuffle();
             if (stored !== null) { return { on: stored, via: 'queue-store' }; }
@@ -897,7 +896,8 @@ enum PlayerScripts {
               add('shuffle', sb || sc || sq,
                 sb ? 'button' : (sc ? sc.tagName.toLowerCase() + '.onShuffleButtonClick' : (sq ? 'queue.shuffle()' : 'not found')), true);
               const ss = shuffleState();
-              add('shuffleState', ss.on !== null, ss.on === null ? 'unknown' : 'on=' + ss.on + ' via ' + ss.via, true);
+              add('shuffleState', ss.on !== null, ss.on === null ? 'unknown' : 'on=' + ss.on + ' via ' + ss.via
+                + (ss.via === 'button' && sb ? ' label=' + String(sb.getAttribute('aria-label') || sb.getAttribute('title') || '').slice(0, 40) : ''), true);
               const repeatAttr = (bar && (bar.hasAttribute('repeat-mode_') || bar.hasAttribute('repeat-mode'))) || !!wizButton('Repeat')
                 || !!(pageControls() && pageControls().hasAttribute('repeat-mode'));
               add('repeat', repeatButton() && repeatAttr, (repeatButton() ? 'button' : 'no button') + ', ' + (repeatAttr ? 'mode=' + repeatMode() : 'no repeat-mode attribute'), false);

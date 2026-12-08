@@ -384,6 +384,20 @@ struct PageScriptTests {
         #expect(store.exception == nil)
     }
 
+    @Test func shuffleStateReadsThePlayerBarBeforeTheButtonAttributes() {
+        let context = self.makeShuffleContext(elements: """
+        { 'ytmusic-player-bar': { tagName: 'YTMUSIC-PLAYER-BAR', shuffleOn: true,
+            hasAttribute: function () { return false; }, getAttribute: function () { return null; },
+            querySelector: function (sel) {
+              return sel === '.shuffle' ? { click: function () {}, getAttribute: function () { return null; },
+                hasAttribute: function () { return false; }, classList: { contains: function () { return false; } } } : null;
+            } } }
+        """)
+        #expect(context.evaluateScript("window.__kaset.setShuffle(true)").toString() == "already")
+        // The button reads off, so "already" proves the player bar's own flag was read first.
+        #expect(context.exception == nil, "\(context.exception?.toString() ?? "")")
+    }
+
     @Test func injectedScriptsAreSyntacticallyValid() {
         let scripts: [(String, String)] = [
             ("playNext", PlayerScripts.playNext(videoId: "abc", afterVideoId: "def", attempt: 1)),
