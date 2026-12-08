@@ -125,14 +125,7 @@ final class MixEditorModel {
         self.isLoadingSuggestions = true
         defer { self.isLoadingSuggestions = false }
         let history = await ArtistMixBuilder(client: environment.client).recentHistorySongs()
-        var counts: [String: (artist: MixArtist, count: Int)] = [:]
-        for song in history {
-            for artist in song.artists where artist.hasNavigableId {
-                let mixArtist = MixArtist(artist)
-                counts[mixArtist.id, default: (mixArtist, 0)].count += 1
-            }
-        }
-        let fromHistory = counts.values.sorted { $0.count > $1.count }.map(\.artist)
+        let fromHistory = ArtistMixBuilder.historyArtistCounts(history).map(\.artist)
         let followed = ((try? await environment.client.getLibraryContent())?.artists ?? [])
             .filter(\.hasNavigableId).map(MixArtist.init)
         self.suggestions = Self.mergeSuggestions(history: fromHistory, followed: followed)

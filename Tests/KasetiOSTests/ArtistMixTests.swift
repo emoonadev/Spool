@@ -27,6 +27,21 @@ struct ArtistMixTests {
         }
     }
 
+    @Test func historyArtistCountsRanksByAppearancesAndSkipsUnnavigableArtists() {
+        let a = Artist(id: "UCa", name: "A")
+        let b = Artist(id: "UCb", name: "B")
+        let generated = Artist(id: "9F2C-hyphenated", name: "Generated")
+        func song(_ id: String, _ artists: [Artist]) -> Song {
+            Song(id: id, title: id, artists: artists, album: nil, duration: 200, thumbnailURL: nil, videoId: id)
+        }
+        let counts = ArtistMixBuilder.historyArtistCounts([
+            song("1", [b]), song("2", [a, b]), song("3", [b, generated]), song("4", []), song("5", [a, b]),
+        ])
+        #expect(counts.map(\.artist.id) == ["UCb", "UCa"])
+        #expect(counts.map(\.count) == [4, 2])
+        #expect(ArtistMixBuilder.historyArtistCounts([]).isEmpty)
+    }
+
     @Test func picksTheRequestedCountWithoutDuplicatesOrBackToBackArtists() {
         var generator = SeededGenerator(state: 1)
         let picked = ArtistMixBuilder.pickSongs(
