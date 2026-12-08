@@ -137,6 +137,14 @@ final class ArtistMixLibrary {
         self.isCreating = true
         defer { self.isCreating = false }
         let songs = try await self.buildSongs(for: mix, environment: environment)
+        return try await self.create(mix, songs: songs, environment: environment)
+    }
+
+    /// Creates the private playlist with exactly `songs` (a described mix's kept songs).
+    func create(_ mix: ArtistMix, songs: [Song], environment: AppEnvironment) async throws -> ArtistMix {
+        guard !songs.isEmpty else { throw MixError.noSongs }
+        self.isCreating = true
+        defer { self.isCreating = false }
         let id = try await environment.client.createPlaylist(
             title: mix.displayName, description: ArtistMixMarker.description(for: mix),
             videoIds: songs.map(\.videoId)
@@ -148,7 +156,7 @@ final class ArtistMixLibrary {
         self.mixes.insert(created, at: 0)
         self.persist()
         environment.libraryRevision += 1
-        SpikeLog.shared.log("mix", "created \(created.displayName) (\(songs.count) songs) → \(id)")
+        SpikeLog.shared.log("mix", "created \(Self.logName(created)) (\(songs.count) songs) → \(id)")
         return created
     }
 
@@ -184,7 +192,7 @@ final class ArtistMixLibrary {
         updated.thumbnailURL = songs.first?.thumbnailURL ?? mix.thumbnailURL
         self.replace(updated)
         environment.libraryRevision += 1
-        SpikeLog.shared.log("mix", "regenerated \(mix.displayName) (\(songs.count) songs)")
+        SpikeLog.shared.log("mix", "regenerated \(Self.logName(mix)) (\(songs.count) songs)")
     }
 
     func delete(_ mix: ArtistMix, environment: AppEnvironment) async throws {
@@ -214,6 +222,11 @@ final class ArtistMixLibrary {
         let songs = await ArtistMixBuilder(client: environment.client).build(mix).songs
         guard !songs.isEmpty else { throw MixError.noSongs }
         return songs
+    }
+
+    /// A described mix's name can quote its sentence, which is never logged.
+    private static func logName(_ mix: ArtistMix) -> String {
+        mix.isDescribed ? "a described mix" : mix.displayName
     }
 
     private func replace(_ mix: ArtistMix) {

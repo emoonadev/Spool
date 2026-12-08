@@ -109,7 +109,7 @@ struct DescribeMixView: View {
         } else if self.model.step != .working {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Mood, moment, languages, artists you like…")
-                Text("Apple Intelligence picks artists from what you listen to and from YouTube Music. Nothing leaves your device except the searches.")
+                Text("Apple Intelligence picks songs from what you listen to and from YouTube Music. Nothing leaves your device except the searches.")
             }
         }
     }
@@ -135,7 +135,7 @@ struct DescribeMixView: View {
             if self.model.step == .working {
                 Label("Stop", systemImage: "stop.fill")
             } else {
-                Text("Find Artists")
+                Text("Find Songs")
             }
         }
         .buttonStyle(PrimaryActionButtonStyle())
@@ -149,7 +149,7 @@ struct DescribeMixView: View {
 }
 
 #if os(macOS)
-/// The New Mix sheet's buttons on its Describe side: Cancel, and Find Artists or Stop.
+/// The New Mix sheet's buttons on its Describe side: Cancel, and Find Songs or Stop.
 struct DescribeMixMacFooter: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
@@ -164,7 +164,7 @@ struct DescribeMixMacFooter: View {
             Button("Cancel", role: .cancel) { self.dismiss() }
                 .keyboardShortcut(isWorking ? nil : KeyboardShortcut.cancelAction)
             if !self.model.isBlocked(by: self.availability) {
-                Button(isWorking ? "Stop" : "Find Artists") { self.model.primaryAction(environment: self.environment) }
+                Button(isWorking ? "Stop" : "Find Songs") { self.model.primaryAction(environment: self.environment) }
                     .keyboardShortcut(isWorking ? KeyboardShortcut.cancelAction : KeyboardShortcut.defaultAction)
                     .disabled(!isWorking && !self.model.canSubmit)
             }
@@ -220,6 +220,8 @@ private struct DescribeMixProgressRow: View {
                 Text("Understanding your request")
             case let .searching(query):
                 Text("Searching YouTube Music for “\(query)”")
+            case .choosingSongs:
+                Text("Choosing the songs")
             }
         }
         .accessibilityElement(children: .combine)

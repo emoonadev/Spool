@@ -8,44 +8,20 @@ import SwiftUI
 /// (`MacMixEditorView`) with the actions at the bottom trailing edge.
 struct MixEditorView: View {
     @State private var model: MixEditorModel
-    private let described: DescribedMixActions?
 
     /// Edits a saved mix; a new one starts in `NewMixView`.
     init(mix: ArtistMix) {
         self._model = State(initialValue: MixEditorModel(mix: mix))
-        self.described = nil
-    }
-
-    /// Shows a mix made by Describe a Mix, with its sentence note, Back and Try Again.
-    init(newMix: ArtistMix, described: DescribedMixActions) {
-        self._model = State(initialValue: MixEditorModel(newMix: newMix))
-        self.described = described
     }
 
     var body: some View {
         #if os(macOS)
-        MacMixEditorView(model: self.model, described: self.described)
-            .interactiveDismissDisabled(self.model.isSaving || self.described != nil)
+        MacMixEditorView(model: self.model)
+            .interactiveDismissDisabled(self.model.isSaving)
         #else
-        if let described {
-            // Pushed by the New Mix sheet's navigation stack: no stack of its own.
-            IOSMixEditorForm(model: self.model, described: described, close: described.close)
-                .interactiveDismissDisabled()
-        } else {
-            IOSMixEditorView(model: self.model)
-        }
+        IOSMixEditorView(model: self.model)
         #endif
     }
-}
-
-/// What the editor adds when it shows a mix made by Describe a Mix: the sentence note, Back and Try Again.
-struct DescribedMixActions {
-    let sentence: String
-    /// macOS Back button (iOS uses the navigation bar's back button).
-    let back: () -> Void
-    let tryAgain: () -> Void
-    /// Closes the whole sheet after saving (iOS: the editor is pushed, so `dismiss` would only pop).
-    let close: () -> Void
 }
 
 #if os(iOS)
@@ -56,7 +32,7 @@ private struct IOSMixEditorView: View {
 
     var body: some View {
         NavigationStack {
-            IOSMixEditorForm(model: self.model, described: nil, close: { self.dismiss() })
+            IOSMixEditorForm(model: self.model, close: { self.dismiss() })
                 .interactiveDismissDisabled(self.model.isSaving)
         }
     }
@@ -66,15 +42,12 @@ private struct IOSMixEditorView: View {
 struct IOSMixEditorForm: View {
     @Environment(AppEnvironment.self) private var environment
     @Bindable var model: MixEditorModel
-    /// Set when the editor shows a mix made by Describe a Mix: adds the sentence note and Try Again.
-    let described: DescribedMixActions?
-    /// Leaves the editor: closes the sheet, or, when pushed by Describe a Mix, the whole describe sheet.
+    /// Leaves the editor: closes the sheet.
     let close: () -> Void
     /// `false` while the New Mix sheet shows its other segment over the form: no Save button, no focus.
     var isActive = true
     /// `false` when the owner attaches the artist search field itself, to remove it with a segment.
     var ownsSearchField = true
-    @State private var isConfirmingTryAgain = false
 
     var body: some View {
         List {
@@ -97,17 +70,7 @@ struct IOSMixEditorForm: View {
         .navigationTitle(self.model.isNew ? "New Mix" : "Edit Mix")
         .inlineNavigationTitle()
         .toolbar {
-            // A described mix has the back button instead; swiping down is disabled so the result is not lost.
-            if let described = self.described {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Try Again", systemImage: "arrow.clockwise") {
-                        if self.model.hasEditsSinceGenerated { self.isConfirmingTryAgain = true } else { described.tryAgain() }
-                    }
-                    .disabled(self.model.isSaving)
-                }
-            } else {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { self.close() } }
-            }
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { self.close() } }
             if self.isActive {
                 ToolbarItem(placement: .confirmationAction) {
                     if self.model.isSaving {
@@ -139,15 +102,11 @@ struct IOSMixEditorForm: View {
             }
         }
         .mixEditorDialogs(model: self.model) { self.close() }
-        .confirmsTryAgain(isPresented: self.$isConfirmingTryAgain) { self.described?.tryAgain() }
         .task {
             await self.model.loadArtistPhotos(environment: self.environment)
             await self.model.loadSuggestions(environment: self.environment)
         }
         .task(id: self.model.query) { await self.model.search(environment: self.environment) }
-        .onAppear {
-            if self.described != nil { AccessibilityNotification.Announcement(String(localized: "Artists found")).post() }
-        }
     }
 
     private func save(thenPlay: Bool) async {
@@ -178,10 +137,6 @@ struct IOSMixEditorForm: View {
             .onDelete { self.model.removeArtists(atOffsets: $0) }
         } header: {
             Text("Artists (\(self.model.mix.artists.count))")
-        } footer: {
-            if let described = self.described {
-                Text("Picked by Apple Intelligence for “\(described.sentence)”")
-            }
         }
     }
 
@@ -307,15 +262,6 @@ extension View {
     /// The delete confirmation and the failure alert, shared by both editor layouts.
     func mixEditorDialogs(model: MixEditorModel, onDeleted: @escaping () -> Void) -> some View {
         self.modifier(MixEditorDialogs(model: model, onDeleted: onDeleted))
-    }
-}
-
-extension View {
-    /// Asks before Try Again throws away the edits made to a described mix.
-    func confirmsTryAgain(isPresented: Binding<Bool>, action: @escaping () -> Void) -> some View {
-        self.confirmationDialog("Discard your changes and try again?", isPresented: isPresented, titleVisibility: .visible) {
-            Button("Try Again", role: .destructive, action: action)
-        }
     }
 }
 

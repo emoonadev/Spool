@@ -1,6 +1,46 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld songs found" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld song found"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld songs found"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld titre trouvé"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld titres trouvés"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "(edited)" : {
       "localizations" : {
         "fr" : {
@@ -251,22 +291,12 @@
         }
       }
     },
-    "Apple Intelligence picks artists from what you listen to and from YouTube Music. Nothing leaves your device except the searches." : {
+    "Apple Intelligence picks songs from what you listen to and from YouTube Music. Nothing leaves your device except the searches." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Intelligence choisit des artistes parmi ce que vous écoutez et sur YouTube Music. Seules les recherches quittent votre appareil."
-          }
-        }
-      }
-    },
-    "Artists found" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Artistes trouvés"
+            "value" : "Apple Intelligence choisit des titres parmi ce que vous écoutez et sur YouTube Music. Seules les recherches quittent votre appareil."
           }
         }
       }
@@ -692,6 +722,16 @@
         }
       }
     },
+    "Choosing the songs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choix des titres"
+          }
+        }
+      }
+    },
     "Clear" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -808,12 +848,12 @@
         }
       }
     },
-    "Couldn't find artists for that. Try a mood, a genre or an artist you like." : {
+    "Couldn't find songs for that. Try a mood, a genre or an artist you like." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun artiste trouvé. Essayez une ambiance, un genre ou un artiste que vous aimez."
+            "value" : "Aucun titre trouvé. Essayez une ambiance, un genre ou un artiste que vous aimez."
           }
         }
       }
@@ -1090,12 +1130,12 @@
         }
       }
     },
-    "Describe what you want to hear. Apple Intelligence picks the artists." : {
+    "Describe what you want to hear. Apple Intelligence picks the songs." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Décrivez ce que vous voulez écouter. Apple Intelligence choisit les artistes."
+            "value" : "Décrivez ce que vous voulez écouter. Apple Intelligence choisit les titres."
           }
         }
       }
@@ -1306,6 +1346,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trouver des artistes"
+          }
+        }
+      }
+    },
+    "Find Songs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouver des titres"
           }
         }
       }
@@ -2369,6 +2419,16 @@
         }
       }
     },
+    "No songs left. Try again for a new pick." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus aucun titre. Réessayez pour une nouvelle sélection."
+          }
+        }
+      }
+    },
     "No songs were played in this period." : {
       "localizations" : {
         "fr" : {
@@ -2534,6 +2594,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désactivés"
+          }
+        }
+      }
+    },
+    "Only %lld songs matched this description." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only %lld song matched this description."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only %lld songs matched this description."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Seul %lld titre correspond à cette description."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Seuls %lld titres correspondent à cette description."
+                }
+              }
+            }
           }
         }
       }
@@ -3692,6 +3792,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titres"
+          }
+        }
+      }
+    },
+    "Songs (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Songs (%lld)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Songs (%lld)"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Titres (%lld)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Titres (%lld)"
+                }
+              }
+            }
           }
         }
       }

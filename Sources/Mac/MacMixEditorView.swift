@@ -4,17 +4,14 @@ import SwiftUI
 /// The mix editor as a macOS sheet: the mix (name, options, picked artists) in a grouped form
 /// on the left, an artist browser (search field, suggestions, results) on the right, and the
 /// sheet's buttons at the bottom trailing edge, the default one bound to Return and Cancel to
-/// Escape (Back, for a mix made by Describe a Mix). In the New Mix sheet, the Describe side can
-/// take the place of the panes and the buttons (`MacMixEditorSegments`).
+/// Escape. In the New Mix sheet, the Describe side can take the place of the panes and the
+/// buttons (`MacMixEditorSegments`).
 struct MacMixEditorView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
     @Bindable var model: MixEditorModel
-    /// Set when the editor shows a mix made by Describe a Mix: adds the sentence note, Back and Try Again.
-    var described: DescribedMixActions?
     /// Set by the New Mix sheet when it can also describe a mix.
     var segments: MacMixEditorSegments?
-    @State private var isConfirmingTryAgain = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -57,15 +54,11 @@ struct MacMixEditorView: View {
         }
         .frame(minWidth: 780, idealWidth: 840, minHeight: 560, idealHeight: 640)
         .mixEditorDialogs(model: self.model) { self.dismiss() }
-        .confirmsTryAgain(isPresented: self.$isConfirmingTryAgain) { self.described?.tryAgain() }
         .task {
             await self.model.loadArtistPhotos(environment: self.environment)
             await self.model.loadSuggestions(environment: self.environment)
         }
         .task(id: self.model.query) { await self.model.search(environment: self.environment) }
-        .onAppear {
-            if self.described != nil { AccessibilityNotification.Announcement(String(localized: "Artists found")).post() }
-        }
     }
 
     private var showsDescribe: Bool { self.segments?.showsDescribe == true }
@@ -77,10 +70,8 @@ struct MacMixEditorView: View {
             Text(self.model.isNew ? "New Mix" : "Edit Mix")
                 .font(.headline)
             Group {
-                if let described = self.described {
-                    Text("Picked by Apple Intelligence for “\(described.sentence)”")
-                } else if self.showsDescribe {
-                    Text("Describe what you want to hear. Apple Intelligence picks the artists.")
+                if self.showsDescribe {
+                    Text("Describe what you want to hear. Apple Intelligence picks the songs.")
                 } else {
                     Text("Pick artists on the right, then set the options. The mix is saved as a private playlist in your YouTube Music account.")
                 }
@@ -96,16 +87,7 @@ struct MacMixEditorView: View {
 
     private var footer: some View {
         HStack(spacing: 12) {
-            if let described = self.described {
-                // Escape goes back to the sentence, so it never drops a generated mix.
-                Button("Back", action: described.back)
-                    .keyboardShortcut(.cancelAction)
-                    .disabled(self.model.isSaving)
-                Button("Try Again", systemImage: "arrow.clockwise") {
-                    if self.model.hasEditsSinceGenerated { self.isConfirmingTryAgain = true } else { described.tryAgain() }
-                }
-                .disabled(self.model.isSaving)
-            } else if !self.model.isNew {
+            if !self.model.isNew {
                 Button("Delete Mix…", role: .destructive) { self.model.isConfirmingDelete = true }
                     .disabled(self.model.isSaving)
             }
@@ -115,7 +97,7 @@ struct MacMixEditorView: View {
                     .controlSize(.small)
             }
             Button("Cancel", role: .cancel) { self.dismiss() }
-                .keyboardShortcut(self.described == nil ? KeyboardShortcut.cancelAction : nil)
+                .keyboardShortcut(.cancelAction)
             Button("Save") { Task { await self.save(thenPlay: false) } }
                 .disabled(!self.model.canSave)
             Button(self.model.isNew ? "Create and Play" : "Save and Play") {

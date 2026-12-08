@@ -143,7 +143,8 @@ struct ArtistMixBuilder {
 
     // MARK: - Fetching
 
-    private struct ArtistSongs {
+    /// One artist's songs (most popular first) and the ids of the artists related to them.
+    struct ArtistSongs {
         let songs: [Song]
         let related: [String]
     }
@@ -162,7 +163,7 @@ struct ArtistMixBuilder {
     }
 
     /// The artist's full song list when the page links one ("See all"), else its top songs.
-    private func songs(ofArtist id: String) async -> ArtistSongs {
+    func songs(ofArtist id: String) async -> ArtistSongs {
         guard let detail = try? await self.client.getArtist(id: id) else { return ArtistSongs(songs: [], related: []) }
         var songs = detail.songs
         if let browseId = detail.songsBrowseId,

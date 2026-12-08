@@ -27,9 +27,9 @@ struct NewMixView: View {
                     self.dismiss()
                 }
             ))
-            // A running search, a generated mix or a save cannot be swiped away.
+            // A running search, a composed mix or a save cannot be swiped away.
             .interactiveDismissDisabled(
-                self.describe.step == .working || self.describe.generated != nil || self.editor.isSaving
+                self.describe.step == .working || self.describe.draft != nil || self.editor.isSaving
             )
             // Polls while the Describe side waits for Apple Intelligence.
             .tracksDescribeAvailability(self.$availability, pollsWhileWaiting: true)
@@ -52,13 +52,14 @@ struct NewMixView: View {
         DescribeMixView(model: self.describe, availability: self.availability, isActive: self.shownSegment == .describe)
     }
 
-    private func actions(for generated: DescribeMixModel.GeneratedMix) -> DescribedMixActions {
-        DescribedMixActions(
-            sentence: generated.sentence,
-            back: { self.describe.generated = nil },
+    private func result(for draft: DescribedMixDraft) -> some View {
+        DescribedMixResultView(
+            draft: draft,
+            back: { self.describe.draft = nil },
             tryAgain: { self.describe.find(environment: self.environment) },
             close: { self.dismiss() }
         )
+        .id(draft.id)
     }
 
     // MARK: - Layout
@@ -66,9 +67,8 @@ struct NewMixView: View {
     #if os(macOS)
     private var layout: some View {
         ZStack {
-            if let generated = self.describe.generated {
-                MixEditorView(newMix: generated.mix, described: self.actions(for: generated))
-                    .id(generated.id)
+            if let draft = self.describe.draft {
+                self.result(for: draft)
             } else {
                 MacMixEditorView(model: self.editor, segments: self.macSegments)
             }
@@ -92,7 +92,7 @@ struct NewMixView: View {
         return NavigationStack {
             ZStack {
                 IOSMixEditorForm(
-                    model: self.editor, described: nil, close: { self.dismiss() },
+                    model: self.editor, close: { self.dismiss() },
                     isActive: shown == .artists, ownsSearchField: false
                 )
                 .opacity(shown == .artists ? 1 : 0)
@@ -125,9 +125,9 @@ struct NewMixView: View {
                         .background(.bar)
                 }
             }
-            .navigationDestination(item: $describe.generated) { generated in
-                MixEditorView(newMix: generated.mix, described: self.actions(for: generated))
-                    .id(generated.id)
+            .navigationDestination(item: $describe.draft) { draft in
+                self.result(for: draft)
+                    .interactiveDismissDisabled()
             }
         }
     }
@@ -159,6 +159,7 @@ private struct NewMixLifecycle: ViewModifier {
         case .readingListening: String(localized: "Reading your listening")
         case .understandingRequest: String(localized: "Understanding your request")
         case let .searching(query): String(localized: "Searching YouTube Music for “\(query)”")
+        case .choosingSongs: String(localized: "Choosing the songs")
         }
     }
 }

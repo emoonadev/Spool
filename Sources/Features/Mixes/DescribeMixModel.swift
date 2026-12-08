@@ -4,12 +4,14 @@ import Observation
 /// The YouTube Music lookups behind Describe a Mix, behind a protocol so tests can fake them.
 @MainActor
 protocol DescribedMixSearching: Sendable {
-    /// Loads what the user plays from YouTube Music (recent history) before ranking.
+    /// Loads what the user plays from YouTube Music (recent history) before picking.
     func loadListening() async
-    /// The artists credited on the YouTube Music playlists a query finds, real artist pages only; with a language code, only playlists whose titles are in that language count.
-    func playlistCredits(for query: String, languageCode: String?) async throws -> [DescribedMixCredit]
-    /// The artist whose name matches `name` exactly (normalized), or nil: made-up names resolve to nothing.
-    func artist(named name: String) async throws -> MixArtist?
+    /// Video ids on the first page of the history, read by `loadListening` (empty signed out).
+    var recentVideoIds: Set<String> { get }
+    /// The first page of the featured and community playlists a query finds; with a language code, only playlists whose titles are mostly in that language.
+    func playlistTracks(for query: String, languageCode: String?) async throws -> [DescribedMixSource]
+    /// The artist whose name matches `name` exactly (normalized) and their most popular songs, or nil: made-up names resolve to nothing.
+    func artistSongs(named name: String) async throws -> DescribedMixNamedArtist?
     /// How much the user plays an artist (0 = never): on-device play log plus YouTube Music history.
     func familiarity(of artist: MixArtist) -> Double
 }
@@ -23,6 +25,7 @@ final class LiveDescribedMixSearch: DescribedMixSearching {
     static let communityPerQuery = 2
     private let environment: AppEnvironment
     private var historyCounts: [String: Int] = [:]
+    private(set) var recentVideoIds: Set<String> = []
 
     init(environment: AppEnvironment) {
         self.environment = environment
@@ -31,30 +34,31 @@ final class LiveDescribedMixSearch: DescribedMixSearching {
     func loadListening() async {
         guard self.environment.auth.state == .signedIn else { return }
         let history = await ArtistMixBuilder(client: self.environment.client).recentHistorySongs()
+        self.recentVideoIds = Set(history.map(\.videoId))
         self.historyCounts = Dictionary(
             ArtistMixBuilder.historyArtistCounts(history).map { ($0.artist.id, $0.count) },
             uniquingKeysWith: +
         )
     }
 
-    func playlistCredits(for query: String, languageCode: String?) async throws -> [DescribedMixCredit] {
+    func playlistTracks(for query: String, languageCode: String?) async throws -> [DescribedMixSource] {
         let client = self.environment.client
-        return try await Self.playlistCredits(
+        return try await Self.playlistTracks(
             for: query, languageCode: languageCode,
             searchPlaylists: { query, scope in try await client.search(query: query, params: scope.params).playlists },
             loadTracks: { id in try await client.getPlaylist(id: id).detail.tracks }
         )
     }
 
-    /// The query's artist credits from its playlists, with the two network calls injected so tests can fake them: both searches failing, or every page failing, throws; a cancellation always throws.
-    static func playlistCredits(
+    /// The query's playlists and their tracks, with the two network calls injected so tests can fake them: both searches failing, or every page failing, throws; a cancellation always throws.
+    static func playlistTracks(
         for query: String, languageCode: String?,
         searchPlaylists: @escaping @Sendable (String, PlaylistSearchScope) async throws -> [Playlist],
         loadTracks: @escaping @Sendable (String) async throws -> [Song]
-    ) async throws -> [DescribedMixCredit] {
+    ) async throws -> [DescribedMixSource] {
         let started = ContinuousClock.now
-        async let featuredSearch = DescribeMixModel.capture { try await searchPlaylists(query, .featured) }
-        async let communitySearch = DescribeMixModel.capture { try await searchPlaylists(query, .community) }
+        async let featuredSearch = DescribedMixComposer.capture { try await searchPlaylists(query, .featured) }
+        async let communitySearch = DescribedMixComposer.capture { try await searchPlaylists(query, .community) }
         let (featured, community) = await (featuredSearch, communitySearch)
         for case let .failure(error) in [featured, community] where error is CancellationError { throw error }
         if case let .failure(error) = featured, case .failure = community { throw error }
@@ -68,7 +72,7 @@ final class LiveDescribedMixSearch: DescribedMixSearching {
         var pages = [Result<[Song], any Error>](repeating: .success([]), count: unique.count)
         await withTaskGroup(of: (Int, Result<[Song], any Error>).self) { group in
             for (index, playlist) in unique.enumerated() {
-                group.addTask { (index, await DescribeMixModel.capture { try await loadTracks(playlist.id) }) }
+                group.addTask { (index, await DescribedMixComposer.capture { try await loadTracks(playlist.id) }) }
             }
             for await (index, result) in group { pages[index] = result }
         }
@@ -86,32 +90,34 @@ final class LiveDescribedMixSearch: DescribedMixSearching {
         if let first = failures.first, failures.count == unique.count { throw first }
 
         // With a language, a playlist whose titles are mostly in another language does not count.
-        let loaded = zip(unique, pages).compactMap { playlist, page -> (id: String, tracks: [Song])? in
+        let loaded = zip(unique, pages).compactMap { playlist, page -> DescribedMixSource? in
             guard let tracks = try? page.get() else { return nil }
             if let languageCode, !DescribedMixLanguages.matches(tracks, languageCode: languageCode) { return nil }
-            return (playlist.id, tracks)
+            return DescribedMixSource(playlistId: playlist.id, title: playlist.title, query: query, tracks: tracks)
         }
-        let credits = DescribedMixRanker.credits(loaded)
+        let trackCount = loaded.reduce(0) { $0 + $1.tracks.count }
         let elapsed = (ContinuousClock.now - started).wholeMilliseconds
         DiagnosticsLogger.mixes.info(
-            "[describe] query: \(loaded.count)/\(unique.count) playlists kept, \(credits.count) artists in \(elapsed)ms"
+            "[describe] query: \(loaded.count)/\(unique.count) playlists kept, \(trackCount) tracks in \(elapsed)ms"
         )
         #if DEBUG
             DiagnosticsLogger.mixes.info(
-                "[describe] query \"\(query, privacy: .public)\": \(credits.map(\.artist.name).joined(separator: ", "), privacy: .public)"
+                "[describe] query \"\(query, privacy: .public)\": \(loaded.map(\.title).joined(separator: ", "), privacy: .public)"
             )
         #endif
-        return credits
+        return loaded
     }
 
-    func artist(named name: String) async throws -> MixArtist? {
+    func artistSongs(named name: String) async throws -> DescribedMixNamedArtist? {
         let wanted = ArtistListening.normalized(name)
         let response = try await self.environment.client.search(query: name, filter: .artists)
         // Only the top result counts: a lower one with the same name is a different, lesser artist.
         guard let first = response.artists.first, first.hasNavigableId, first.profileKind == .artist,
               ArtistListening.normalized(first.name) == wanted
         else { return nil }
-        return MixArtist(first)
+        let artist = MixArtist(first)
+        let songs = await ArtistMixBuilder(client: self.environment.client).songs(ofArtist: artist.id).songs
+        return DescribedMixNamedArtist(artist: artist, songs: Array(songs.prefix(ArtistMixBuilder.poolSize)))
     }
 
     func familiarity(of artist: MixArtist) -> Double {
@@ -128,7 +134,7 @@ extension Duration {
     }
 }
 
-/// State and run of the Describe a Mix sheet: the sentence, the progress rows, and the generated mix handed to the editor.
+/// State and run of the Describe a Mix sheet: the sentence, the progress rows, and the composed draft handed to the result screen.
 @MainActor
 @Observable
 final class DescribeMixModel {
@@ -148,24 +154,12 @@ final class DescribeMixModel {
             case readingListening
             case understandingRequest
             case searching(String)
+            case choosingSongs
         }
 
         let id: Int
         let kind: Kind
         var isDone: Bool
-    }
-
-    /// A generated, unsaved mix and the sentence it came from.
-    struct GeneratedMix: Identifiable, Hashable {
-        let id = UUID()
-        let mix: ArtistMix
-        let sentence: String
-    }
-
-    /// The result of one lookup of a run.
-    private enum Lookup: Sendable {
-        case playlists(Int, Result<[DescribedMixCredit], any Error>)
-        case named(Int, Result<MixArtist?, any Error>)
     }
 
     private static let readingRow = 0
@@ -177,11 +171,13 @@ final class DescribeMixModel {
     private(set) var step: Step = .describe(nil)
     private(set) var rows: [ProgressRow] = []
     /// Settable because the iOS navigation destination clears it on Back.
-    var generated: GeneratedMix?
+    var draft: DescribedMixDraft?
 
     private let planner: any DescribedMixPlanning
     private var runID = UUID()
     private var task: Task<Void, Never>?
+    /// When the current run's searches started, for the minimum display time.
+    @ObservationIgnored private var searchStart = ContinuousClock.now
     /// How long the search rows stay on screen at least, so a fast or cached run still shows them.
     private let minimumSearchDisplay: Duration
     /// Waits out the rest of that time; tests replace it to hold a run there without a clock.
@@ -224,7 +220,7 @@ final class DescribeMixModel {
             ProgressRow(id: 0, kind: .readingListening, isDone: false),
             ProgressRow(id: 1, kind: .understandingRequest, isDone: false),
         ]
-        self.generated = nil
+        self.draft = nil
         let task = Task { await self.run(runID: runID, sentence: trimmed, searcher: searcher) }
         self.task = task
         return task
@@ -244,102 +240,21 @@ final class DescribeMixModel {
     private func run(runID: UUID, sentence: String, searcher: any DescribedMixSearching) async {
         let planner = self.planner
         do {
-            guard DescribeMixLanguageGate.accepts(sentence, supportedLanguageCodes: planner.supportedLanguageCodes) else {
-                throw DescribeMixNotice.unsupportedLanguage
-            }
-            // The two first rows run side by side: the history is read while the model thinks.
-            let planStart = ContinuousClock.now
-            async let planned = Self.timedPlan(planner, sentence: sentence)
-            async let listening: Void = self.readListening(searcher, runID: runID)
-            let (plan, modelMilliseconds) = try await planned
-            try self.checkCurrent(runID)
-            self.rows[Self.understandingRow].isDone = true
-            await listening
-            try self.checkCurrent(runID)
-            Self.logPlan(plan, milliseconds: (ContinuousClock.now - planStart).wholeMilliseconds, modelMilliseconds: modelMilliseconds)
-            let searchStart = ContinuousClock.now
-            let slots = plan.searchSlots
-            for (offset, slot) in slots.enumerated() {
-                self.rows.append(ProgressRow(id: Self.firstSearchRow + offset, kind: .searching(slot.query), isDone: false))
-            }
-
-            var results = [Result<[DescribedMixCredit], any Error>?](repeating: nil, count: slots.count)
-            var named = [MixArtist?](repeating: nil, count: plan.namedArtists.count)
-            await withTaskGroup(of: Lookup.self) { group in
-                for (index, slot) in slots.enumerated() {
-                    let code = plan.groups[slot.group].languageCode
-                    group.addTask {
-                        .playlists(index, await Self.capture { try await searcher.playlistCredits(for: slot.query, languageCode: code) })
-                    }
-                }
-                for (index, name) in plan.namedArtists.enumerated() {
-                    group.addTask { .named(index, await Self.capture { try await searcher.artist(named: name) }) }
-                }
-                for await lookup in group {
-                    switch lookup {
-                    case let .playlists(index, result):
-                        results[index] = result
-                        if case let .failure(error) = result, !(error is CancellationError) {
-                            DiagnosticsLogger.mixes.error("[describe] query #\(index) failed: \(String(describing: type(of: error)), privacy: .public)")
-                        }
-                        if runID == self.runID { self.rows[Self.firstSearchRow + index].isDone = true }
-                    case let .named(index, result):
-                        named[index] = (try? result.get()) ?? nil
-                    }
-                }
-            }
-            try self.checkCurrent(runID)
-
-            // Partial failures continue with what returned; only a run where every search failed is a failure.
-            let completed = results.compactMap { $0 }
-            let failures = completed.compactMap { result -> (any Error)? in
-                if case let .failure(error) = result { error } else { nil }
-            }
-            let namedArtists = named.compactMap { $0 }
-            // Named artists that resolved still make a mix when every search failed.
-            if let firstError = failures.first, failures.count == completed.count, namedArtists.isEmpty { throw firstError }
-            var perGroup = [[[DescribedMixCredit]]](repeating: [], count: plan.groups.count)
-            for (index, slot) in slots.enumerated() {
-                if case let .success(credits)? = results[index] { perGroup[slot.group].append(credits) }
-            }
-            let groupCredits = perGroup.map(DescribedMixRanker.merged)
-            Self.logGroups(plan, groupCredits)
-
-            // The model's queries that name no language only run when the languages found too few artists
-            // that the mix can still take (a heavy listener's candidates may be mostly played before).
-            let groupArtists = groupCredits.map { $0.map(\.artist) }
-            var familiarity: [String: Double] = [:]
-            for artist in namedArtists + groupArtists.joined() where familiarity[artist.id] == nil {
-                familiarity[artist.id] = searcher.familiarity(of: artist)
-            }
-            let namedIds = Set(namedArtists.map(\.id))
-            var seenIds = namedIds
-            let candidates = groupArtists.joined().filter { seenIds.insert($0.id).inserted }
-            let needed = DescribedMixRanker.artistLimit - namedArtists.count
-            let usesFallback = DescribedMixRanker.pickableCount(candidates, familiarity: familiarity) < needed
-                && !plan.fallbackSearches.isEmpty
-            DiagnosticsLogger.mixes.info("[describe] fallback used: \(usesFallback)")
-            var fallbackCredits: [DescribedMixCredit] = []
-            if usesFallback {
-                fallbackCredits = try await self.runFallback(plan.fallbackSearches, runID: runID, searcher: searcher)
-            }
-            // The search rows stay on screen for a minimum time; a stopped or replaced run drops out here.
-            let remaining = self.minimumSearchDisplay - (ContinuousClock.now - searchStart)
-            if remaining > .zero {
-                try await self.sleep(remaining)
-                try self.checkCurrent(runID)
-            }
-
-            let fallbackArtists = fallbackCredits.map(\.artist)
-            for artist in fallbackArtists where familiarity[artist.id] == nil {
-                familiarity[artist.id] = searcher.familiarity(of: artist)
-            }
-            let artists = DescribedMixRanker.pick(
-                named: namedArtists, groups: groupArtists, fallback: fallbackArtists, familiarity: familiarity
+            let composition = try await DescribedMixComposer(planner: planner, searcher: searcher).compose(
+                sentence: sentence,
+                beforeChoosing: {
+                    // The search rows stay on screen for a minimum time; a stopped or replaced run drops out here.
+                    let remaining = self.minimumSearchDisplay - (ContinuousClock.now - self.searchStart)
+                    if remaining > .zero { try await self.sleep(remaining) }
+                    try self.checkCurrent(runID)
+                },
+                onEvent: { self.apply($0, runID: runID) }
             )
-            guard !artists.isEmpty else { throw DescribeMixNotice.nothingFound }
-            Self.logPicked(artists, named: namedArtists.count, played: artists.filter { (familiarity[$0.id] ?? 0) > 0 }.count)
-            self.generated = GeneratedMix(mix: plan.mix(with: artists), sentence: sentence)
+            try self.checkCurrent(runID)
+            let plan = composition.plan
+            self.draft = DescribedMixDraft(
+                sentence: sentence, name: plan.name, length: plan.longMix ? .long : .short, songs: composition.songs
+            )
             self.step = .describe(nil)
             self.rows = []
             // Warm the model again so Try Again starts fast.
@@ -359,82 +274,24 @@ final class DescribeMixModel {
         }
     }
 
-    /// Reads the user's listening and ticks its row as soon as it is back.
-    private func readListening(_ searcher: any DescribedMixSearching, runID: UUID) async {
-        await searcher.loadListening()
-        if runID == self.runID, !Task.isCancelled, self.rows.first?.kind == .readingListening {
-            self.rows[Self.readingRow].isDone = true
-        }
-    }
-
-    /// Searches the language-less fallback queries and merges what they find; their rows join the progress list.
-    private func runFallback(
-        _ queries: [String], runID: UUID, searcher: any DescribedMixSearching
-    ) async throws -> [DescribedMixCredit] {
-        let firstRow = self.rows.count
-        for (offset, query) in queries.enumerated() {
-            self.rows.append(ProgressRow(id: firstRow + offset, kind: .searching(query), isDone: false))
-        }
-        var lists = [[DescribedMixCredit]](repeating: [], count: queries.count)
-        await withTaskGroup(of: (Int, Result<[DescribedMixCredit], any Error>).self) { group in
-            for (index, query) in queries.enumerated() {
-                group.addTask { (index, await Self.capture { try await searcher.playlistCredits(for: query, languageCode: nil) }) }
+    /// Turns a step of the run into progress rows; a replaced or stopped run changes nothing.
+    private func apply(_ event: DescribedMixComposer.Event, runID: UUID) {
+        guard runID == self.runID else { return }
+        switch event {
+        case .listeningRead:
+            if !Task.isCancelled, self.rows.first?.kind == .readingListening { self.rows[Self.readingRow].isDone = true }
+        case .understood:
+            self.rows[Self.understandingRow].isDone = true
+        case let .searchesStarted(queries):
+            if self.rows.count == Self.firstSearchRow { self.searchStart = .now }
+            for query in queries {
+                self.rows.append(ProgressRow(id: self.rows.count, kind: .searching(query), isDone: false))
             }
-            for await (index, result) in group {
-                lists[index] = (try? result.get()) ?? []
-                if runID == self.runID { self.rows[firstRow + index].isDone = true }
-            }
+        case let .searchFinished(index):
+            self.rows[Self.firstSearchRow + index].isDone = true
+        case .choosingSongs:
+            self.rows.append(ProgressRow(id: self.rows.count, kind: .choosingSongs, isDone: false))
         }
-        try self.checkCurrent(runID)
-        return DescribedMixRanker.merged(lists)
-    }
-
-    /// Times the model alone (the run's own clock also covers the history fetch).
-    private static func timedPlan(_ planner: any DescribedMixPlanning, sentence: String) async throws -> (DescribedMixPlan, Int) {
-        let start = ContinuousClock.now
-        let plan = try await planner.plan(for: sentence)
-        return (plan, (ContinuousClock.now - start).wholeMilliseconds)
-    }
-
-    /// Logs the candidates found per language group: counts only.
-    private static func logGroups(_ plan: DescribedMixPlan, _ credits: [[DescribedMixCredit]]) {
-        for (group, found) in zip(plan.groups, credits) {
-            DiagnosticsLogger.mixes.info(
-                "[describe] group \(group.languageCode ?? "none", privacy: .public): \(group.queries.count) queries, \(found.count) candidates"
-            )
-        }
-    }
-
-    /// Logs what the model planned: counts always, the queries only in debug builds. Never the sentence.
-    private static func logPlan(_ plan: DescribedMixPlan, milliseconds: Int, modelMilliseconds: Int) {
-        DiagnosticsLogger.mixes.info(
-            "[describe] model in \(modelMilliseconds)ms"
-        )
-        DiagnosticsLogger.mixes.info(
-            "[describe] plan in \(milliseconds)ms: \(plan.searches.count) queries, \(plan.namedArtists.count) named"
-        )
-        #if DEBUG
-            DiagnosticsLogger.mixes.info(
-                "[describe] queries: \(plan.searches.joined(separator: " | "), privacy: .public)"
-            )
-        #endif
-    }
-
-    /// Logs the picked artists: counts always, the names only in debug builds.
-    private static func logPicked(_ artists: [MixArtist], named: Int, played: Int) {
-        DiagnosticsLogger.mixes.info(
-            "[describe] picked \(artists.count) artists (\(named) named, \(played) played before)"
-        )
-        #if DEBUG
-            DiagnosticsLogger.mixes.info(
-                "[describe] picked: \(artists.map(\.name).joined(separator: ", "), privacy: .public)"
-            )
-        #endif
-    }
-
-    /// Runs a lookup and keeps its failure as a value, so one failed search does not end the run.
-    nonisolated static func capture<T: Sendable>(_ work: @Sendable () async throws -> T) async -> Result<T, any Error> {
-        do { return .success(try await work()) } catch { return .failure(error) }
     }
 
     /// Throws when the run was replaced or cancelled, so its results are dropped.
