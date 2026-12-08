@@ -9,6 +9,8 @@ struct MacMixEditorView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
     @Bindable var model: MixEditorModel
+    /// Set when the editor shows a mix made by Describe a Mix: adds the sentence note, Back and Try Again.
+    var described: DescribedMixActions?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,6 +34,9 @@ struct MacMixEditorView: View {
             await self.model.loadSuggestions(environment: self.environment)
         }
         .task(id: self.model.query) { await self.model.search(environment: self.environment) }
+        .onAppear {
+            if self.described != nil { AccessibilityNotification.Announcement(String(localized: "Artists found")).post() }
+        }
     }
 
     // MARK: - Header and footer
@@ -40,10 +45,16 @@ struct MacMixEditorView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(self.model.isNew ? "New Mix" : "Edit Mix")
                 .font(.headline)
-            Text("Pick artists on the right, then set the options. The mix is saved as a private playlist in your YouTube Music account.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if let described = self.described {
+                    Text("Picked by Apple Intelligence for \"\(described.sentence)\"")
+                } else {
+                    Text("Pick artists on the right, then set the options. The mix is saved as a private playlist in your YouTube Music account.")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
@@ -52,7 +63,12 @@ struct MacMixEditorView: View {
 
     private var footer: some View {
         HStack(spacing: 12) {
-            if !self.model.isNew {
+            if let described = self.described {
+                Button("Back", action: described.back)
+                    .disabled(self.model.isSaving)
+                Button("Try Again", systemImage: "arrow.clockwise", action: described.tryAgain)
+                    .disabled(self.model.isSaving)
+            } else if !self.model.isNew {
                 Button("Delete Mix…", role: .destructive) { self.model.isConfirmingDelete = true }
                     .disabled(self.model.isSaving)
             }

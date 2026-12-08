@@ -7,6 +7,9 @@ struct MixesShelf: View {
 
     @State private var editing: EditorTarget?
     @State private var failureMessage: String?
+    @State private var describeAvailability = DescribeMixAvailability.current
+    @State private var isDescribing = false
+    @Environment(\.scenePhase) private var scenePhase
 
     private struct EditorTarget: Identifiable {
         let mix: ArtistMix?
@@ -33,6 +36,22 @@ struct MixesShelf: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(library.isCreating)
+                    if self.describeAvailability != .hidden {
+                        let isEnabled = self.describeAvailability == .ready
+                        let subtitle = self.describeSubtitle
+                        Button { self.startDescribing() } label: {
+                            MixShelfActionCard(
+                                symbol: "wand.and.sparkles",
+                                title: "Describe a Mix",
+                                subtitle: subtitle,
+                                accessibilityHint: isEnabled ? "Creates a mix from a sentence with Apple Intelligence" : subtitle,
+                                isEnabled: isEnabled
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!isEnabled || library.isCreating)
+                        .sheet(isPresented: self.$isDescribing) { DescribeMixView() }
+                    }
                     ForEach(library.mixes) { mix in
                         let entity = Self.entity(for: mix)
                         NavigationLink(value: entity) {
@@ -65,6 +84,9 @@ struct MixesShelf: View {
         } message: {
             Text(self.failureMessage ?? "")
         }
+        .onChange(of: self.scenePhase) { _, phase in
+            if phase == .active { self.describeAvailability = .current }
+        }
         .task(id: self.environment.contentScope) {
             guard self.environment.auth.state == .signedIn else { return }
             await library.refreshIfNeeded(client: self.environment.client, scope: self.environment.libraryScope)
@@ -83,6 +105,28 @@ struct MixesShelf: View {
             }
         }
         Button("Edit Mix…", systemImage: "slider.horizontal.3") { self.editing = EditorTarget(mix: mix) }
+    }
+
+    /// The card's second line: what it does, or why it is disabled.
+    private var describeSubtitle: LocalizedStringKey {
+        switch self.describeAvailability {
+        case .off:
+            #if os(macOS)
+            "Turn on Apple Intelligence in System Settings"
+            #else
+            "Turn on Apple Intelligence in Settings"
+            #endif
+        case .preparing: "Apple Intelligence is getting ready"
+        case .ready, .hidden: "Say what you want to hear"
+        }
+    }
+
+    private func startDescribing() {
+        guard self.environment.auth.state == .signedIn else {
+            self.environment.isLoginPresented = true
+            return
+        }
+        self.isDescribing = true
     }
 
     private func startNewMix() {

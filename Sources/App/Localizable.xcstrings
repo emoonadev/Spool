@@ -211,6 +211,56 @@
         }
       }
     },
+    "Apple Intelligence can't help with this request. Try describing the music differently." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence ne peut pas traiter cette demande. Décrivez la musique autrement."
+          }
+        }
+      }
+    },
+    "Apple Intelligence doesn't understand this language yet. Try writing in English or French." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence ne comprend pas encore cette langue. Écrivez en anglais ou en français."
+          }
+        }
+      }
+    },
+    "Apple Intelligence is getting ready" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence se prépare"
+          }
+        }
+      }
+    },
+    "Apple Intelligence picks artists from what you listen to and from YouTube Music. Nothing leaves your device except the searches." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence choisit des artistes parmi ce que vous écoutez et sur YouTube Music. Seules les recherches quittent votre appareil."
+          }
+        }
+      }
+    },
+    "Artists found" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artistes trouvés"
+          }
+        }
+      }
+    },
     "A–Z" : {
       "localizations" : {
         "fr" : {
@@ -518,6 +568,16 @@
         }
       }
     },
+    "Back" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retour"
+          }
+        }
+      }
+    },
     "Back to Spool" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -545,6 +605,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comportement"
+          }
+        }
+      }
+    },
+    "Calm music for night driving, Hebrew and French" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musique calme pour conduire la nuit, en hébreu et en français"
           }
         }
       }
@@ -728,6 +798,16 @@
         }
       }
     },
+    "Couldn't find artists for that. Try a mood, a genre or an artist you like." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun artiste trouvé. Essayez une ambiance, un genre ou un artiste que vous aimez."
+          }
+        }
+      }
+    },
     "Couldn't find songs for this mix" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -853,6 +933,16 @@
         }
       }
     },
+    "Creates a mix from a sentence with Apple Intelligence" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crée un mix à partir d'une phrase avec Apple Intelligence"
+          }
+        }
+      }
+    },
     "Creates a playlist from artists you pick" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -966,6 +1056,26 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Dernier message de la page : %1$@\n%2$@"
+          }
+        }
+      }
+    },
+    "Describe a Mix" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décrire un mix"
+          }
+        }
+      }
+    },
+    "Describe the music" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décrivez la musique"
           }
         }
       }
@@ -1161,7 +1271,6 @@
       }
     },
     "Find Artists" : {
-      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -1800,6 +1909,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mois"
+          }
+        }
+      }
+    },
+    "Mood, moment, languages, artists you like…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambiance, moment, langues, artistes que vous aimez…"
           }
         }
       }
@@ -2444,6 +2563,16 @@
         }
       }
     },
+    "Picked by Apple Intelligence for \"%@\"" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis par Apple Intelligence pour « %@ »"
+          }
+        }
+      }
+    },
     "Picture in Picture" : {
       "localizations" : {
         "fr" : {
@@ -2785,6 +2914,16 @@
         }
       }
     },
+    "Reading your listening" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture de vos écoutes"
+          }
+        }
+      }
+    },
     "Recap" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3029,6 +3168,16 @@
         }
       }
     },
+    "Say what you want to hear" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dites ce que vous voulez écouter"
+          }
+        }
+      }
+    },
     "Search" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3110,6 +3259,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechercher sur YouTube Music"
+          }
+        }
+      }
+    },
+    "Searching YouTube Music for \"%@\"" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de « %@ » sur YouTube Music"
           }
         }
       }
@@ -3602,6 +3761,16 @@
         }
       }
     },
+    "Stop" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter"
+          }
+        }
+      }
+    },
     "Stop syncing" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3800,6 +3969,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réessayer"
+          }
+        }
+      }
+    },
+    "Turn on Apple Intelligence in Settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez Apple Intelligence dans Réglages"
+          }
+        }
+      }
+    },
+    "Turn on Apple Intelligence in System Settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez Apple Intelligence dans Réglages Système"
           }
         }
       }

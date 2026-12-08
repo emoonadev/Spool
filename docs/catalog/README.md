@@ -17,7 +17,7 @@ Descriptions come from `///` doc comments; give every new non-private type one.
 | [playback](playback.md) | Playback engines and state | 35 |
 | [app](app.md) | App entry, environment, platform helpers | 102 |
 | [ui](ui.md) | Shared UI components and SwiftUI extensions | 38 |
-| [features](features.md) | Feature screens | 169 |
+| [features](features.md) | Feature screens | 171 |
 | [mac](mac.md) | macOS shell | 15 |
 
 ## Tags

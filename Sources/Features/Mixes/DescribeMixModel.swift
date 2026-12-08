@@ -82,7 +82,7 @@ final class DescribeMixModel {
     }
 
     /// A generated, unsaved mix and the sentence it came from.
-    struct GeneratedMix: Identifiable, Equatable {
+    struct GeneratedMix: Identifiable, Hashable {
         let id = UUID()
         let mix: ArtistMix
         let sentence: String

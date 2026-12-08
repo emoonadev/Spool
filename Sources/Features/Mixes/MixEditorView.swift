@@ -8,18 +8,41 @@ import SwiftUI
 /// (`MacMixEditorView`) with the actions at the bottom trailing edge.
 struct MixEditorView: View {
     @State private var model: MixEditorModel
+    private let described: DescribedMixActions?
 
     init(mix: ArtistMix? = nil) {
         self._model = State(initialValue: MixEditorModel(mix: mix))
+        self.described = nil
+    }
+
+    /// Shows a mix made by Describe a Mix, with its sentence note, Back and Try Again.
+    init(newMix: ArtistMix, described: DescribedMixActions) {
+        self._model = State(initialValue: MixEditorModel(newMix: newMix))
+        self.described = described
     }
 
     var body: some View {
         #if os(macOS)
-        MacMixEditorView(model: self.model)
+        MacMixEditorView(model: self.model, described: self.described)
         #else
-        IOSMixEditorView(model: self.model)
+        if let described {
+            // Pushed by the describe sheet's own navigation stack: no stack of its own.
+            IOSMixEditorForm(model: self.model, described: described, close: described.close)
+        } else {
+            IOSMixEditorView(model: self.model)
+        }
         #endif
     }
+}
+
+/// What the editor adds when it shows a mix made by Describe a Mix: the sentence note, Back and Try Again.
+struct DescribedMixActions {
+    let sentence: String
+    /// macOS Back button (iOS uses the navigation bar's back button).
+    let back: () -> Void
+    let tryAgain: () -> Void
+    /// Closes the whole sheet after saving (iOS: the editor is pushed, so `dismiss` would only pop).
+    let close: () -> Void
 }
 
 #if os(iOS)
@@ -30,7 +53,7 @@ private struct IOSMixEditorView: View {
 
     var body: some View {
         NavigationStack {
-            IOSMixEditorForm(model: self.model, close: { self.dismiss() })
+            IOSMixEditorForm(model: self.model, described: nil, close: { self.dismiss() })
         }
     }
 }
@@ -39,7 +62,9 @@ private struct IOSMixEditorView: View {
 struct IOSMixEditorForm: View {
     @Environment(AppEnvironment.self) private var environment
     @Bindable var model: MixEditorModel
-    /// Closes the sheet that shows the editor.
+    /// Set when the editor shows a mix made by Describe a Mix: adds the sentence note and Try Again.
+    let described: DescribedMixActions?
+    /// Leaves the editor: closes the sheet, or, when pushed by Describe a Mix, the whole describe sheet.
     let close: () -> Void
 
     var body: some View {
@@ -62,7 +87,15 @@ struct IOSMixEditorForm: View {
         .navigationTitle(self.model.isNew ? "New Mix" : "Edit Mix")
         .inlineNavigationTitle()
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { self.close() } }
+            // A described mix has the back button instead (swiping down still closes the sheet).
+            if let described = self.described {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Try Again", systemImage: "arrow.clockwise", action: described.tryAgain)
+                        .disabled(self.model.isSaving)
+                }
+            } else {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { self.close() } }
+            }
             ToolbarItem(placement: .confirmationAction) {
                 if self.model.isSaving {
                     ProgressView()
@@ -98,6 +131,9 @@ struct IOSMixEditorForm: View {
             await self.model.loadSuggestions(environment: self.environment)
         }
         .task(id: self.model.query) { await self.model.search(environment: self.environment) }
+        .onAppear {
+            if self.described != nil { AccessibilityNotification.Announcement(String(localized: "Artists found")).post() }
+        }
     }
 
     private func save(thenPlay: Bool) async {
@@ -117,6 +153,11 @@ struct IOSMixEditorForm: View {
     @ViewBuilder
     private var artistsSection: some View {
         Section {
+            if let described = self.described {
+                Text("Picked by Apple Intelligence for \"\(described.sentence)\"")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             if self.model.mix.artists.isEmpty {
                 Text("Add artists from the suggestions or search for them.")
                     .font(.subheadline)

@@ -41,6 +41,7 @@
 - `DescribeMixModel.ProgressRow.Kind` (enum) | Features/Mixes/DescribeMixModel.swift | What the row stands for. | #feature
 - `DescribeMixModel.Step` (enum) | Features/Mixes/DescribeMixModel.swift | Where the sheet is: writing (with an optional notice under the field), working, or failed. | #feature
 - `LiveDescribedMixSearch` (class) | Features/Mixes/DescribeMixModel.swift | The live lookups: `YTMusicClient` searches, the on-device play log and the YouTube Music history. | #feature
+- `DescribeMixView` (struct) | Features/Mixes/DescribeMixView.swift | Describe a Mix: the sentence field and the working step; a generated mix opens in the mix editor (pushed on iOS, in place on macOS). | #feature #view
 - `DescribedMixPlan` (struct) | Features/Mixes/DescribedMixPlan.swift | What Apple Intelligence understood from a mix description, cleaned up: the searches to run, the artists the sentence names, a name and the options. | #feature
 - `DescribedMixRanker` (enum) | Features/Mixes/DescribedMixPlan.swift | Picks a mix's artists from search results: the artists the sentence names first, then the queries' artists in turn, the ones the user plays first within each query. | #feature
 - `DescribeMixAvailability` (enum) | Features/Mixes/DescribedMixPlan.swift | How the Describe a Mix card shows, from the on-device model's availability. | #feature
@@ -50,6 +51,7 @@
 - `DescribedMixPlanning` (protocol) | Features/Mixes/DescribedMixPlanner.swift | Turns a mix description into a plan; behind a protocol so tests run without Apple Intelligence. | #feature
 - `GeneratedMixPlan` (struct) | Features/Mixes/DescribedMixPlanner.swift | What the model writes for a description: the guided-generation schema. | #feature
 - `MixEditorModel` (class) | Features/Mixes/MixEditorModel.swift | State and actions of the mix editor, shared by the iOS form and the macOS sheet: the mix being edited, artist search, suggestions, saving and deleting. | #feature #state
+- `DescribedMixActions` (struct) | Features/Mixes/MixEditorView.swift | What the editor adds when it shows a mix made by Describe a Mix: the sentence note, Back and Try Again. | #feature
 - `IOSMixEditorForm` (struct) | Features/Mixes/MixEditorView.swift | The iOS mix editor without its navigation stack, so it can be the root of the editor sheet or be pushed by another flow. | #feature
 - `MixEditorView` (struct) | Features/Mixes/MixEditorView.swift | Creates or edits an artist mix: picked artists, suggestions (followed artists and the history), artist search, and the options. | #feature #view
 - `MixesShelf` (struct) | Features/Mixes/MixesShelf.swift | "My Mixes" on Home. | #feature
