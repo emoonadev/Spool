@@ -83,7 +83,7 @@ enum LivePlayers {
     private static func musicControls(_ player: WebPlayer, blocked: Bool, add: (String, LiveStatus, String) -> Void) async {
         // Without media (bot check), a command that has no effect proves nothing.
         let failure: LiveStatus = blocked ? .unknown : .broken
-        func effect(_ id: String, seconds: Int = 15, note: String? = nil, _ condition: () -> Bool) async {
+        func effect(_ id: String, seconds: Int = 15, note: String? = nil, otherwise: LiveStatus? = nil, _ condition: () -> Bool) async {
             var done = false
             for _ in 0 ..< seconds {
                 player.refreshState()
@@ -91,27 +91,38 @@ enum LivePlayers {
                 if condition() { done = true; break }
             }
             let state = player.state
-            add(id, done ? .ok : failure,
+            add(id, done ? .ok : (otherwise ?? failure),
                 done ? "" : "no effect: queue=\(state.queue.count) shuffle=\(state.isShuffleEnabled) repeat=\(state.repeatMode) ad=\(state.isAd) t=\(Int(state.position)) \(note ?? player.lastQueueResult?.reason ?? "")")
         }
         func ids() -> [String] { player.state.queue.map(\.videoId) }
 
         // The skip above started another song, possibly with an ad first: commands wait for it.
+        // YouTube can ask a guest for the bot check on this song after letting the first one play.
+        var nextSongBlocked = blocked
         if !blocked {
             let ready = await self.wait(120) {
                 player.state.isPlaying && !player.state.isAd && !player.state.isChangingTrack && player.state.position > 1
             }
             if !ready {
                 let state = player.state
-                let page = await self.js(player.webView, "JSON.stringify(window.__kaset ? window.__kaset.state() : null).slice(0, 300)")
-                add("nextSongPlays", .broken, "playing=\(state.isPlaying) ad=\(state.isAd) changing=\(state.isChangingTrack) t=\(Int(state.position)) page=\(page)")
+                let page = await self.pageState(player.webView)
+                nextSongBlocked = page.isBotCheck
+                let dump = await self.js(player.webView, "JSON.stringify(window.__kaset ? window.__kaset.state() : null).slice(0, 300)")
+                add("nextSongPlays", nextSongBlocked ? .unknown : .broken, nextSongBlocked
+                    ? "bot check: \(page.playability)"
+                    : "playing=\(state.isPlaying) ad=\(state.isAd) changing=\(state.isChangingTrack) t=\(Int(state.position)) \(page.playability) page=\(dump)")
             } else {
                 add("nextSongPlays", .ok, "")
             }
         }
 
-        player.seek(to: 90)
-        await effect("seek") { player.state.position >= 89 }
+        func seek(otherwise: LiveStatus? = nil) async {
+            player.seek(to: 90)
+            await effect("seek", otherwise: otherwise) { player.state.position >= 89 }
+        }
+        // Seeking needs media: when this song has none, it waits for a later one (below).
+        let seekLater = nextSongBlocked && !blocked
+        if !seekLater { await seek() }
 
         // The queue: append, move, remove, jump, go back.
         _ = player.addToQueue(videoId: self.queuedVideoId)
@@ -162,6 +173,10 @@ enum LivePlayers {
 
         if !blocked {
             _ = await self.wait(15) { player.state.isPlaying }
+            if seekLater {
+                _ = await self.wait(15) { player.state.position > 1 }
+                await seek(otherwise: await self.pageState(player.webView).isBotCheck ? .unknown : nil)
+            }
             player.pause()
             let paused = await self.wait(8) { !player.state.isPlaying }
             add("pause", paused ? .ok : .broken, "paused=\(paused)")
