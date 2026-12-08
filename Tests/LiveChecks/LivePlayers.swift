@@ -116,9 +116,13 @@ enum LivePlayers {
             }
         }
 
-        player.seek(to: 90)
-        // Seeking needs this song's media; the queue commands below do not.
-        await effect("seek", otherwise: nextSongBlocked ? .unknown : nil) { player.state.position >= 89 }
+        func seek(otherwise: LiveStatus? = nil) async {
+            player.seek(to: 90)
+            await effect("seek", otherwise: otherwise) { player.state.position >= 89 }
+        }
+        // Seeking needs media: when this song has none, it waits for a later one (below).
+        let seekLater = nextSongBlocked && !blocked
+        if !seekLater { await seek() }
 
         // The queue: append, move, remove, jump, go back.
         _ = player.addToQueue(videoId: self.queuedVideoId)
@@ -169,6 +173,10 @@ enum LivePlayers {
 
         if !blocked {
             _ = await self.wait(15) { player.state.isPlaying }
+            if seekLater {
+                _ = await self.wait(15) { player.state.position > 1 }
+                await seek(otherwise: await self.pageState(player.webView).isBotCheck ? .unknown : nil)
+            }
             player.pause()
             let paused = await self.wait(8) { !player.state.isPlaying }
             add("pause", paused ? .ok : .broken, "paused=\(paused)")
