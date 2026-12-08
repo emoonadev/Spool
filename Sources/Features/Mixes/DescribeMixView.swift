@@ -221,17 +221,20 @@ private struct DescribeMixProgressRow: View {
     let row: DescribeMixModel.ProgressRow
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Group {
-                if self.row.isDone {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Color.brand)
-                } else {
-                    ProgressView().controlSize(.small)
+        HStack(alignment: .top, spacing: 10) {
+            // A blank line of text gives the icon column the height of the first line (on both
+            // platforms and at every text size), so the icon centers on it; one width for both icons.
+            Text(verbatim: " ")
+                .frame(width: 20)
+                .accessibilityHidden(true)
+                .overlay {
+                    if self.row.isDone {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(Color.brand)
+                    } else {
+                        ProgressView().controlSize(.small)
+                    }
                 }
-            }
-            // One width for both, so the texts line up whatever the row shows.
-            .frame(width: 20)
             switch self.row.kind {
             case .readingListening:
                 Text("Reading your listening")
