@@ -134,6 +134,11 @@ Comfortable with Xcode? Build it yourself, see [Build and run](#build-and-run).
   podcasts on artist pages. Episodes play on their own, without a radio queue.
 - **Collections:** Library (playlists, albums, artists, saved podcasts), Liked music, History.
 - **Detail pages** for playlists, albums and artists (top songs, discography, related artists, follow, radio, shuffle, your listening stats).
+- **Describe a Mix** (iOS, iPadOS and macOS; *Home → My Mixes*): write a sentence such as "calm
+  music for night driving, Hebrew and French". Apple Intelligence, on the device, turns it into
+  YouTube Music searches, the app picks real artists from the results (the ones you play first)
+  and opens the mix editor already filled in, so you can check, edit, play or save it. Needs a
+  device with Apple Intelligence turned on; the card is hidden on other devices.
 - **Author links:** the subtitle of a cover or result opens its artist, playlist owner, podcast
   channel or show (an artist mix offers each of its artists); in the player, the author of a
   podcast episode opens its show.
@@ -324,7 +329,10 @@ See the [roadmap](ROADMAP.md) for what is planned next.
 - Playback depends on selectors and behaviour of the YouTube Music web page. Shuffle/repeat
   state, queue jump/remove and "add to queue" are best effort and can break when the page changes.
 - Queue reordering works by rewriting the affected part of the queue through the page's own menus (the page has no reorder primitive), so moving an entry far down the queue is slow.
-- Scrobbling and AI features of the macOS app are out of scope for v1.
+- Scrobbling is out of scope for the macOS app for v1.
+- Describe a Mix does not understand sentences written in Hebrew or in other languages the
+  on-device model does not support. Write in English or French (or another supported language);
+  asking for music in any language, such as Hebrew songs, works.
 - YouTube videos play in the real `www.youtube.com` page: like music, they depend on its
   behaviour, and ads that YouTube stitches into the stream may not be skippable (Settings →
   Developer → Log records what the player shows during an ad).

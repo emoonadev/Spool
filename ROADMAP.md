@@ -43,7 +43,15 @@ Legend: `[x]` shipped · `[ ]` planned.
       playlist of their songs, shuffled and interleaved; settings live in the playlist
       description so mixes sync across devices; *Regenerate* swaps in a new pick. Options:
       25 / 50 songs, similar artists, skip recently played, discoveries (30 % lesser-known
-      songs). Base for *Playlist from a sentence*
+      songs)
+- [x] Describe a Mix (*Home → My Mixes*, iOS and macOS): a sentence becomes an artist mix. The
+      on-device model (Foundation Models, one guided-generation call) writes 3 to 6 YouTube
+      Music searches, the options (length, discoveries, similar artists, skip recently played)
+      and a name; the app runs the searches, keeps real artists only (those you play rank
+      first, up to 8) and opens the mix editor filled in, to check, edit, play or save. The
+      sentence is not stored. The card is hidden on devices without Apple Intelligence and shows
+      a hint when it is off or still downloading. Sentences in languages the model does not
+      support (Hebrew) get a message before the model is called
 - [x] Listening recap (*Collections → Recap*): week / month / year with minutes, plays, top
       artists and songs, hours of the day, new artists, change from the period before, and a
       shareable card. Plays are recorded on the device (one counts after 30 s, half the song
@@ -112,12 +120,9 @@ Legend: `[x]` shipped · `[ ]` planned.
 ## Apple Intelligence
 
 On-device, free, no server. Needs an Apple Intelligence iPhone (15 Pro or later) with Apple
-Intelligence on; the features hide themselves otherwise. Hebrew support of the model to be
-checked first (spike on device).
+Intelligence on; the features hide themselves otherwise. The on-device model does not
+understand Hebrew: sentences must be in a supported language (English, French...).
 
-- [ ] **Playlist from a sentence** (Foundation Models): "calm music for night driving, Hebrew
-      and French" → the model picks artists (from the ones I play) and YouTube Music searches
-      (tool calling), then the artist-mix engine builds the queue, or saves it as a playlist
 - [ ] **Playlist name and description** suggested from the tracks it contains
 - [ ] **Generated playlist covers** (Image Playground) from the playlist name or mood
 
