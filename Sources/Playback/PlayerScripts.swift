@@ -69,11 +69,17 @@ enum PlayerScripts {
     /// the caller checks that the track really changed.
     static func watchEndpointScript(videoId: String, playlistId: String?) -> String {
         let list = playlistId.map { ", playlistId: \(self.literal($0))" } ?? ""
-        return """
+        return self.navigateScript(endpointJSON: "{ watchEndpoint: { videoId: \(self.literal(videoId))\(list) } }")
+    }
+
+    /// Sends `endpointJSON` (a JS object literal) to the loaded web app: through `resolveCommand`
+    /// where the page still has it, else through a `yt-navigate` event.
+    private static func navigateScript(endpointJSON: String) -> String {
+        """
         (function () {
           const app = document.querySelector('ytmusic-app');
           if (!app) { return false; }
-          const endpoint = { watchEndpoint: { videoId: \(self.literal(videoId))\(list) } };
+          const endpoint = \(endpointJSON);
           try {
             if (typeof app.resolveCommand === 'function') { app.resolveCommand(endpoint); return 'resolveCommand'; }
           } catch (e) {}
@@ -92,20 +98,7 @@ enum PlayerScripts {
     /// Starts a playlist shuffled, inside the loaded web app (same mechanisms as
     /// `watchEndpointScript`).
     static func shuffledPlaylistScript(playlistId: String) -> String {
-        """
-        (function () {
-          const app = document.querySelector('ytmusic-app');
-          if (!app) { return false; }
-          const endpoint = { watchPlaylistEndpoint: { playlistId: \(self.literal(playlistId)), params: \(self.literal(self.shuffleParams)) } };
-          try {
-            if (typeof app.resolveCommand === 'function') { app.resolveCommand(endpoint); return 'resolveCommand'; }
-          } catch (e) {}
-          try {
-            app.dispatchEvent(new CustomEvent('yt-navigate', { bubbles: true, composed: true, detail: { endpoint: endpoint } }));
-            return 'yt-navigate';
-          } catch (e) { return false; }
-        })();
-        """
+        self.navigateScript(endpointJSON: "{ watchPlaylistEndpoint: { playlistId: \(self.literal(playlistId)), params: \(self.literal(self.shuffleParams)) } }")
     }
 
     /// Names on `ytmusic-app` that look like a navigation entry point; logged when in-page
@@ -319,10 +312,64 @@ enum PlayerScripts {
             const b = barEl();
             return (b ? b.querySelector('.repeat') : null) || wizButton('Repeat') || pageButton('.repeat');
           };
-          const shuffleOn = () => {
+          // Components that own the shuffle handler when the button is gone from the DOM (the
+          // slotted mini player, then the player bar), and the queue object behind the queue list.
+          const shuffleHosts = () => ['[slot="player-bar"]', 'ytmusic-player-bar', 'ytmusic-miniplayer']
+            .map((sel) => document.querySelector(sel)).filter((el) => !!el);
+          const shuffleComponent = () => shuffleHosts().find((el) => typeof el.onShuffleButtonClick === 'function') || null;
+          const pageQueue = () => {
+            const q = document.querySelector('ytmusic-player-queue');
+            const qq = q && q.queue;
+            return qq && typeof qq.shuffle === 'function' ? qq : null;
+          };
+          const SHUFFLE_KEYS = ['shuffleOn', 'isShuffleOn', 'isShuffled', 'shuffled'];
+          // A boolean under one of the exact shuffle keys, in the queue store's state (two levels deep).
+          const storeShuffle = () => {
+            try {
+              const q = document.querySelector('ytmusic-player-queue');
+              const store = q && q.queue && q.queue.store;
+              const state = store && typeof store.getState === 'function' ? store.getState() : null;
+              if (!state || typeof state !== 'object') { return null; }
+              const scan = (o, depth) => {
+                for (const k of Object.keys(o)) {
+                  const v = o[k];
+                  if (SHUFFLE_KEYS.indexOf(k) !== -1 && typeof v === 'boolean') { return v; }
+                  if (depth < 2 && v && typeof v === 'object') {
+                    const found = scan(v, depth + 1);
+                    if (found !== null) { return found; }
+                  }
+                }
+                return null;
+              };
+              return scan(state, 1);
+            } catch (e) { return null; }
+          };
+          // Whether shuffle is on, and which part of the page said so.
+          const shuffleState = () => {
+            for (const el of shuffleHosts()) {
+              if (typeof el.shuffleOn === 'boolean') { return { on: el.shuffleOn, via: el.tagName.toLowerCase() + '.shuffleOn' }; }
+            }
             const b = shuffleButton();
-            if (!b) { return null; }
-            return b.getAttribute('aria-pressed') === 'true' || b.hasAttribute('active') || b.classList.contains('active');
+            if (b) {
+              return { on: b.getAttribute('aria-pressed') === 'true' || b.hasAttribute('active') || b.classList.contains('active'), via: 'button' };
+            }
+            const stored = storeShuffle();
+            if (stored !== null) { return { on: stored, via: 'queue-store' }; }
+            return { on: null, via: 'none' };
+          };
+          const shuffleOn = () => shuffleState().on;
+          // Clicks the shuffle button, else calls the handler the player bar runs for it, else
+          // the queue's own shuffle.
+          const toggleShuffle = () => {
+            try {
+              const b = shuffleButton();
+              if (b) { b.click(); return 'clicked'; }
+              const c = shuffleComponent();
+              if (c) { c.onShuffleButtonClick(); return 'component'; }
+              const qq = pageQueue();
+              if (qq) { qq.shuffle(); return 'queue-shuffle'; }
+            } catch (e) { return 'error:' + String(e); }
+            return 'missing:shuffle';
           };
           const repeatMode = () => {
             const b = barEl() || (wizButton('Repeat') ? null : pageControls());
@@ -763,6 +810,40 @@ enum PlayerScripts {
                   });
                 }
               } else { out.push('no ytmusic-player-queue'); }
+
+              // Shuffle and repeat members, read-only: where the page keeps them today.
+              const shuffleRepeat = /shuffle|repeat/i;
+              ['[slot="player-bar"]', 'ytmusic-player-bar', 'ytmusic-miniplayer'].forEach((sel) => {
+                const el = document.querySelector(sel);
+                if (!el) { out.push(sel + ' shuffle/repeat: absent'); return; }
+                const all = new Set();
+                let p = el;
+                for (let depth = 0; p && depth < 6 && p !== Object.prototype && p !== HTMLElement.prototype; depth += 1) {
+                  Object.getOwnPropertyNames(p).forEach((n) => all.add(n));
+                  p = Object.getPrototypeOf(p);
+                }
+                const found = Array.from(all).filter((n) => shuffleRepeat.test(n)).slice(0, 40).map((n) => {
+                  let v;
+                  try { v = typeof el[n] === 'function' ? 'fn' : String(el[n]).slice(0, 30); } catch (e) { v = 'unreadable'; }
+                  return n + '=' + v;
+                });
+                out.push(sel + ' shuffle/repeat: ' + found.join(','));
+              });
+              try {
+                const sq = document.querySelector('ytmusic-player-queue');
+                const state = sq && sq.queue && sq.queue.store && sq.queue.store.getState();
+                const keys = [];
+                const walk = (o, path, depth) => {
+                  if (!o || typeof o !== 'object') { return; }
+                  Object.keys(o).forEach((k) => {
+                    const v = o[k];
+                    if (shuffleRepeat.test(k)) { keys.push(path + k + '=' + (v && typeof v === 'object' ? typeof v : String(v).slice(0, 30))); }
+                    if (depth < 2) { walk(v, path + k + '.', depth + 1); }
+                  });
+                };
+                walk(state, '', 1);
+                out.push('queue store shuffle/repeat: ' + (keys.slice(0, 40).join(',') || 'none'));
+              } catch (e) { out.push('queue store error ' + e); }
               return out.join('\\n');
             },
             // A phone call (or similar) takes the audio: pause the media and the keep-alive
@@ -810,7 +891,13 @@ enum PlayerScripts {
                 add(name, el || fallback, el ? '' : (fallback ? 'legacy selector only' : 'not found'), false);
               });
               const sb = shuffleButton();
-              add('shuffle', sb, sb ? 'on=' + shuffleOn() : 'not found', false);
+              const sc = shuffleComponent();
+              const sq = pageQueue();
+              add('shuffle', sb || sc || sq,
+                sb ? 'button' : (sc ? sc.tagName.toLowerCase() + '.onShuffleButtonClick' : (sq ? 'queue.shuffle()' : 'not found')), true);
+              const ss = shuffleState();
+              add('shuffleState', ss.on !== null, ss.on === null ? 'unknown' : 'on=' + ss.on + ' via ' + ss.via
+                + (ss.via === 'button' && sb ? ' label=' + String(sb.getAttribute('aria-label') || sb.getAttribute('title') || '').slice(0, 40) : ''), true);
               const repeatAttr = (bar && (bar.hasAttribute('repeat-mode_') || bar.hasAttribute('repeat-mode'))) || !!wizButton('Repeat')
                 || !!(pageControls() && pageControls().hasAttribute('repeat-mode'));
               add('repeat', repeatButton() && repeatAttr, (repeatButton() ? 'button' : 'no button') + ', ' + (repeatAttr ? 'mode=' + repeatMode() : 'no repeat-mode attribute'), false);
@@ -834,7 +921,15 @@ enum PlayerScripts {
               add('buffer', ahead !== null, (ahead === null ? '?' : ahead) + ' s ahead · ' + summary, true);
               return { hasTrack: hasTrack, checks: checks };
             },
-            shuffle: () => { const b = shuffleButton(); if (!b) { return 'missing:shuffle'; } b.click(); return 'clicked'; },
+            shuffle: () => toggleShuffle(),
+            // Turns shuffle on or off, toggling only when the page is not already there.
+            setShuffle: (on) => {
+              const want = on === true || on === 'true';
+              const now = shuffleOn();
+              if (now === null) { return 'unknown'; }
+              if (now === want) { return 'already'; }
+              return toggleShuffle();
+            },
             repeat: () => { const b = repeatButton(); if (!b) { return 'missing:repeat'; } b.click(); return 'clicked'; },
             seek: (t) => {
               const api = playerApi();
