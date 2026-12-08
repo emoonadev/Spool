@@ -157,6 +157,17 @@ enum YouTubePlayerScripts {
             }, 150);
           }, true);
 
+          \(PauseDiagnostics.watcher)
+          __kasetPauseWatch({
+            post: post, adNow: adNow, vis: null,
+            isMedia: (t) => !!t && t.tagName === 'VIDEO',
+            userActionKey: '__spoolUserActionAt',
+            flags: () => [
+              Date.now() < (window.__spoolBackgroundGuardUntil || 0) ? 'guard' : '',
+              Date.now() < (window.__spoolPipResumeUntil || 0) ? 'pip' : ''
+            ].filter(Boolean).join(',')
+          });
+
           // Optional ad skipping (shared with the music page). Each pass tries, in order:
           // 1. seek the ad to its end, whenever its duration is known (the reliable way);
           // 2. the skip button, only while it is on screen (it stays in the page, hidden, during

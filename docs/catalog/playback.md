@@ -9,7 +9,11 @@
 - `BufferPolicy` (enum) | Playback/BufferScripts.swift | Playback buffering preferences. | #playback
 - `BufferScripts` (enum) | Playback/BufferScripts.swift | Injected at document start, before YouTube Music's own scripts. | #playback #script
 - `DataSaver` (enum) | Playback/DataSaverScripts.swift | "Save data on music videos" preference. | #playback
+- `DeviceContext` (enum) | Playback/DeviceContext.swift | Device facts for playback diagnostics: audio output, app state and lock / display state. | #playback
+- `MacSystemMonitor` (class) | Playback/MacSystemMonitor.swift | macOS counterpart of the iOS route-change and lifecycle logging: logs output-device changes, sleep / wake, screen lock and app activation, so a pause can be matched with its cause. | #playback
 - `NowPlayingPublisher` (class) | Playback/NowPlayingPublisher.swift | Publishes the mirrored `PlaybackState` to `MPNowPlayingInfoCenter`. | #playback
+- `PauseDiagnostics` (enum) | Playback/PauseDiagnostics.swift | Explains pauses nobody asked for: the page-side watcher script and the log line built from it. | #playback
+- `PauseDiagnostics.NativeContext` (struct) | Playback/PauseDiagnostics.swift | What the app knew at the moment of the pause; ages are seconds before the pause, `nil` for never. | #playback
 - `PlaybackAudioQuality` (enum) | Playback/PlaybackAudioQualityScripts.swift | Requested stream quality. | #playback
 - `PlaybackAudioQualityScripts` (enum) | Playback/PlaybackAudioQualityScripts.swift | JavaScript snippets that store and apply the audio quality setting inside the YouTube Music web player. | #playback #script
 - `PlaybackIdentity` (struct) | Playback/PlaybackState.swift | What is playing, reduced to what lists and covers need to light up their "now playing" indicator. | #playback

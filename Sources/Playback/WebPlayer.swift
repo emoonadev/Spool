@@ -67,6 +67,10 @@ final class WebPlayer: NSObject {
     @ObservationIgnored private let nowPlaying = NowPlayingPublisher()
     @ObservationIgnored private var lastBeat: Date?
     @ObservationIgnored private var lastRemoteCommand = Date.distantPast
+    /// When the app last sent the page a command or a load; explains a pause that follows it.
+    @ObservationIgnored private var lastCommandAt = Date.distantPast
+    /// When the page last reported a different track; a pause around it is the track change.
+    @ObservationIgnored private var lastTrackChangeAt = Date.distantPast
     @ObservationIgnored private var queueAttempt = 0
     @ObservationIgnored private var pendingQueueResults: [Int: CheckedContinuation<(success: Bool, reason: String), Never>] = [:]
     /// Remaining automatic retries for user-initiated queue operations, by video id.
@@ -132,6 +136,9 @@ final class WebPlayer: NSObject {
         self.observeLifecycle()
         #endif
         self.configureRemoteCommands()
+        #if os(macOS)
+        MacSystemMonitor.shared.start()
+        #endif
         self.webView.load(URLRequest(url: Self.homeURL))
         self.restoreSavedSession()
         self.startPathMonitor()
@@ -195,6 +202,7 @@ final class WebPlayer: NSObject {
     /// Also drops everything that outlives the old page: the system Now Playing entry (lock
     /// screen / Control Center), its media playback, and optionally the saved session (sign-out).
     func reload(clearingSession: Bool = false) {
+        self.lastCommandAt = Date()
         let old = self.webView
         Task { await old.pauseAllMediaPlayback() }
         old.stopLoading()
@@ -225,6 +233,7 @@ final class WebPlayer: NSObject {
     /// `keepPosition` is for a radio of the track playing: the track is not restarted.
     func play(videoId: String?, playlistId: String? = nil, keepPosition: Bool = false) {
         guard videoId != nil || playlistId != nil else { return }
+        self.lastCommandAt = Date()
         if videoId != self.state.videoId { self.beginTrackChange() }
         self.playRequest &+= 1
         let request = self.playRequest
@@ -371,6 +380,7 @@ final class WebPlayer: NSObject {
     /// random track of an already shuffled queue. Falls back to playing the list and turning the
     /// page's shuffle on, then skipping the first track, when the in-page router is missing.
     func playShuffled(videoId: String?, playlistId: String) {
+        self.lastCommandAt = Date()
         guard videoId == nil, self.hasLoadedPage else {
             self.playThenShuffle(videoId: videoId, playlistId: playlistId)
             return
@@ -667,6 +677,7 @@ final class WebPlayer: NSObject {
     }
 
     private func command(_ name: String, argument: String? = nil) {
+        self.lastCommandAt = Date()
         if name == "pause" || (name == "toggle" && self.state.isPlaying) { self.lastPauseIntent = Date() }
         if name == "play" || name == "toggle", !self.isInCall { self.releasePageInterruption() }
         let call = "\(name)(\(argument ?? ""))"
@@ -739,6 +750,7 @@ final class WebPlayer: NSObject {
                 self.log.log("ad", "ad playing (autoSkip=\(AdSkip.isEnabled))")
             }
             if self.state.videoId != previousID {
+                self.lastTrackChangeAt = now
                 self.log.log("track", "\(self.state.title ?? "?") — \(self.state.artist ?? "?") [\(self.state.videoId ?? "-")]")
                 self.scheduleHealthCheck()
             }
@@ -813,9 +825,23 @@ final class WebPlayer: NSObject {
             self.log.log("js", "play() rejected: \(message["msg"] as? String ?? "?")")
         case "boot":
             self.log.log("js", "page script booted \(message["path"] as? String ?? "")")
+        case "pausectx":
+            let pausedAt = PauseDiagnostics.pauseDate(message, receivedAt: Date())
+            if let line = PauseDiagnostics.logLine(message, native: self.pauseContext(at: pausedAt)) {
+                self.log.log("pause", line)
+            }
         default:
             break
         }
+    }
+
+    /// What the app knew at `date` (the moment of a pause), for the `[pause]` line.
+    private func pauseContext(at date: Date) -> PauseDiagnostics.NativeContext {
+        PauseDiagnostics.NativeContext.current(
+            commandAge: PauseDiagnostics.age(of: self.lastCommandAt, at: date),
+            remoteAge: PauseDiagnostics.age(of: self.lastRemoteCommand, at: date),
+            trackChangeAge: PauseDiagnostics.age(of: self.lastTrackChangeAt, at: date)
+        )
     }
 
     // MARK: - Recovery and session restore
@@ -906,6 +932,7 @@ final class WebPlayer: NSObject {
             return
         }
         guard now.timeIntervalSince(self.lastRecovery) > 15 else { return }
+        self.lastCommandAt = now
         guard let videoId = self.state.videoId else {
             self.webView.reload()
             return
@@ -1145,10 +1172,6 @@ final class WebPlayer: NSObject {
         }
     }
 
-    private func outputs() -> String {
-        AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType.rawValue).joined(separator: ",")
-    }
-
     private func observeAudioSession() {
         Task { [weak self] in
             for await note in NotificationCenter.default.notifications(named: AVAudioSession.interruptionNotification) {
@@ -1160,7 +1183,7 @@ final class WebPlayer: NSObject {
         Task { [weak self] in
             for await note in NotificationCenter.default.notifications(named: AVAudioSession.routeChangeNotification) {
                 let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt ?? 0
-                self?.log.log("audio", "routeChange reason=\(reason) outputs=\(self?.outputs() ?? "?")")
+                self?.log.log("audio", "routeChange reason=\(reason) outputs=\(DeviceContext.audioOutput)")
             }
         }
     }

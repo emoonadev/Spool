@@ -48,6 +48,10 @@ final class YouTubePlayer: NSObject {
     }
 
     @ObservationIgnored private let log = SpikeLog.shared
+    /// When the app last sent the page a command or a load; explains a pause that follows it.
+    @ObservationIgnored private var lastCommandAt = Date.distantPast
+    /// When the page last reported a different track; a pause around it is the track change.
+    @ObservationIgnored private var lastTrackChangeAt = Date.distantPast
     @ObservationIgnored private let proxy = YouTubeMessageProxy()
     @ObservationIgnored private let dataStore: @MainActor () -> WKWebsiteDataStore
     @ObservationIgnored private let nowPlaying = NowPlayingPublisher()
@@ -142,6 +146,7 @@ final class YouTubePlayer: NSObject {
 
     /// Loads a video. Its known details show right away; the page fills in the rest.
     func play(_ video: YouTubeVideo, at position: TimeInterval? = nil) {
+        self.lastCommandAt = Date()
         self.expectedVideoId = video.videoId
         self.expectedSince = Date()
         self.state = .loading(video)
@@ -306,6 +311,7 @@ final class YouTubePlayer: NSObject {
     }
 
     private func command(_ name: String, argument: String? = nil) {
+        self.lastCommandAt = Date()
         let call = "\(name)(\(argument ?? ""))"
         let js = "window.__spool ? String(window.__spool.\(call)) : 'no-page'"
         Task {
@@ -330,6 +336,7 @@ final class YouTubePlayer: NSObject {
             let previous = self.state
             self.state = self.state.applying(message)
             if self.state.videoId != previous.videoId {
+                self.lastTrackChangeAt = Date()
                 self.log.log("yt", "video \(self.state.videoId ?? "-")")
             }
             if message["hb"] as? Bool != true {
@@ -367,6 +374,16 @@ final class YouTubePlayer: NSObject {
             self.log.log("yt", "play() rejected: \(message["msg"] as? String ?? "?")")
         case "boot":
             self.log.log("yt", "page script booted \(message["path"] as? String ?? "")")
+        case "pausectx":
+            let pausedAt = PauseDiagnostics.pauseDate(message, receivedAt: Date())
+            let native = PauseDiagnostics.NativeContext.current(
+                commandAge: PauseDiagnostics.age(of: self.lastCommandAt, at: pausedAt),
+                remoteAge: nil,  // remote commands reach this player through `command`, already counted
+                trackChangeAge: PauseDiagnostics.age(of: self.lastTrackChangeAt, at: pausedAt)
+            )
+            if let line = PauseDiagnostics.logLine(message, native: native) { self.log.log("pause", "video \(line)") }
+        case "ms":
+            self.log.log("remote", "video mediaSession \(message["action"] as? String ?? "?") \(message["msg"] as? String ?? "")")
         default:
             break
         }

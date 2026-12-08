@@ -307,6 +307,7 @@ struct PageScriptTests {
             ("bufferBootstrap", BufferScripts.bootstrap(extended: true)),
             ("audioQualityBootstrap", PlaybackAudioQualityScripts.playbackAudioQualityBootstrapScript(quality: .high)),
             ("youtubePage", YouTubePlayerScripts.page),
+            ("pauseWatcher", PauseDiagnostics.watcher),
         ]
         for (name, source) in scripts {
             let context = JSContext()!
