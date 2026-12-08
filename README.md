@@ -1,0 +1,55 @@
+# 2026-12-08-describe-a-mix
+
+Verification captures, not part of the app. This branch can be deleted at any time.
+
+**ios-01-card.png**
+
+<img src="ios-01-card.png" width="300">
+
+**ios-02-sheet.png**
+
+<img src="ios-02-sheet.png" width="300">
+
+**ios-03-progress.png**
+
+<img src="ios-03-progress.png" width="300">
+
+**ios-04-result.png**
+
+<img src="ios-04-result.png" width="300">
+
+**ios-05-artists.png**
+
+<img src="ios-05-artists.png" width="300">
+
+**ios-07-retry-result.png**
+
+<img src="ios-07-retry-result.png" width="300">
+
+**ios-09b-stopped-later.png**
+
+<img src="ios-09b-stopped-later.png" width="300">
+
+**ios-10-hebrew.png**
+
+<img src="ios-10-hebrew.png" width="300">
+
+**ios-11-created.png**
+
+<img src="ios-11-created.png" width="300">
+
+**ios-12-mixes.png**
+
+<img src="ios-12-mixes.png" width="300">
+
+**ios-13-gym.png**
+
+<img src="ios-13-gym.png" width="300">
+
+**ios-15-cancel.png**
+
+<img src="ios-15-cancel.png" width="300">
+
+**ios-18-fr-sheet.png**
+
+<img src="ios-18-fr-sheet.png" width="300">
