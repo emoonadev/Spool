@@ -589,22 +589,38 @@ struct DescribeMixTests {
         #expect(model.step == .describe(nil))
     }
 
-    @Test func searchRowsStayVisibleForTheMinimum() async {
-        let model = DescribeMixModel(planner: FakePlanner(.success(Self.plan())), minimumSearchDisplay: .milliseconds(300))
+    @Test func searchRowsStayVisibleForTheMinimum() async throws {
+        // The fake wait reports what it was asked for, then holds the run until the test releases it.
+        // Both are streams, which also end when their task is cancelled, so nothing can stay suspended.
+        let (requests, requested) = AsyncStream.makeStream(of: Duration.self)
+        let (gate, release) = AsyncStream.makeStream(of: Void.self)
+        let minimum = Duration.seconds(60)
+        let model = DescribeMixModel(planner: FakePlanner(.success(Self.plan())), minimumSearchDisplay: minimum) { duration in
+            requested.yield(duration)
+            for await _ in gate { break }
+            try Task.checkCancellation()
+        }
         model.sentence = Self.english
         let searcher = FakeSearcher()
         searcher.playlists = ["calm driving": .success([Self.artist("A")])]
         let task = model.start(searcher: searcher)
-        // Wait for the search rows (the first run loads the language recognizer, which can be slow).
-        while !model.rows.contains(where: { $0.kind == .searching("calm driving") }), model.step == .working {
-            try? await Task.sleep(for: .milliseconds(5))
+        defer {
+            release.finish()
+            task.cancel()
         }
-        let shown = ContinuousClock.now
-        try? await Task.sleep(for: .milliseconds(100))
+        // A run that ends without waiting closes the stream instead of leaving the test waiting.
+        Task {
+            await task.value
+            requested.finish()
+        }
+        var iterator = requests.makeAsyncIterator()
+        let waited = try #require(await iterator.next())
+        #expect(waited > .zero && waited <= minimum)
         #expect(model.step == .working)
         #expect(model.rows.contains { $0.kind == .searching("calm driving") })
+        #expect(model.generated == nil)
+        release.yield()
         await task.value
-        #expect(ContinuousClock.now - shown >= .milliseconds(200))
         #expect(model.generated != nil)
         #expect(model.rows.isEmpty)
     }

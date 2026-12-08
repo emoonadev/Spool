@@ -184,10 +184,16 @@ final class DescribeMixModel {
     private var task: Task<Void, Never>?
     /// How long the search rows stay on screen at least, so a fast or cached run still shows them.
     private let minimumSearchDisplay: Duration
+    /// Waits out the rest of that time; tests replace it to hold a run there without a clock.
+    private let sleep: @Sendable (Duration) async throws -> Void
 
-    init(planner: any DescribedMixPlanning, minimumSearchDisplay: Duration = .milliseconds(1200)) {
+    init(
+        planner: any DescribedMixPlanning, minimumSearchDisplay: Duration = .milliseconds(1200),
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) {
         self.planner = planner
         self.minimumSearchDisplay = minimumSearchDisplay
+        self.sleep = sleep
     }
 
     var canSubmit: Bool {
@@ -320,7 +326,7 @@ final class DescribeMixModel {
             // The search rows stay on screen for a minimum time; a stopped or replaced run drops out here.
             let remaining = self.minimumSearchDisplay - (ContinuousClock.now - searchStart)
             if remaining > .zero {
-                try await Task.sleep(for: remaining)
+                try await self.sleep(remaining)
                 try self.checkCurrent(runID)
             }
 

@@ -13,13 +13,22 @@ struct DescribeMixView: View {
     var body: some View {
         self.layout
             // Switching here focuses the field; switching away dismisses its keyboard.
-            .onChange(of: self.isActive && self.availability == .ready) { _, takesInput in
+            .onChange(of: self.takesInput) { _, takesInput in
                 self.isFieldFocused = takesInput
                 self.isFieldAccessibilityFocused = takesInput
                 // The model loads while the user types.
                 if takesInput { self.model.prewarm() }
             }
+            #if os(macOS)
+            // Back from a result rebuilds this side with nothing to change: focus the field again.
+            // (iOS keeps the view under the pushed result.)
+            .onAppear {
+                if self.takesInput { self.isFieldFocused = true }
+            }
+            #endif
     }
+
+    private var takesInput: Bool { self.isActive && self.availability == .ready }
 
     private var layout: some View {
         #if os(macOS)
