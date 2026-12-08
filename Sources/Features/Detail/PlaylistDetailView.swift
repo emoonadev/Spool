@@ -242,15 +242,7 @@ struct PlaylistDetailView: View {
 
             // Artist mix: a new pick of songs from the same artists.
             if let mix = self.mix(detail) {
-                Button { self.regenerate(mix, model: model) } label: {
-                    if self.isRegenerating {
-                        ProgressView()
-                    } else {
-                        Label("Regenerate", systemImage: "arrow.triangle.2.circlepath")
-                    }
-                }
-                .buttonStyle(SecondaryActionButtonStyle())
-                .disabled(self.isRegenerating)
+                MixRegenerateButton(isRegenerating: self.isRegenerating) { self.regenerate(mix, model: model) }
                 Text("Mix of \(mix.artistSummary)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -296,15 +288,9 @@ struct PlaylistDetailView: View {
                     }
                     .buttonStyle(SecondaryActionButtonStyle())
                     if let mix = self.mix(detail) {
-                        Button { self.regenerate(mix, model: model) } label: {
-                            if self.isRegenerating {
-                                ProgressView().controlSize(.small)
-                            } else {
-                                Label("Regenerate", systemImage: "arrow.triangle.2.circlepath")
-                            }
+                        MixRegenerateButton(isRegenerating: self.isRegenerating, compact: true) {
+                            self.regenerate(mix, model: model)
                         }
-                        .buttonStyle(SecondaryActionButtonStyle())
-                        .disabled(self.isRegenerating)
                     }
                 }
                 .frame(maxWidth: self.mix(detail) == nil ? 300 : 460)
@@ -426,6 +412,26 @@ struct PlaylistDetailView: View {
     private func play(_ song: Song, model: PlaylistDetailModel) {
         let list = model.watchListId ?? "RDAMVM\(song.videoId)"
         self.environment.player.play(videoId: song.videoId, playlistId: list)
+    }
+}
+
+/// The mix playlist header's Regenerate button, on both layouts: a spinner while the new pick runs.
+private struct MixRegenerateButton: View {
+    let isRegenerating: Bool
+    /// The Mac header's smaller spinner.
+    var compact = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: self.action) {
+            if self.isRegenerating {
+                ProgressView().controlSize(self.compact ? .small : .regular)
+            } else {
+                Label("Regenerate", systemImage: "arrow.triangle.2.circlepath")
+            }
+        }
+        .buttonStyle(SecondaryActionButtonStyle())
+        .disabled(self.isRegenerating)
     }
 }
 

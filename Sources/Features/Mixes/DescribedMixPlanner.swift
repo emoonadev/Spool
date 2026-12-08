@@ -1,4 +1,5 @@
 import FoundationModels
+import SwiftUI
 
 /// Turns a mix description into a plan; behind a protocol so tests run without Apple Intelligence.
 @MainActor
@@ -27,6 +28,36 @@ extension DescribeMixAvailability {
 
     /// The current availability of the system language model.
     static var current: DescribeMixAvailability { .init(SystemLanguageModel.default.availability) }
+}
+
+extension View {
+    /// Keeps `availability` current: read again on appear and when the scene becomes active, and, with `pollsWhileWaiting`, every few seconds while Apple Intelligence is off or preparing.
+    func tracksDescribeAvailability(_ availability: Binding<DescribeMixAvailability>, pollsWhileWaiting: Bool = false) -> some View {
+        self.modifier(DescribeAvailabilityTracking(availability: availability, pollsWhileWaiting: pollsWhileWaiting))
+    }
+}
+
+private struct DescribeAvailabilityTracking: ViewModifier {
+    @Environment(\.scenePhase) private var scenePhase
+    @Binding var availability: DescribeMixAvailability
+    let pollsWhileWaiting: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { self.availability = .current }
+            .onChange(of: self.scenePhase) { _, phase in
+                if phase == .active { self.availability = .current }
+            }
+            .task(id: self.availability) {
+                // The model can finish downloading, or Apple Intelligence be turned on, without
+                // the app changing scene phase.
+                while self.pollsWhileWaiting, self.availability == .preparing || self.availability == .off {
+                    try? await Task.sleep(for: .seconds(3))
+                    guard !Task.isCancelled else { return }
+                    self.availability = .current
+                }
+            }
+    }
 }
 
 /// What the model writes for a description: the guided-generation schema.

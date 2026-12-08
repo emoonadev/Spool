@@ -8,7 +8,6 @@ struct MixesShelf: View {
     @State private var editing: EditorTarget?
     @State private var failureMessage: String?
     @State private var describeAvailability = DescribeMixAvailability.current
-    @Environment(\.scenePhase) private var scenePhase
 
     private struct EditorTarget: Identifiable {
         let mix: ArtistMix?
@@ -74,10 +73,7 @@ struct MixesShelf: View {
         } message: {
             Text(self.failureMessage ?? "")
         }
-        .onAppear { self.describeAvailability = .current }
-        .onChange(of: self.scenePhase) { _, phase in
-            if phase == .active { self.describeAvailability = .current }
-        }
+        .tracksDescribeAvailability(self.$describeAvailability)
         .task(id: self.environment.contentScope) {
             guard self.environment.auth.state == .signedIn else { return }
             await library.refreshIfNeeded(client: self.environment.client, scope: self.environment.libraryScope)

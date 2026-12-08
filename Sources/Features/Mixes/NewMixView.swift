@@ -9,7 +9,6 @@ struct NewMixView: View {
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.scenePhase) private var scenePhase
     // Both sides' input lives here, so switching segments (or showing a result) keeps it.
     @State private var editor = MixEditorModel()
     @State private var describe = DescribeMixModel(planner: AppleIntelligenceMixPlanner())
@@ -32,19 +31,8 @@ struct NewMixView: View {
             .interactiveDismissDisabled(
                 self.describe.step == .working || self.describe.generated != nil || self.editor.isSaving
             )
-            .onAppear { self.availability = .current }
-            .onChange(of: self.scenePhase) { _, phase in
-                if phase == .active { self.availability = .current }
-            }
-            .task(id: self.availability) {
-                // The model can finish downloading, or Apple Intelligence be turned on, without
-                // the app changing scene phase: poll while the Describe side waits for it.
-                while self.availability == .preparing || self.availability == .off {
-                    try? await Task.sleep(for: .seconds(3))
-                    guard !Task.isCancelled else { return }
-                    self.availability = .current
-                }
-            }
+            // Polls while the Describe side waits for Apple Intelligence.
+            .tracksDescribeAvailability(self.$availability, pollsWhileWaiting: true)
     }
 
     private var shownSegment: Segment {
