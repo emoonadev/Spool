@@ -245,7 +245,7 @@ struct PlaylistDetailView: View {
             // A mix: a new pick of songs from the same artists, or for the same sentence.
             if let mix = self.mix(detail) {
                 let blocker = self.regenerationBlocker(for: mix)
-                MixRegenerateButton(isRegenerating: self.isRegenerating, blocker: blocker) {
+                MixRegenerateButton(isRegenerating: self.isBusy(mix), blocker: blocker) {
                     self.regenerate(mix, model: model)
                 }
                 if let blocker {
@@ -300,7 +300,7 @@ struct PlaylistDetailView: View {
                     .buttonStyle(SecondaryActionButtonStyle())
                     if let mix = self.mix(detail) {
                         MixRegenerateButton(
-                            isRegenerating: self.isRegenerating, blocker: self.regenerationBlocker(for: mix), compact: true
+                            isRegenerating: self.isBusy(mix), blocker: self.regenerationBlocker(for: mix), compact: true
                         ) {
                             self.regenerate(mix, model: model)
                         }
@@ -392,6 +392,11 @@ struct PlaylistDetailView: View {
             from: detail.description, playlistId: MediaEntity.watchPlaylistId(detail.id),
             title: self.model?.renamedTitle ?? detail.title, thumbnailURL: detail.thumbnailURL
         )
+    }
+
+    /// Regenerating from this page, or the mix being changed from elsewhere.
+    private func isBusy(_ mix: ArtistMix) -> Bool {
+        self.isRegenerating || self.environment.mixes.isBusy(mix)
     }
 
     private func regenerationBlocker(for mix: ArtistMix) -> LocalizedStringResource? {

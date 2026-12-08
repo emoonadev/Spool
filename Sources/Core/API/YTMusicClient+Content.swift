@@ -113,9 +113,10 @@ extension YTMusicClient {
         return loadsAsIs ? id : "VL\(id)"
     }
 
-    func getPlaylist(id: String) async throws -> PlaylistTracksResponse {
+    /// `fresh` reads past the cache, before writing over what another device may have changed.
+    func getPlaylist(id: String, fresh: Bool = false) async throws -> PlaylistTracksResponse {
         let data = try await self.request(
-            "browse", body: ["browseId": Self.playlistBrowseId(for: id)], ttl: APICache.TTL.playlist
+            "browse", body: ["browseId": Self.playlistBrowseId(for: id)], ttl: fresh ? nil : APICache.TTL.playlist
         )
         return PlaylistParser.parsePlaylistWithContinuation(data, playlistId: id)
     }
@@ -342,23 +343,50 @@ extension YTMusicClient {
         ])
     }
 
-    /// Replaces every song of a playlist the user owns: removes the current occurrences, then
-    /// adds `videoIds` in order.
+    /// Replaces every song of a playlist the user owns. The new songs are added first and the old
+    /// entries removed only once that succeeded, so a failure never leaves the playlist empty.
     func replacePlaylistSongs(id: String, with videoIds: [String]) async throws {
-        let current = try await self.getPlaylist(id: id).detail.tracks
-        let removals: [[String: Any]] = current.compactMap { song in
-            song.playlistSetVideoId.map { ["action": "ACTION_REMOVE_VIDEO", "removedVideoId": song.videoId, "setVideoId": $0] }
+        let current = try await self.getPlaylist(id: id, fresh: true).detail.tracks
+        try await Self.swapSongs(current, for: videoIds) { actions in
+            try await self.editPlaylist(id: id, actions: actions)
         }
-        if !removals.isEmpty { try await self.editPlaylist(id: id, actions: removals) }
-        try await self.addSongsToPlaylist(videoIds: videoIds, playlistId: id)
     }
 
-    private func editPlaylist(id: String, actions: [[String: Any]]) async throws {
+    /// Sends the edits that swap `current` for `videoIds`: one request adding the new songs in
+    /// order, then one removing the old occurrences by `setVideoId`. `send` is the request.
+    static func swapSongs(
+        _ current: [Song], for videoIds: [String], send: ([[String: String]]) async throws -> [String: Any]
+    ) async throws {
+        guard !videoIds.isEmpty else { return }
+        // A song kept by the new list is still there while it is added again: without the
+        // option YouTube refuses the whole request as a duplicate (ytmusicapi `duplicates`).
+        let additions = videoIds.map {
+            ["action": "ACTION_ADD_VIDEO", "addedVideoId": $0, "dedupeOption": "DEDUPE_OPTION_SKIP"]
+        }
+        try Self.requireSuccess(try await send(additions))
+        let removals = current.compactMap { song in
+            song.playlistSetVideoId.map {
+                ["action": "ACTION_REMOVE_VIDEO", "removedVideoId": song.videoId, "setVideoId": $0]
+            }
+        }
+        if !removals.isEmpty { try Self.requireSuccess(try await send(removals)) }
+    }
+
+    /// A refused edit can answer HTTP 200: only `STATUS_SUCCEEDED` counts.
+    private static func requireSuccess(_ response: [String: Any]) throws {
+        guard response["status"] as? String == "STATUS_SUCCEEDED" else {
+            throw YTMusicError.apiError(message: "The playlist could not be changed", code: nil)
+        }
+    }
+
+    @discardableResult
+    private func editPlaylist(id: String, actions: [[String: Any]]) async throws -> [String: Any] {
         let clean = id.hasPrefix("VL") ? String(id.dropFirst(2)) : id
-        _ = try await self.request(
+        let response = try await self.request(
             "browse/edit_playlist", body: ["playlistId": clean, "actions": actions], authPolicy: .required
         )
         self.cache.invalidateMutationCaches()
+        return response
     }
 
     /// Permanently deletes a playlist the user owns (kaset `deletePlaylist`).

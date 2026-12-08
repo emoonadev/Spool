@@ -4141,6 +4141,16 @@
         }
       }
     },
+    "This mix is already being updated" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce mix est déjà en cours de mise à jour"
+          }
+        }
+      }
+    },
     "This page is coming soon." : {
       "localizations" : {
         "fr" : {

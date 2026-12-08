@@ -42,7 +42,7 @@ struct MixesShelf: View {
                         NavigationLink(value: entity) {
                             MediaCard(entity: entity)
                                 .overlay(alignment: .top) {
-                                    if library.busyPlaylistId == mix.playlistId {
+                                    if library.isBusy(mix) {
                                         ProgressView()
                                             .frame(width: AdaptiveLayout.cardWidth, height: AdaptiveLayout.cardWidth)
                                             .background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -97,7 +97,7 @@ struct MixesShelf: View {
             if let blocker { Text(blocker) }
             Image(systemName: "arrow.triangle.2.circlepath")
         }
-        .disabled(blocker != nil)
+        .disabled(blocker != nil || library.isBusy(mix))
         Button("Edit Mix…", systemImage: "slider.horizontal.3") { self.editing = EditorTarget(mix: mix) }
     }
 

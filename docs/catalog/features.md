@@ -36,6 +36,7 @@
 - `ArtistMixLibrary` (class) | Features/Mixes/ArtistMixLibrary.swift | The user's artist mixes. | #feature
 - `ArtistMixLibrary.DescribedSongs` (typealias) | Features/Mixes/ArtistMixLibrary.swift | Composes a described mix's songs (sentence, length, video ids to avoid); replaced in tests. | #feature
 - `ArtistMixLibrary.MixError` (enum) | Features/Mixes/ArtistMixLibrary.swift | Error thrown when an artist mix has no songs, with a localized message. | #feature
+- `MixPlaylistAccess` (struct) | Features/Mixes/ArtistMixLibrary.swift | The reads and writes behind changing a mix's playlist; replaced in tests. | #feature
 - `DescribedMixSearching` (protocol) | Features/Mixes/DescribeMixModel.swift | The YouTube Music lookups behind Describe a Mix, behind a protocol so tests can fake them. | #feature
 - `DescribeMixModel` (class) | Features/Mixes/DescribeMixModel.swift | State and run of the Describe a Mix sheet: the sentence, the progress rows, and the composed draft handed to the result screen. | #feature #state
 - `DescribeMixModel.ProgressRow` (struct) | Features/Mixes/DescribeMixModel.swift | One line of the working step. | #feature #view

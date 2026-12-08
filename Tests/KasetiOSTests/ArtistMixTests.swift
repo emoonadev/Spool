@@ -169,37 +169,213 @@ struct ArtistMixTests {
         #expect(entity.authorEntities.isEmpty)
     }
 
-    /// The failing paths stop before anything is written, so no request leaves the test.
-    @Test func regenerateNeedsAppleIntelligence() async throws {
+    // MARK: Changing a mix
+
+    /// What the fake account holds and what was asked of it.
+    @MainActor
+    private final class Account {
+        var description: String?
+        var songIds: [String] = []
+        var failing: Set<String> = []
+        private(set) var writes: [String] = []
+
+        func write(_ name: String) throws {
+            if self.failing.contains(name) { throw Failure() }
+            self.writes.append(name)
+        }
+
+        var access: MixPlaylistAccess {
+            MixPlaylistAccess(
+                description: { _ in self.description },
+                songIds: { _ in self.songIds },
+                replaceSongs: { _, ids in
+                    try self.write("songs")
+                    self.songIds = ids
+                },
+                rename: { _, _ in try self.write("name") },
+                setDescription: { _, text in
+                    try self.write("description")
+                    self.description = text
+                }
+            )
+        }
+    }
+
+    private struct Failure: Error {}
+
+    private static let calm = ArtistMix(playlistId: "PL1", name: "N", artists: [], length: .short, sentence: "calm")
+
+    private func library(
+        _ account: Account, availability: DescribeMixAvailability = .ready,
+        compose: @escaping ArtistMixLibrary.DescribedSongs = { _, _, _, _ in Self.songs("A", 3) }
+    ) throws -> (ArtistMixLibrary, AppEnvironment) {
         let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
-        let environment = AppEnvironment(defaults: defaults)
-        let mix = ArtistMix(playlistId: "PL1", name: "N", artists: [], length: .short, sentence: "calm")
-        let blocked = ArtistMixLibrary(defaults: defaults, availability: { .off }) { _, _, _, _ in
+        defaults.set(try JSONEncoder().encode([Self.calm]), forKey: "mixes.cache")
+        let library = ArtistMixLibrary(
+            defaults: defaults, availability: { availability }, describedSongs: compose, playlists: { _ in account.access }
+        )
+        return (library, AppEnvironment(defaults: defaults))
+    }
+
+    @Test func regenerateNeedsAppleIntelligence() async throws {
+        let account = Account()
+        let (library, environment) = try self.library(account, availability: .off) { _, _, _, _ in
             Issue.record("composed without Apple Intelligence")
             return []
         }
         await #expect(throws: ArtistMixLibrary.MixError.needsAppleIntelligence) {
-            try await blocked.regenerate(mix, environment: environment)
+            try await library.regenerate(Self.calm, environment: environment)
         }
+        #expect(account.writes.isEmpty)
     }
 
     @Test func aNewSentenceIsComposedBeforeAnythingIsWritten() async throws {
-        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
-        let environment = AppEnvironment(defaults: defaults)
-        let previous = ArtistMix(playlistId: "PL1", name: "N", artists: [], length: .short, sentence: "calm")
-        var edited = previous
+        var edited = Self.calm
         edited.sentence = "sad"
         edited.length = .long
         var asked: [String] = []
-        let library = ArtistMixLibrary(defaults: defaults, availability: { .ready }) { sentence, length, avoiding, _ in
+        let account = Account()
+        let (library, environment) = try self.library(account) { sentence, length, avoiding, _ in
             asked.append("\(sentence) \(length.trackCount) \(avoiding.count)")
             throw DescribeMixNotice.nothingFound
         }
         await #expect(throws: ArtistMixLibrary.MixError.noSongs) {
-            try await library.update(edited, from: previous, environment: environment)
+            try await library.update(edited, from: Self.calm, environment: environment)
         }
         #expect(asked == ["sad 50 0"])
+        #expect(account.writes.isEmpty)
         #expect(environment.libraryRevision == 0)
+    }
+
+    @Test func songsAreWrittenBeforeTheNameAndTheDescription() async throws {
+        var edited = Self.calm
+        edited.name = "Other"
+        edited.sentence = "sad"
+        let account = Account()
+        let (library, environment) = try self.library(account)
+        try await library.update(edited, from: Self.calm, environment: environment)
+        #expect(account.writes == ["songs", "name", "description"])
+        #expect(library.mix(forPlaylistId: "PL1")?.sentence == "sad")
+        #expect(environment.libraryRevision == 1)
+    }
+
+    @Test func aFailedSongReplaceLeavesTheDescriptionAlone() async throws {
+        var edited = Self.calm
+        edited.name = "Other"
+        edited.sentence = "sad"
+        let account = Account()
+        account.failing = ["songs"]
+        let (library, environment) = try self.library(account)
+        await #expect(throws: Failure.self) {
+            try await library.update(edited, from: Self.calm, environment: environment)
+        }
+        #expect(account.writes.isEmpty)
+        let cached = library.mix(forPlaylistId: "PL1")
+        #expect(cached?.sentence == "calm" && cached?.name == "N")
+        #expect(!library.isBusy(Self.calm))
+    }
+
+    @Test func aFailedDescriptionKeepsTheCacheOnWhatWasWritten() async throws {
+        var edited = Self.calm
+        edited.name = "Other"
+        edited.sentence = "sad"
+        let account = Account()
+        account.failing = ["description"]
+        let (library, environment) = try self.library(account)
+        await #expect(throws: Failure.self) {
+            try await library.update(edited, from: Self.calm, environment: environment)
+        }
+        #expect(account.writes == ["songs", "name"])
+        let cached = library.mix(forPlaylistId: "PL1")
+        #expect(cached?.name == "Other" && cached?.sentence == "calm")
+        #expect(environment.libraryRevision == 1)
+    }
+
+    /// Another device changed the sentence: this one's cache must not write the old one back.
+    @Test func renameAndRegenerateUseTheSettingsTheAccountHolds() async throws {
+        var elsewhere = Self.calm
+        elsewhere.sentence = "jazz"
+        elsewhere.length = .long
+        let account = Account()
+        account.description = ArtistMixMarker.description(for: elsewhere)
+        var asked: [String] = []
+        let (library, environment) = try self.library(account) { sentence, length, _, _ in
+            asked.append("\(sentence) \(length.trackCount)")
+            return Self.songs("A", 3)
+        }
+        var renamed = Self.calm
+        renamed.name = "Other"
+        try await library.update(renamed, from: Self.calm, environment: environment)
+        #expect(account.writes == ["name", "description"])
+        let written = ArtistMixMarker.mix(from: account.description, playlistId: "PL1", title: "", thumbnailURL: nil)
+        #expect(written?.sentence == "jazz" && written?.length == .long)
+        try await library.regenerate(Self.calm, environment: environment)
+        #expect(asked == ["jazz 50"])
+        #expect(library.mix(forPlaylistId: "PL1")?.sentence == "jazz")
+    }
+
+    @Test func aSecondRunOnTheSameMixIsIgnored() async throws {
+        let account = Account()
+        let (gate, release) = AsyncStream.makeStream(of: Void.self)
+        var composed = 0
+        let (library, environment) = try self.library(account) { _, _, _, _ in
+            composed += 1
+            for await _ in gate { break }
+            return Self.songs("A", 3)
+        }
+        let first = Task { try await library.regenerate(Self.calm, environment: environment) }
+        while composed == 0 { await Task.yield() }
+        #expect(library.isBusy(Self.calm))
+        try await library.regenerate(Self.calm, environment: environment)
+        await #expect(throws: ArtistMixLibrary.MixError.busy) {
+            try await library.update(Self.calm, from: Self.calm, environment: environment)
+        }
+        release.finish()
+        try await first.value
+        #expect(composed == 1)
+        #expect(account.writes == ["songs"])
+        #expect(!library.isBusy(Self.calm))
+    }
+
+    private static func entries(_ ids: [String]) -> [Song] {
+        ids.map { Song(id: $0, title: $0, artists: [], videoId: $0, playlistSetVideoId: "set-" + $0) }
+    }
+
+    @Test func newSongsAreAddedBeforeTheOldEntriesAreRemoved() async throws {
+        var sent: [[[String: String]]] = []
+        // "b" stays in the playlist: it is added again, and only its old entry removed.
+        try await YTMusicClient.swapSongs(Self.entries(["a", "b"]), for: ["c", "b"]) { actions in
+            sent.append(actions)
+            return ["status": "STATUS_SUCCEEDED"]
+        }
+        #expect(sent.count == 2)
+        #expect(sent.first == ["c", "b"].map {
+            ["action": "ACTION_ADD_VIDEO", "addedVideoId": $0, "dedupeOption": "DEDUPE_OPTION_SKIP"]
+        })
+        #expect(sent.last == ["a", "b"].map {
+            ["action": "ACTION_REMOVE_VIDEO", "removedVideoId": $0, "setVideoId": "set-" + $0]
+        })
+    }
+
+    @Test(arguments: [true, false])
+    func aFailedAddRemovesNothing(throwing: Bool) async {
+        var requests = 0
+        await #expect(throws: (any Error).self) {
+            try await YTMusicClient.swapSongs(Self.entries(["a"]), for: ["c"]) { _ in
+                requests += 1
+                if throwing { throw Failure() }
+                // A refusal that answers HTTP 200.
+                return ["status": "STATUS_FAILED"]
+            }
+        }
+        #expect(requests == 1)
+    }
+
+    @Test func anEmptyListNeverEmptiesThePlaylist() async throws {
+        try await YTMusicClient.swapSongs(Self.entries(["a"]), for: []) { _ in
+            Issue.record("sent an edit")
+            return [:]
+        }
     }
 
     @Test func ordinaryPlaylistsAreNotMixes() {

@@ -63,6 +63,7 @@ struct MacDescribedMixResultView: View {
                     .controlSize(.small)
             }
             Button("Cancel", role: .cancel) { self.dismiss() }
+                .disabled(self.draft.isSaving)
             Button("Save") { Task { await self.save(thenPlay: false) } }
                 .disabled(!self.draft.canSave)
             Button("Create and Play") { Task { await self.save(thenPlay: true) } }
