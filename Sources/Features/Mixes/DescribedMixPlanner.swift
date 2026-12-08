@@ -4,6 +4,8 @@ import FoundationModels
 @MainActor
 protocol DescribedMixPlanning: Sendable {
     func plan(for sentence: String) async throws -> DescribedMixPlan
+    /// Loads the model ahead of a run (no-op when unavailable or already warm).
+    func prewarm()
     /// Language codes the model understands (e.g. "en", "fr").
     var supportedLanguageCodes: Set<String> { get }
 }
@@ -49,20 +51,32 @@ struct GeneratedMixPlan {
 }
 
 /// Plans a described mix with the on-device Apple Intelligence model (one guided-generation call, fresh session each time).
-struct AppleIntelligenceMixPlanner: DescribedMixPlanning {
+@MainActor
+final class AppleIntelligenceMixPlanner: DescribedMixPlanning {
     static let instructions = """
     You plan a music mix on YouTube Music from the user's request.
     Write search queries in English that find playlists of songs matching it.
     Never invent artist names. Set an option only when the request asks for it.
     """
 
+    /// A session loaded ahead of the next run; used once, so a run never carries an earlier transcript.
+    private var warmed: LanguageModelSession?
+
+    func prewarm() {
+        guard self.warmed == nil, SystemLanguageModel.default.availability == .available else { return }
+        let session = LanguageModelSession(instructions: Self.instructions)
+        session.prewarm()
+        self.warmed = session
+    }
+
     var supportedLanguageCodes: Set<String> {
         Set(SystemLanguageModel.default.supportedLanguages.compactMap { $0.languageCode?.identifier })
     }
 
     func plan(for sentence: String) async throws -> DescribedMixPlan {
-        // A fresh session each time: no transcript growth across Try Again.
-        let session = LanguageModelSession(instructions: Self.instructions)
+        // One session per run: no transcript growth across Try Again.
+        let session = self.warmed ?? LanguageModelSession(instructions: Self.instructions)
+        self.warmed = nil
         do {
             let response = try await session.respond(
                 to: sentence, generating: GeneratedMixPlan.self,

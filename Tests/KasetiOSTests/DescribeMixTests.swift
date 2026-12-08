@@ -11,12 +11,15 @@ private final class FakePlanner: DescribedMixPlanning {
     var result: Result<DescribedMixPlan, any Error>
     var delay: Duration?
     private(set) var calls = 0
+    private(set) var prewarms = 0
     var supportedLanguageCodes: Set<String> { ["en", "fr"] }
 
     init(_ result: Result<DescribedMixPlan, any Error>, delay: Duration? = nil) {
         self.result = result
         self.delay = delay
     }
+
+    func prewarm() { self.prewarms += 1 }
 
     func plan(for sentence: String) async throws -> DescribedMixPlan {
         self.calls += 1
@@ -32,11 +35,17 @@ private final class FakeSearcher: DescribedMixSearching {
     var played: [String: Double] = [:]
     weak var model: DescribeMixModel?
     private(set) var rowsWhenRanking: [DescribeMixModel.ProgressRow] = []
+    private(set) var searched: [String] = []
 
     func loadListening() async {}
 
-    func playlistArtists(for query: String) async throws -> [MixArtist] {
-        try (self.playlists[query] ?? .success([])).get()
+    func playlistCredits(for query: String, languageCode: String?) async throws -> [DescribedMixCredit] {
+        self.searched.append(query)
+        // Each query is one playlist, its artists in the order given.
+        let artists = try (self.playlists[query] ?? .success([])).get()
+        return artists.enumerated().map {
+            DescribedMixCredit(artist: $1, playlistIds: [query], songs: 1, bestPosition: $0)
+        }
     }
 
     func artist(named name: String) async throws -> MixArtist? { self.named[name] }
@@ -107,12 +116,42 @@ struct DescribeMixTests {
         #expect(plain.artists == artists)
     }
 
-    @Test func planPutsLanguageQueriesFirst() {
+    @Test func groupsAnchorEveryQueryToALanguage() {
         let plan = Self.plan(
             sentence: "Calm music for night driving, Hebrew and French",
-            searches: ["night driving", "calm music"], languages: ["Hebrew", "French"], mood: "calm"
+            searches: ["night driving", "calm music", "Hebrew", "French"], languages: ["he", "fr"], mood: "calm"
         )
-        #expect(plan.searches == ["Hebrew calm", "French calm", "night driving", "calm music"])
+        #expect(plan.groups == [
+            DescribedMixSearchGroup(languageCode: "he", queries: ["Hebrew calm", "Hebrew night driving"]),
+            DescribedMixSearchGroup(languageCode: "fr", queries: ["French calm", "French night driving"]),
+        ])
+        #expect(plan.searches == ["Hebrew calm", "French calm", "Hebrew night driving", "French night driving"])
+        #expect(plan.fallbackSearches == ["night driving", "calm music"])
+    }
+
+    @Test func modelQueriesNamingALanguageJoinItsGroup() {
+        let plan = Self.plan(
+            sentence: "Calm dinner music with French songs",
+            searches: ["French soft songs for dinner", "dinner jazz"], languages: ["fr"], mood: "calm"
+        )
+        #expect(plan.groups.map(\.queries) == [["French calm", "French soft songs for dinner"]])
+        #expect(plan.fallbackSearches == ["dinner jazz"])
+    }
+
+    @Test func threeLanguagesShareFourQueries() {
+        let plan = Self.plan(
+            sentence: "Calm music in Hebrew, French and Spanish",
+            searches: ["night driving"], languages: ["Hebrew", "French", "Spanish"], mood: "calm"
+        )
+        #expect(plan.groups.map(\.languageCode) == ["he", "fr", "es"])
+        #expect(plan.groups.map(\.queries) == [["Hebrew calm", "Hebrew night driving"], ["French calm"], ["Spanish calm"]])
+        #expect(plan.searches.count == DescribedMixPlan.maxSearches)
+    }
+
+    @Test func noLanguageMakesOneGroupWithoutFallback() {
+        let plan = Self.plan(searches: ["upbeat gym", "workout hip hop"])
+        #expect(plan.groups == [DescribedMixSearchGroup(languageCode: nil, queries: ["upbeat gym", "workout hip hop"])])
+        #expect(plan.fallbackSearches.isEmpty)
     }
 
     @Test func planUsesMusicWithoutAMood() {
@@ -125,15 +164,6 @@ struct DescribeMixTests {
         #expect(plan.searches == ["90s rock playlist", "grunge"])
         let reordered = Self.plan(searches: ["sad songs for a rainy day", "rainy day sad songs"])
         #expect(reordered.searches == ["sad songs for a rainy day"])
-    }
-
-    @Test func planCapsQueriesAtFour() {
-        let plan = Self.plan(
-            sentence: "Calm music in Hebrew, French and Spanish",
-            searches: ["night driving", "jazz", "folk"], languages: ["Hebrew", "French", "Spanish"], mood: "calm"
-        )
-        #expect(plan.searches.count == 4)
-        #expect(plan.searches.prefix(3) == ["Hebrew calm", "French calm", "Spanish calm"])
     }
 
     @Test func planDropsNamedArtistsThatAreLanguagesOrMoods() {
@@ -150,23 +180,32 @@ struct DescribeMixTests {
         let resolved = DescribedMixLanguages.resolve(
             ["fr", "Hebrew", "English", "none", "90s"], sentence: "Calm music, Hebrew and French"
         )
-        #expect(resolved == ["French", "Hebrew"])
+        #expect(resolved == ["fr", "he"])
     }
 
     @Test func languagesDropTheSentenceLanguageUnlessNamed() {
         let dropped = DescribedMixLanguages.resolve(
             ["French", "Portuguese"], sentence: "musique douce pour le dîner, jazz et bossa nova"
         )
-        #expect(dropped == ["Portuguese"])
+        #expect(dropped == ["pt"])
         let kept = DescribedMixLanguages.resolve(["French"], sentence: "des chansons françaises pour un dimanche matin")
-        #expect(kept == ["French"])
+        #expect(kept == ["fr"])
+    }
+
+    @Test func languageMatchNeedsFortyPercentOfTitles() {
+        let french = ["Je ne regrette rien du tout", "La vie en rose est belle", "Ne me quitte pas mon amour"]
+        let english = ["I will always love you my dear", "Somewhere over the rainbow way up high"]
+        let titles = { (names: [String]) in names.map { Self.song($0, []) } }
+        #expect(DescribedMixLanguages.matches(titles(french + english), languageCode: "fr"))
+        #expect(!DescribedMixLanguages.matches(titles(Array(french.prefix(1)) + english + english + english), languageCode: "fr"))
+        #expect(!DescribedMixLanguages.matches([], languageCode: "fr"))
     }
 
     @Test func languagesKeepEnglishWhenTheSentenceNamesIt() {
         let named = DescribedMixLanguages.resolve(["Hebrew", "English"], sentence: "calm Hebrew and English songs")
-        #expect(named == ["Hebrew", "English"])
+        #expect(named == ["he", "en"])
         let own = DescribedMixLanguages.resolve(["Hebrew", "English"], sentence: "calm music for night driving in Hebrew")
-        #expect(own == ["Hebrew"])
+        #expect(own == ["he"])
     }
 
     // MARK: Playlist artists
@@ -179,12 +218,16 @@ struct DescribeMixTests {
         Artist(id: "UC" + id, name: id, profileKind: .artist)
     }
 
-    @Test func playlistArtistsCapEachPlaylistAndRankByCoverage() {
-        let x = Self.real("X"), y = Self.real("Y"), z = Self.real("Z")
+    @Test func creditsCapEachPlaylistAndCountPlaylists() {
+        let x = Self.real("X"), y = Self.real("Y")
         let first = (1 ... 5).map { Self.song("x\($0)", [x]) } + [Self.song("y1", [y])]
-        let second = [Self.song("y2", [y]), Self.song("y3", [y]), Self.song("z1", [z])]
-        let picked = DescribedMixRanker.playlistArtists([first, second])
-        #expect(picked.map(\.name) == ["X", "Y", "Z"])
+        let second = [Self.song("y2", [y])]
+        let credits = DescribedMixRanker.credits([("P", first), ("Q", second)])
+        #expect(credits.map(\.artist.name) == ["X", "Y"])
+        #expect(credits[0].songs == DescribedMixRanker.perPlaylistCap)
+        #expect(credits[0].playlistIds == ["P"])
+        #expect(credits[1].playlistIds == ["P", "Q"])
+        #expect(credits[1].bestPosition == 0)
     }
 
     @Test func playlistArtistsSkipUploadsAndChannels() {
@@ -197,7 +240,7 @@ struct DescribeMixTests {
             Self.song("d", [Self.real("Plain")], type: nil),
             Self.song("e", [Self.real("Audio")], type: .atv),
         ]
-        #expect(DescribedMixRanker.playlistArtists([tracks]).map(\.name) == ["Plain", "Audio"])
+        #expect(DescribedMixRanker.credits([("P", tracks)]).map(\.artist.name) == ["Plain", "Audio"])
     }
 
     private nonisolated static func playlist(_ id: String) -> Playlist {
@@ -206,21 +249,21 @@ struct DescribeMixTests {
 
     @Test func playlistPagesFailingInPartStillGiveArtists() async throws {
         let tracks = [Self.song("a", [Self.real("A")])]
-        let artists = try await LiveDescribedMixSearch.playlistArtists(
-            for: "q",
+        let artists = try await LiveDescribedMixSearch.playlistCredits(
+            for: "q", languageCode: nil,
             searchPlaylists: { _, scope in scope == .featured ? [Self.playlist("P1"), Self.playlist("P2")] : [] },
             loadTracks: { id in
                 if id == "P1" { throw SearchFailure() }
                 return tracks
             }
         )
-        #expect(artists.map(\.name) == ["A"])
+        #expect(artists.map(\.artist.name) == ["A"])
     }
 
     @Test func playlistPagesAllFailingThrows() async {
         do {
-            _ = try await LiveDescribedMixSearch.playlistArtists(
-                for: "q",
+            _ = try await LiveDescribedMixSearch.playlistCredits(
+                for: "q", languageCode: nil,
                 searchPlaylists: { _, scope in scope == .featured ? [Self.playlist("P1"), Self.playlist("P2")] : [] },
                 loadTracks: { _ in throw SearchFailure() }
             )
@@ -232,8 +275,8 @@ struct DescribeMixTests {
 
     @Test func playlistPageCancellationIsRethrown() async {
         do {
-            _ = try await LiveDescribedMixSearch.playlistArtists(
-                for: "q",
+            _ = try await LiveDescribedMixSearch.playlistCredits(
+                for: "q", languageCode: nil,
                 searchPlaylists: { _, scope in scope == .featured ? [Self.playlist("P1"), Self.playlist("P2")] : [] },
                 loadTracks: { id in
                     if id == "P1" { throw CancellationError() }
@@ -247,10 +290,19 @@ struct DescribeMixTests {
     }
 
     @Test func noPlaylistsIsAnEmptyResultNotAFailure() async throws {
-        let artists = try await LiveDescribedMixSearch.playlistArtists(
-            for: "q", searchPlaylists: { _, _ in [] }, loadTracks: { _ in throw SearchFailure() }
+        let artists = try await LiveDescribedMixSearch.playlistCredits(
+            for: "q", languageCode: nil, searchPlaylists: { _, _ in [] }, loadTracks: { _ in throw SearchFailure() }
         )
         #expect(artists.isEmpty)
+    }
+
+    @Test func playlistsInAnotherLanguageAreDropped() async throws {
+        let english = [Self.song("I will always love you my dear", [Self.real("A")])]
+        let credits = try await LiveDescribedMixSearch.playlistCredits(
+            for: "q", languageCode: "fr", searchPlaylists: { _, scope in scope == .featured ? [Self.playlist("P1")] : [] },
+            loadTracks: { _ in english }
+        )
+        #expect(credits.isEmpty)
     }
 
     @Test func featuredPlaylistSearchParses() throws {
@@ -264,40 +316,87 @@ struct DescribeMixTests {
 
     // MARK: Ranker
 
-    @Test func rankerPutsNamedFirstThenAlternatesQueries() {
+    private static func credit(_ id: String, playlists: Set<String>, songs: Int = 1, position: Int = 0) -> DescribedMixCredit {
+        DescribedMixCredit(artist: Self.artist(id), playlistIds: playlists, songs: songs, bestPosition: position)
+    }
+
+    private static func artists(_ prefix: String, _ count: Int) -> [MixArtist] {
+        (1 ... count).map { Self.artist("\(prefix)\($0)") }
+    }
+
+    @Test func mergedRanksCoverageAboveSongCount() {
+        let merged = DescribedMixRanker.merged([[
+            Self.credit("B", playlists: ["P"], songs: 3),
+            Self.credit("A", playlists: ["P", "Q"], songs: 2),
+        ]])
+        #expect(merged.map(\.artist.id) == ["A", "B"])
+    }
+
+    @Test func mergedCountsAPlaylistFoundTwiceOnce() {
+        let merged = DescribedMixRanker.merged([
+            [Self.credit("A", playlists: ["P"]), Self.credit("B", playlists: ["P", "Q"])],
+            [Self.credit("A", playlists: ["P"], position: 3)],
+        ])
+        #expect(merged.first { $0.artist.id == "A" }?.playlistIds == ["P"])
+        #expect(merged.map(\.artist.id) == ["B", "A"])
+    }
+
+    @Test func mergedTiesInterleavePlaylists() {
+        let merged = DescribedMixRanker.merged([[
+            Self.credit("P0", playlists: ["P"], position: 0), Self.credit("P1", playlists: ["P"], position: 1),
+            Self.credit("Q0", playlists: ["Q"], position: 0), Self.credit("Q1", playlists: ["Q"], position: 1),
+        ]])
+        #expect(merged.map(\.artist.id) == ["P0", "Q0", "P1", "Q1"])
+    }
+
+    @Test func pickSplitsSlotsEvenly() {
+        let groups = [Self.artists("A", 10), Self.artists("B", 10)]
+        let even = DescribedMixRanker.pick(named: [], groups: groups, familiarity: [:])
+        #expect(even.filter { $0.id.hasPrefix("A") }.count == 4)
+        #expect(even.filter { $0.id.hasPrefix("B") }.count == 4)
+        let withNamed = DescribedMixRanker.pick(named: [Self.artist("N1"), Self.artist("N2")], groups: groups, familiarity: [:])
+        #expect(withNamed.prefix(2).map(\.id) == ["N1", "N2"])
+        #expect(withNamed.filter { $0.id.hasPrefix("A") }.count == 3)
+        #expect(withNamed.filter { $0.id.hasPrefix("B") }.count == 3)
+    }
+
+    @Test func pickCapsPlayedBeforeArtistsAtAThird() {
+        let familiar = Self.artists("F", 6)
+        let group = familiar + Self.artists("U", 8)
+        let played = Dictionary(uniqueKeysWithValues: familiar.enumerated().map { ($1.id, Double($0 + 1)) })
+        let picked = DescribedMixRanker.pick(named: [], groups: [group], familiarity: played)
+        #expect(picked.count == DescribedMixRanker.artistLimit)
+        #expect(picked.filter { played[$0.id] != nil }.map(\.id) == ["F6", "F5", "F4"])
+    }
+
+    @Test func pickIgnoresPlayedBeforeArtistsOutsideTheWindow() {
+        let late = Self.artists("A", 12) + [Self.artist("LATE")] + Self.artists("C", 3)
         let picked = DescribedMixRanker.pick(
-            named: [Self.artist("N")],
-            perQuery: [[Self.artist("A1"), Self.artist("A2")], [Self.artist("B1"), Self.artist("B2")]],
-            familiarity: [:], limit: 4
+            named: [], groups: [late, Self.artists("B", 13)], familiarity: ["LATE": 9]
         )
-        #expect(picked.map(\.id) == ["N", "A1", "B1", "A2"])
+        #expect(!picked.contains { $0.id == "LATE" })
+        #expect(picked.filter { $0.id.hasPrefix("A") }.count == 4)
     }
 
-    @Test func rankerPrefersArtistsTheUserPlaysWithinAQuery() {
-        let list = [Self.artist("A1"), Self.artist("A2"), Self.artist("A3")]
-        let one = DescribedMixRanker.pick(named: [], perQuery: [list], familiarity: ["A2": 3])
-        #expect(one.map(\.id) == ["A2", "A1", "A3"])
-        let heavier = DescribedMixRanker.pick(named: [], perQuery: [list], familiarity: ["A2": 3, "A3": 9])
-        #expect(heavier.map(\.id) == ["A3", "A2", "A1"])
+    @Test func pickMovesUnusedSlotsThenUsesFallback() {
+        let fallback = Self.artists("Z", 5)
+        let rich = DescribedMixRanker.pick(named: [], groups: [Self.artists("H", 2), Self.artists("F", 10)], fallback: fallback, familiarity: [:])
+        #expect(rich.filter { $0.id.hasPrefix("H") }.count == 2)
+        #expect(rich.filter { $0.id.hasPrefix("F") }.count == 6)
+        #expect(!rich.contains { $0.id.hasPrefix("Z") })
+        let poor = DescribedMixRanker.pick(named: [], groups: [Self.artists("H", 2), Self.artists("F", 3)], fallback: fallback, familiarity: [:])
+        #expect(poor.filter { $0.id.hasPrefix("Z") }.map(\.id) == ["Z1", "Z2", "Z3"])
+        #expect(poor.count == 8)
     }
 
-    @Test func rankerDedupesAcrossQueriesAndNamed() {
+    @Test func pickDedupesAcrossGroupsAndNamed() {
         let picked = DescribedMixRanker.pick(
             named: [Self.artist("N"), Self.artist("N")],
-            perQuery: [[Self.artist("N"), Self.artist("A"), Self.artist("A")], [Self.artist("A"), Self.artist("B")]],
-            familiarity: [:]
+            groups: [[Self.artist("N"), Self.artist("A")], [Self.artist("A"), Self.artist("B")]], familiarity: [:]
         )
         #expect(picked.map(\.id) == ["N", "A", "B"])
-    }
-
-    @Test func rankerReturnsEmptyWithoutCandidates() {
-        #expect(DescribedMixRanker.pick(named: [], perQuery: [[], []], familiarity: [:]).isEmpty)
-        #expect(DescribedMixRanker.pick(named: [], perQuery: [], familiarity: [:]).isEmpty)
-    }
-
-    @Test func rankerStopsAtTheLimit() {
-        let list = (1 ... 20).map { Self.artist("A\($0)") }
-        #expect(DescribedMixRanker.pick(named: [], perQuery: [list], familiarity: [:]).count == DescribedMixRanker.artistLimit)
+        #expect(DescribedMixRanker.pick(named: [], groups: [[], []], familiarity: [:]).isEmpty)
+        #expect(DescribedMixRanker.pick(named: [], groups: [], familiarity: [:]).isEmpty)
     }
 
     // MARK: Language and availability
@@ -341,7 +440,7 @@ struct DescribeMixTests {
         searcher.played = ["B": 5]
         await model.start(searcher: searcher).value
         let generated = model.generated
-        #expect(generated?.mix.artists.map(\.id) == ["S", "B", "C", "A"])
+        #expect(generated?.mix.artists.map(\.id) == ["S", "B", "A", "C"])
         #expect(generated?.mix.name == "Drive")
         #expect(generated?.sentence == sentence)
         #expect(model.step == .describe(nil))
@@ -429,6 +528,37 @@ struct DescribeMixTests {
         #expect(ContinuousClock.now - shown >= .milliseconds(200))
         #expect(model.generated != nil)
         #expect(model.rows.isEmpty)
+    }
+
+    @Test func fallbackSearchesRunOnlyWhenGroupsAreShort() async {
+        let plan = Self.plan(
+            sentence: "Calm music with French songs", searches: ["night driving"], languages: ["French"], mood: "calm"
+        )
+        #expect(plan.fallbackSearches == ["night driving"])
+        let rich = FakeSearcher()
+        rich.playlists = ["French calm": .success(Self.artists("A", 9))]
+        let model = DescribeMixModel(planner: FakePlanner(.success(plan)), minimumSearchDisplay: .zero)
+        model.sentence = "Calm music with French songs"
+        await model.start(searcher: rich).value
+        #expect(!rich.searched.contains("night driving"))
+
+        let poor = FakeSearcher()
+        poor.playlists = ["French calm": .success(Self.artists("A", 2)), "night driving": .success(Self.artists("Z", 5))]
+        await model.start(searcher: poor).value
+        #expect(poor.searched.contains("night driving"))
+        #expect(model.generated?.mix.artists.count == 7)
+    }
+
+    @Test func prewarmOnOpenAndAfterARun() async {
+        let planner = FakePlanner(.success(Self.plan()))
+        let model = DescribeMixModel(planner: planner, minimumSearchDisplay: .zero)
+        model.prewarm()
+        #expect(planner.prewarms == 1)
+        model.sentence = Self.english
+        let searcher = FakeSearcher()
+        searcher.playlists = ["calm driving": .success([Self.artist("A")])]
+        await model.start(searcher: searcher).value
+        #expect(planner.prewarms == 2)
     }
 
     @Test func stopIsNotAFailure() async {

@@ -164,7 +164,11 @@ struct DescribeMixView: View {
     private var lifecycle: some ViewModifier {
         DescribeMixLifecycle(
             scope: self.environment.contentScope, rows: self.model.rows,
-            appear: { self.isFieldFocused = true },
+            appear: {
+                self.isFieldFocused = true
+                // The model loads while the user types.
+                self.model.prewarm()
+            },
             disappear: { self.model.stop() },
             scopeChanged: {
                 self.model.stop()

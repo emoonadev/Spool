@@ -1,9 +1,16 @@
 import Foundation
 import NaturalLanguage
 
-/// What Apple Intelligence understood from a mix description, cleaned up: the playlist searches to run, the artists the sentence names, a name and the options.
+/// The queries for one requested language (nil = the sentence names none), searched and ranked together.
+struct DescribedMixSearchGroup: Equatable, Sendable {
+    let languageCode: String?
+    let queries: [String]
+}
+
+/// What Apple Intelligence understood from a mix description, cleaned up: the playlist searches to run (grouped by language), the artists the sentence names, a name and the options.
 struct DescribedMixPlan: Equatable, Sendable {
     static let maxSearches = 4
+    static let maxFallbackSearches = 2
     static let maxNamedArtists = 5
     static let maxNameLength = 40
     /// Most words a named artist can have: longer values are descriptions, not names.
@@ -13,15 +20,33 @@ struct DescribedMixPlan: Equatable, Sendable {
         "playlist", "playlists", "mix", "music", "songs", "song", "for", "a", "an", "the", "of", "vibes", "tunes",
     ]
 
-    /// The composed queries: one per song language with the mood first, then the model's own.
-    let searches: [String]
+    /// The queries by requested language, each group searched and ranked together.
+    let groups: [DescribedMixSearchGroup]
+    /// Queries that name no requested language, searched only when the groups find too few artists.
+    let fallbackSearches: [String]
     let namedArtists: [String]
     let name: String
     let shortMix: Bool
     let similarArtists: Bool
     let skipRecentlyPlayed: Bool
 
-    /// Composes the queries (language and mood first, then the model's, deduped by their words), and keeps a named artist only when `sentence` contains it and it is a real name, not a language or a mood.
+    /// Every group query, one group after the other in turn (each group's first, then each second...): the order of the progress rows.
+    var searchSlots: [(group: Int, query: String)] {
+        var slots: [(group: Int, query: String)] = []
+        var round = 0
+        while self.groups.contains(where: { round < $0.queries.count }) {
+            for (index, group) in self.groups.enumerated() where round < group.queries.count {
+                slots.append((index, group.queries[round]))
+            }
+            round += 1
+        }
+        return slots
+    }
+
+    /// The group queries in progress-row order.
+    var searches: [String] { self.searchSlots.map(\.query) }
+
+    /// Groups the queries by song language (the language's mood query first, then the model's queries that name it, else its topic), and keeps a named artist only when `sentence` contains it and it is a real name, not a language or a mood.
     init(
         sentence: String, searches: [String], songLanguages: [String], mood: String, namedArtists: [String],
         name: String, shortMix: Bool, similarArtists: Bool, skipRecentlyPlayed: Bool
@@ -30,8 +55,15 @@ struct DescribedMixPlan: Equatable, Sendable {
         let trimmedMood = mood.trimmingCharacters(in: .whitespacesAndNewlines)
         let hasMood = !trimmedMood.isEmpty && ArtistListening.normalized(trimmedMood) != "none"
         let languages = DescribedMixLanguages.resolve(songLanguages, sentence: sentence)
-        let languageQueries = languages.map { "\($0) \(hasMood ? trimmedMood : "music")" }
-        self.searches = Self.composed(languageQueries + searches)
+        let modelSearches = searches.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        if languages.isEmpty {
+            self.groups = [DescribedMixSearchGroup(languageCode: nil, queries: Self.composed(modelSearches, limit: Self.maxSearches))]
+            self.fallbackSearches = []
+        } else {
+            (self.groups, self.fallbackSearches) = Self.languageGroups(
+                languages: languages, modelSearches: modelSearches, mood: hasMood ? trimmedMood : nil
+            )
+        }
 
         let notNames = Set(
             DescribedMixLanguages.allNames(of: songLanguages) + [ArtistListening.normalized(trimmedMood), "none", "unknown"]
@@ -60,17 +92,72 @@ struct DescribedMixPlan: Equatable, Sendable {
             .filter { !$0.isEmpty && seen.insert(ArtistListening.normalized($0)).inserted }
     }
 
-    /// Trims the queries, drops empty ones and those with the same words as an earlier one, and caps them.
-    private static func composed(_ queries: [String]) -> [String] {
+    /// The words that tell a query apart: normalized, without filler words, sorted. Empty when nothing is left.
+    private static func wordKey(_ query: String) -> String {
+        ArtistListening.normalized(query).split(separator: " ")
+            .map(String.init).filter { !Self.fillerWords.contains($0) }.sorted().joined(separator: " ")
+    }
+
+    /// Drops empty queries and those with the same words as an earlier one, and caps them.
+    private static func composed(_ queries: [String], limit: Int) -> [String] {
         var seen = Set<String>()
-        let kept = queries
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { query in
-                let key = ArtistListening.normalized(query).split(separator: " ")
-                    .map(String.init).filter { !Self.fillerWords.contains($0) }.sorted().joined(separator: " ")
-                return !key.isEmpty && seen.insert(key).inserted
+        let kept = queries.filter { query in
+            let key = Self.wordKey(query)
+            return !key.isEmpty && seen.insert(key).inserted
+        }
+        return Array(kept.prefix(limit))
+    }
+
+    /// One group per language, sharing `maxSearches` in turn; the model's queries that name no language are the fallback.
+    private static func languageGroups(
+        languages: [String], modelSearches: [String], mood: String?
+    ) -> ([DescribedMixSearchGroup], [String]) {
+        let names = languages.map(DescribedMixLanguages.normalizedNames(of:))
+        let moodKey = mood.map(Self.wordKey) ?? ""
+        var named = [[String]](repeating: [], count: languages.count)
+        var unnamed: [String] = []
+        for query in modelSearches {
+            let normalized = ArtistListening.normalized(query)
+            if let index = names.firstIndex(where: { $0.contains { normalized.contains($0) } }) {
+                // A query that is only the language ("Hebrew") adds nothing to the mood query.
+                var rest = normalized
+                for name in names[index] { rest = rest.replacingOccurrences(of: name, with: " ") }
+                if !Self.wordKey(rest).isEmpty { named[index].append(query) }
+            } else {
+                unnamed.append(query)
             }
-        return Array(kept.prefix(Self.maxSearches))
+        }
+        // The topic ("night driving") is the first query that names no language and is not just the mood.
+        let topic = unnamed.first { query in
+            let key = Self.wordKey(query)
+            return !key.isEmpty && key != moodKey
+        }
+        var queues = languages.enumerated().map { index, code -> [String] in
+            let english = DescribedMixLanguages.englishName(of: code)
+            var queue = ["\(english) \(mood ?? "music")"] + named[index]
+            if named[index].isEmpty, let topic { queue.append("\(english) \(topic)") }
+            return queue
+        }
+        var groups = languages.map { (code: $0, queries: [String]()) }
+        var seen = Set<String>()
+        var total = 0
+        while total < Self.maxSearches, queues.contains(where: { !$0.isEmpty }) {
+            for index in queues.indices where total < Self.maxSearches {
+                while !queues[index].isEmpty {
+                    let query = queues[index].removeFirst()
+                    let key = Self.wordKey(query)
+                    if !key.isEmpty, seen.insert(key).inserted {
+                        groups[index].queries.append(query)
+                        total += 1
+                        break
+                    }
+                }
+            }
+        }
+        return (
+            groups.map { DescribedMixSearchGroup(languageCode: $0.code, queries: $0.queries) },
+            Self.composed(unnamed, limit: Self.maxFallbackSearches)
+        )
     }
 
     /// The unsaved mix for the editor: short or long, no discoveries (the editor's slider sets them), no playlist yet.
@@ -85,37 +172,58 @@ struct DescribedMixPlan: Equatable, Sendable {
     }
 }
 
-/// Turns the model's song languages into English language names, dropping unknown values and the sentence's own language unless the sentence names it.
+/// Turns the model's song languages into language codes, dropping unknown values and the sentence's own language unless the sentence names it.
 enum DescribedMixLanguages {
     static let maxLanguages = 3
+    /// Share of a playlist's song titles that must be in the language for the playlist to count.
+    static let minimumShare = 0.4
+    /// Most song titles looked at to decide a playlist's language.
+    private static let maxTitles = 60
     private static let english = Locale(identifier: "en")
 
-    /// English names of the languages the model listed, in order, deduped.
+    /// Codes ("he") of the languages the model listed, in order, deduped.
     static func resolve(_ names: [String], sentence: String) -> [String] {
         let own = DescribeMixLanguageGate.dominantLanguageCode(of: sentence)
         let normalizedSentence = ArtistListening.normalized(sentence)
         var result: [String] = []
         for code in self.codes(names) {
-            guard let englishName = self.english.localizedString(forLanguageCode: code) else { continue }
-            if code == own {
-                // The sentence's own language counts only when the sentence names it.
-                let native = Locale(identifier: code).localizedString(forLanguageCode: code) ?? englishName
-                guard normalizedSentence.contains(ArtistListening.normalized(native))
-                    || normalizedSentence.contains(ArtistListening.normalized(englishName))
-                else { continue }
-            }
-            let display = englishName.localizedCapitalized
-            if !result.contains(display) { result.append(display) }
+            guard self.english.localizedString(forLanguageCode: code) != nil else { continue }
+            // The sentence's own language counts only when the sentence names it.
+            if code == own, !self.normalizedNames(of: code).contains(where: { normalizedSentence.contains($0) }) { continue }
+            result.append(code)
         }
         return Array(result.prefix(self.maxLanguages))
     }
 
+    /// The English name of a language code ("Hebrew" for "he"), capitalized.
+    static func englishName(of code: String) -> String {
+        (self.english.localizedString(forLanguageCode: code) ?? code).localizedCapitalized
+    }
+
+    /// Normalized English and native names of a language code, to find it in a query or a sentence.
+    static func normalizedNames(of code: String) -> [String] {
+        [self.english.localizedString(forLanguageCode: code), Locale(identifier: code).localizedString(forLanguageCode: code)]
+            .compactMap { $0.map(ArtistListening.normalized) }
+    }
+
     /// Normalized English and native names of the languages in `names`, to tell a language from an artist name.
     static func allNames(of names: [String]) -> [String] {
-        self.codes(names).flatMap { code in
-            [self.english.localizedString(forLanguageCode: code), Locale(identifier: code).localizedString(forLanguageCode: code)]
-                .compactMap { $0.map(ArtistListening.normalized) }
+        self.codes(names).flatMap { self.normalizedNames(of: $0) }
+    }
+
+    /// Whether at least `minimumShare` of a playlist's song titles (the first 60 with a detected language) are in the language; false when no title has one.
+    static func matches(_ tracks: [Song], languageCode: String) -> Bool {
+        var detected = 0
+        var matching = 0
+        for song in tracks {
+            guard detected < self.maxTitles else { break }
+            let recognizer = NLLanguageRecognizer()
+            recognizer.processString(song.title)
+            guard let language = recognizer.dominantLanguage else { continue }
+            detected += 1
+            if language.rawValue.split(separator: "-").first.map(String.init) == languageCode { matching += 1 }
         }
+        return detected > 0 && Double(matching) / Double(detected) >= self.minimumShare
     }
 
     /// Language codes for names ("Hebrew") or codes ("he") the model wrote; unknown values are dropped.
@@ -137,74 +245,158 @@ enum DescribedMixLanguages {
     }
 }
 
-/// Picks a mix's artists from search results: the artists the sentence names first, then the queries' artists in turn, the ones the user plays first within each query.
+/// One artist's credits on the playlists a query (or group) found.
+struct DescribedMixCredit: Equatable, Sendable {
+    let artist: MixArtist
+    var playlistIds: Set<String>
+    /// Songs credited, at most `perPlaylistCap` per playlist.
+    var songs: Int
+    /// Best position of the artist's first song within one playlist (0 = first track).
+    var bestPosition: Int
+}
+
+/// Picks a mix's artists from playlist credits: the artists the sentence names first, then an even share of slots per language, the artists in most playlists first, with few played-before ones.
 enum DescribedMixRanker {
     static let artistLimit = 8
     /// Times one playlist can count the same artist, so a single big playlist does not decide the picks.
     static let perPlaylistCap = 3
 
-    /// Most-credited playable artists across a query's playlists, each playlist counting an artist at most `perPlaylistCap` times.
-    static func playlistArtists(_ playlists: [[Song]]) -> [MixArtist] {
-        var scores: [String: Int] = [:]
-        var order: [Artist] = []
-        for tracks in playlists {
+    /// The playable artists credited on each playlist, in order of first appearance; songs and uploads of other kinds are skipped, as are user channels and unresolved credits.
+    static func credits(_ playlists: [(id: String, tracks: [Song])]) -> [DescribedMixCredit] {
+        var byId: [String: DescribedMixCredit] = [:]
+        var order: [String] = []
+        for playlist in playlists {
             var counts: [String: Int] = [:]
-            for song in tracks where song.musicVideoType != .ugc && song.musicVideoType != .podcastEpisode {
+            for (position, song) in playlist.tracks.enumerated()
+                where song.musicVideoType != .ugc && song.musicVideoType != .podcastEpisode
+            {
                 for artist in song.artists where artist.hasNavigableId && artist.profileKind == .artist {
                     let count = counts[artist.id, default: 0] + 1
                     counts[artist.id] = count
-                    if scores[artist.id] == nil { order.append(artist) }
-                    if count <= Self.perPlaylistCap { scores[artist.id, default: 0] += 1 }
+                    var credit = byId[artist.id] ?? DescribedMixCredit(
+                        artist: MixArtist(artist), playlistIds: [], songs: 0, bestPosition: position
+                    )
+                    if byId[artist.id] == nil { order.append(artist.id) }
+                    credit.playlistIds.insert(playlist.id)
+                    if count <= Self.perPlaylistCap { credit.songs += 1 }
+                    credit.bestPosition = min(credit.bestPosition, position)
+                    byId[artist.id] = credit
                 }
             }
         }
-        // Score descending; `sorted` is not stable, so the first appearance breaks ties.
-        return order.enumerated()
-            .sorted { lhs, rhs in
-                let left = scores[lhs.element.id] ?? 0
-                let right = scores[rhs.element.id] ?? 0
-                return left != right ? left > right : lhs.offset < rhs.offset
+        return order.compactMap { byId[$0] }
+    }
+
+    /// Unites several lists of credits by artist (a playlist found by two queries counts once), best first: most playlists, then most songs, then earliest position, then first seen.
+    static func merged(_ lists: [[DescribedMixCredit]]) -> [DescribedMixCredit] {
+        var byId: [String: DescribedMixCredit] = [:]
+        var order: [String] = []
+        for credit in lists.joined() {
+            if var existing = byId[credit.artist.id] {
+                existing.playlistIds.formUnion(credit.playlistIds)
+                existing.songs += credit.songs
+                existing.bestPosition = min(existing.bestPosition, credit.bestPosition)
+                byId[credit.artist.id] = existing
+            } else {
+                byId[credit.artist.id] = credit
+                order.append(credit.artist.id)
             }
-            .map { MixArtist($0.element) }
+        }
+        return order.enumerated()
+            .compactMap { offset, id in byId[id].map { (offset, $0) } }
+            .sorted { lhs, rhs in
+                let (left, right) = (lhs.1, rhs.1)
+                if left.playlistIds.count != right.playlistIds.count { return left.playlistIds.count > right.playlistIds.count }
+                if left.songs != right.songs { return left.songs > right.songs }
+                if left.bestPosition != right.bestPosition { return left.bestPosition < right.bestPosition }
+                return lhs.0 < rhs.0
+            }
+            .map(\.1)
     }
 
     /// - Parameters:
     ///   - named: artists the sentence names, already resolved.
-    ///   - perQuery: each query's artists in YouTube Music's order.
+    ///   - groups: each language group's candidates, best first.
+    ///   - fallback: candidates of the language-less queries, used only for slots the groups cannot fill.
     ///   - familiarity: listening weight by artist id (0 or missing = never played).
     static func pick(
-        named: [MixArtist], perQuery: [[MixArtist]], familiarity: [String: Double], limit: Int = artistLimit
+        named: [MixArtist], groups: [[MixArtist]], fallback: [MixArtist] = [], familiarity: [String: Double],
+        limit: Int = artistLimit
     ) -> [MixArtist] {
-        // 1. The named artists come first, deduped by id.
+        // 1. The named artists come first, deduped by id; they do not use the played-before budget.
         var seen = Set<String>()
-        var picked = named.filter { seen.insert($0.id).inserted }
-        // 2. Within each query: dedupe by id (first position wins), then a stable sort that puts
-        //    the artists the user plays first, the most played among them first.
-        var lists = perQuery.map { artists -> [MixArtist] in
-            var ids = Set<String>()
-            let unique = artists.filter { ids.insert($0.id).inserted }
-            return unique.enumerated().sorted { lhs, rhs in
-                let left = familiarity[lhs.element.id] ?? 0
-                let right = familiarity[rhs.element.id] ?? 0
-                if (left > 0) != (right > 0) { return left > 0 }
-                if left != right { return left > right }
-                return lhs.offset < rhs.offset
-            }.map(\.element)
+        var picked = Array(named.filter { seen.insert($0.id).inserted }.prefix(limit))
+        guard !groups.isEmpty else {
+            return Self.fill(&picked, from: fallback, seen: &seen, familiarity: familiarity, budget: 0, limit: limit)
         }
-        // 3. Round-robin across the queries so every language or mood of the sentence stays
-        //    represented, until the limit or until every list is exhausted.
-        while picked.count < limit, lists.contains(where: { !$0.isEmpty }) {
-            for index in lists.indices where picked.count < limit {
-                while let next = lists[index].first {
-                    lists[index].removeFirst()
-                    if seen.insert(next.id).inserted {
-                        picked.append(next)
-                        break
-                    }
+        // 2. The other slots are split evenly over the groups, the remainder to the first ones.
+        let slots = limit - picked.count
+        var quotas = groups.indices.map { slots / groups.count + ($0 < slots % groups.count ? 1 : 0) }
+        // 3. At most a third of the mix can be artists the user played before.
+        var budget = Int((Double(limit) / 3).rounded())
+        // 4. In turns, each group takes one artist from its window (its first 2 x quota candidates): the
+        //    most played one while the budget lasts, otherwise the best one that is not played before.
+        var progress = true
+        while progress {
+            progress = false
+            for index in groups.indices where quotas[index] > 0 && picked.count < limit {
+                let rest = groups[index].filter { !seen.contains($0.id) }
+                let window = Array(rest.prefix(2 * quotas[index]))
+                guard let choice = Self.choose(window, from: rest, familiarity: familiarity, budget: budget, mostPlayed: true) else {
+                    quotas[index] = 0
+                    continue
+                }
+                if (familiarity[choice.id] ?? 0) > 0 { budget -= 1 }
+                seen.insert(choice.id)
+                picked.append(choice)
+                quotas[index] -= 1
+                progress = true
+            }
+        }
+        // 5. Slots a group could not fill go to the other groups' remaining candidates in turn, then to the fallback.
+        progress = true
+        while progress, picked.count < limit {
+            progress = false
+            for list in groups where picked.count < limit {
+                let rest = list.filter { !seen.contains($0.id) }
+                if let choice = Self.choose(rest, from: rest, familiarity: familiarity, budget: budget, mostPlayed: false) {
+                    if (familiarity[choice.id] ?? 0) > 0 { budget -= 1 }
+                    seen.insert(choice.id)
+                    picked.append(choice)
+                    progress = true
                 }
             }
         }
-        return Array(picked.prefix(limit))
+        return Self.fill(&picked, from: fallback, seen: &seen, familiarity: familiarity, budget: budget, limit: limit)
+    }
+
+    /// The candidate to take: while the budget lasts the most played one of the window (or its first with `mostPlayed` false), then the first of all `rest` that is not played before, else the first.
+    private static func choose(
+        _ candidates: [MixArtist], from rest: [MixArtist], familiarity: [String: Double], budget: Int, mostPlayed: Bool
+    ) -> MixArtist? {
+        guard let first = candidates.first else { return nil }
+        let played = candidates.filter { (familiarity[$0.id] ?? 0) > 0 }
+        if budget > 0 {
+            if mostPlayed, let best = played.max(by: { (familiarity[$0.id] ?? 0) < (familiarity[$1.id] ?? 0) }) { return best }
+            return first
+        }
+        return rest.first { (familiarity[$0.id] ?? 0) == 0 } ?? first
+    }
+
+    /// Adds fallback candidates in order until the limit.
+    private static func fill(
+        _ picked: inout [MixArtist], from fallback: [MixArtist], seen: inout Set<String>,
+        familiarity: [String: Double], budget: Int, limit: Int
+    ) -> [MixArtist] {
+        var budget = budget
+        while picked.count < limit {
+            let rest = fallback.filter { !seen.contains($0.id) }
+            guard let choice = Self.choose(rest, from: rest, familiarity: familiarity, budget: budget, mostPlayed: false) else { break }
+            if (familiarity[choice.id] ?? 0) > 0 { budget -= 1 }
+            seen.insert(choice.id)
+            picked.append(choice)
+        }
+        return picked
     }
 }
 
