@@ -61,6 +61,9 @@ struct DescribeMixView: View {
                         prompt: Text("Calm music for night driving, Hebrew and French"), axis: .vertical
                     )
                     .lineLimit(2 ... 5)
+                    // A grouped form on the Mac would show the label and right-align the text.
+                    .labelsHidden()
+                    .multilineTextAlignment(.leading)
                     .focused(self.$isFieldFocused)
                     .accessibilityFocused(self.$isFieldAccessibilityFocused)
                     .disabled(self.model.step == .working)
