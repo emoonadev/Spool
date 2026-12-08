@@ -1363,6 +1363,16 @@
         }
       }
     },
+    "From “%@”" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’après « %@ »"
+          }
+        }
+      }
+    },
     "Full Screen" : {
       "localizations" : {
         "fr" : {
@@ -4419,6 +4429,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le presse-papiers ne contient pas de lien YouTube."
+          }
+        }
+      }
+    },
+    "“%@”" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ »"
           }
         }
       }

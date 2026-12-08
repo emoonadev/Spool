@@ -14,7 +14,7 @@
 - `ArtistEpisode` (struct) | Core/Models/ArtistEpisode.swift | A video-backed item from an artist page's "Latest episodes" shelf. | #model
 - `ArtistMix` (struct) | Core/Models/ArtistMix.swift | A set of artists backed by a real (private) YouTube Music playlist. | #model
 - `ArtistMix.Length` (enum) | Core/Models/ArtistMix.swift | Short (25 tracks) or long (50 tracks) length for an artist mix, with the track count it maps to. | #model
-- `ArtistMixMarker` (enum) | Core/Models/ArtistMix.swift | Reads and writes a mix's settings in its playlist description: a readable sentence, then one line `#kaset-mix {json}` the app parses back on any device. | #model
+- `ArtistMixMarker` (enum) | Core/Models/ArtistMix.swift | Reads and writes a mix's settings in its playlist description: a readable sentence, then one line the app parses back on any device, `#kaset-mix {json}` for an artist mix or `#kaset-described {json... | #model
 - `MixArtist` (struct) | Core/Models/ArtistMix.swift | An artist picked for a mix. | #model
 - `HomeResponse` (struct) | Core/Models/HomeResponse.swift | Response from the YouTube Music home/browse endpoint. | #model
 - `HomeSection` (struct) | Core/Models/HomeSection.swift | Represents a section on the YouTube Music home page. | #model

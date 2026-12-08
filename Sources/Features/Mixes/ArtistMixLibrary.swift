@@ -9,8 +9,9 @@ import Observation
 @Observable
 final class ArtistMixLibrary {
     private static let cacheKey = "mixes.cache"
-    /// v2: v1 could record mix playlists as non-mixes (their description was not read).
-    private static let nonMixKey = "mixes.nonMixPlaylists.v2"
+    /// v2: v1 could record mix playlists as non-mixes (their description was not read). v3: 1.8
+    /// recorded described mixes as non-mixes.
+    private static let nonMixKey = "mixes.nonMixPlaylists.v3"
 
     private(set) var mixes: [ArtistMix]
     /// The playlist being created or regenerated, for progress indicators.

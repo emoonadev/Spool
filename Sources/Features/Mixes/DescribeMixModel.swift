@@ -132,7 +132,7 @@ extension Duration {
 @MainActor
 @Observable
 final class DescribeMixModel {
-    static let maxLength = 200
+    nonisolated static let maxLength = 200
 
     /// Where the sheet is: writing (with an optional notice under the field), working, or failed.
     enum Step: Equatable {

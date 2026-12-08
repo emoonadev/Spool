@@ -106,6 +106,64 @@ struct ArtistMixTests {
         #expect(read.hasSameSelection(as: mix))
     }
 
+    @Test func describedMixRoundTripsThroughTheDescription() throws {
+        let sentence = "Calm \"night\" drive, très doux 🌙 / עברית"
+        let mix = ArtistMix(name: "Night", artists: [], length: .long, sentence: sentence)
+        let description = ArtistMixMarker.description(for: mix)
+        #expect(description.hasPrefix("Described mix: “\(sentence)” · Made with Kaset\n#kaset-described {\"n\":50,\"q\":"))
+
+        let read = try #require(ArtistMixMarker.mix(from: description, playlistId: "PL1", title: "Night", thumbnailURL: nil))
+        #expect(read.sentence == sentence && read.isDescribed)
+        #expect(read.length == .long && read.artists.isEmpty)
+        #expect(read.playlistId == "PL1" && read.name == "Night")
+        #expect(read.hasSameSelection(as: ArtistMix(name: "Other", artists: [], length: .long, skipsRecentlyPlayed: true, sentence: sentence)))
+        #expect(ArtistMixMarker.mix(from: "#kaset-described {\"n\":25,\"q\":\"  \",\"v\":1}", playlistId: "PL1", title: "x", thumbnailURL: nil) == nil)
+    }
+
+    /// What 1.8 reads: only lines starting with the artist tag.
+    @Test func describedDescriptionHasNoArtistMixLine() {
+        let mix = ArtistMix(name: "N", artists: [], sentence: "songs about #kaset-mix\n#kaset-mix {}")
+        let lines = ArtistMixMarker.description(for: mix).split(whereSeparator: \.isNewline)
+        #expect(lines.count == 2)
+        #expect(!lines.contains { $0.hasPrefix(ArtistMixMarker.tag) })
+    }
+
+    @Test func storedSentenceDropsAngleBrackets() {
+        #expect(ArtistMixMarker.storableSentence("  <b>sad</b> songs\n ") == "bsad/b songs")
+        let long = ArtistMixMarker.storableSentence(String(repeating: "a", count: 500))
+        #expect(long.count == DescribeMixModel.maxLength)
+        let description = ArtistMixMarker.description(for: ArtistMix(name: "N", artists: [], sentence: "<sad>"))
+        #expect(!description.contains("<") && !description.contains(">"))
+    }
+
+    @Test func oldCacheWithoutSentenceDecodesAsAnArtistMix() throws {
+        let cached = #"[{"name":"D","artists":[{"id":"UC1","name":"One"}],"length":"long"}]"#
+        let decoded = try #require(JSONDecoder().decode([ArtistMix].self, from: Data(cached.utf8)).first)
+        #expect(decoded.sentence == nil && !decoded.isDescribed)
+        let saved = try JSONEncoder().encode(ArtistMix(name: "N", artists: [], sentence: "calm"))
+        #expect(try JSONDecoder().decode(ArtistMix.self, from: saved).sentence == "calm")
+    }
+
+    @Test func aNewSentenceOrLengthChangesTheSelectionButARenameDoesNot() {
+        let base = ArtistMix(name: "A", artists: [], length: .short, sentence: "calm")
+        var renamed = base
+        renamed.name = "B"
+        #expect(renamed.hasSameSelection(as: base))
+        var longer = base
+        longer.length = .long
+        #expect(!longer.hasSameSelection(as: base))
+        var other = base
+        other.sentence = "sad"
+        #expect(!other.hasSameSelection(as: base))
+    }
+
+    @Test func aDescribedMixWithoutANameUsesTheStartOfItsSentence() {
+        let sentence = String(repeating: "calm ", count: 20)
+        let mix = ArtistMix(name: " ", artists: [], sentence: sentence)
+        #expect(mix.displayName == String(repeating: "calm ", count: 8).trimmingCharacters(in: .whitespaces))
+        #expect(mix.summary.contains(sentence))
+    }
+
     @Test func ordinaryPlaylistsAreNotMixes() {
         #expect(ArtistMixMarker.mix(from: nil, playlistId: "PL1", title: "x", thumbnailURL: nil) == nil)
         #expect(ArtistMixMarker.mix(from: "My road trip songs", playlistId: "PL1", title: "x", thumbnailURL: nil) == nil)
@@ -127,13 +185,15 @@ struct ArtistMixTests {
 
     /// Owned playlists wrap the header in `musicEditablePlaylistDetailHeaderRenderer`, and
     /// YouTube turns `#kaset-mix` into a separate (hashtag) run.
-    @Test(.tags(.parser)) func theMixIsReadBackFromAnOwnedPlaylistPage() throws {
-        let mix = ArtistMix(name: "Route", artists: [MixArtist(id: "UC1", name: "One", thumbnailURL: nil)])
+    @Test(.tags(.parser), arguments: [
+        (ArtistMix(name: "Route", artists: [MixArtist(id: "UC1", name: "One", thumbnailURL: nil)]), ArtistMixMarker.tag),
+        (ArtistMix(name: "Route", artists: [], sentence: "calm night drive"), ArtistMixMarker.describedTag),
+    ]) func theMixIsReadBackFromAnOwnedPlaylistPage(mix: ArtistMix, tag: String) throws {
         let description = ArtistMixMarker.description(for: mix)
-        let parts = description.components(separatedBy: ArtistMixMarker.tag)
+        let parts = description.components(separatedBy: tag)
         let runs: [[String: Any]] = [
             ["text": parts[0]],
-            ["text": "#kaset-mix", "navigationEndpoint": ["browseEndpoint": ["browseId": "FEhashtag"]]],
+            ["text": tag.trimmingCharacters(in: .whitespaces), "navigationEndpoint": ["browseEndpoint": ["browseId": "FEhashtag"]]],
             ["text": " " + parts[1]],
         ]
         let header: [String: Any] = [
@@ -155,7 +215,8 @@ struct ArtistMixTests {
         ]
         let detail = PlaylistParser.parsePlaylistWithContinuation(data, playlistId: "PL1").detail
         let read = try #require(ArtistMixMarker.mix(from: detail.description, playlistId: "PL1", title: detail.title, thumbnailURL: nil))
-        #expect(read.artists.map(\.id) == ["UC1"])
+        #expect(read.artists.map(\.id) == mix.artists.map(\.id))
+        #expect(read.sentence == mix.sentence)
     }
 
     @Test func discoveriesAreThirtyPercentFromBeyondThePopularSongs() {
