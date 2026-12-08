@@ -53,3 +53,39 @@ Verification captures, not part of the app. This branch can be deleted at any ti
 **ios-18-fr-sheet.png**
 
 <img src="ios-18-fr-sheet.png" width="300">
+
+**v2/ios-01-artists.png**
+
+<img src="v2/ios-01-artists.png" width="300">
+
+**v2/ios-01-editor.png**
+
+<img src="v2/ios-01-editor.png" width="300">
+
+**v2/ios-01-progress-rows.png**
+
+<img src="v2/ios-01-progress-rows.png" width="300">
+
+**v2/ios-01b-retry-artists.png**
+
+<img src="v2/ios-01b-retry-artists.png" width="300">
+
+**v2/ios-02-artists.png**
+
+<img src="v2/ios-02-artists.png" width="300">
+
+**v2/ios-02-editor.png**
+
+<img src="v2/ios-02-editor.png" width="300">
+
+**v2/ios-03-artists.png**
+
+<img src="v2/ios-03-artists.png" width="300">
+
+**v2/ios-04-artists.png**
+
+<img src="v2/ios-04-artists.png" width="300">
+
+**v2/ios-06-my-mixes.png**
+
+<img src="v2/ios-06-my-mixes.png" width="300">
