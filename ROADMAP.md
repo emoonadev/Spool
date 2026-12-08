@@ -60,6 +60,7 @@ Legend: `[x]` shipped · `[ ]` planned.
 - [x] Visual Intelligence (Apple Intelligence iPhones): results for the text read on a cover or
       poster; tapping one opens or plays it. An image without text finds nothing
 - [x] Distribution: every release includes an unsigned iOS `.ipa`, with a README guide to install it without Xcode (Sideloadly, AltStore, SideStore)
+- [x] Distribution: the Mac app is signed with a Developer ID and notarized by Apple (falls back to ad-hoc when the signing secrets are not set)
 - [x] Podcasts (iOS and macOS): a Podcasts page (*Discover → Podcasts*, sidebar on the Mac)
       with saved shows, then YouTube Music's podcasts page or, where the account does not have
       it (404, `/podcasts` redirects to Home), the podcast shelves of Home and Explore; show

@@ -1,9 +1,10 @@
 name: Release
 
 # Cuts a new version on every push to main (docs-only changes excepted):
-# reads X.Y.Z from project.yml, builds the macOS app (KasetMac scheme -> Spool.app),
-# packages it as a DMG and a zip, builds an unsigned iOS .ipa for sideloading, then creates the
-# tag and GitHub Release.
+# reads X.Y.Z from project.yml, builds the macOS app (KasetMac scheme -> Spool.app), re-signs it
+# with the Developer ID certificate and notarizes it when the signing secrets are set (ad-hoc
+# signed otherwise), packages it as a DMG and a zip, builds an unsigned iOS .ipa for sideloading,
+# then creates the tag and GitHub Release. See .github/scripts/macos-sign.sh.
 on:
   push:
     branches: [main]
@@ -57,12 +58,27 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Version $VERSION (build $BUILD)${EXISTING:+, HEAD already tagged $EXISTING}"
 
+      # Developer ID signing needs all six secrets; none set falls back to an ad-hoc build, some
+      # set fails. Dry runs follow the same rule, so they test the signing setup.
+      - name: Choose macOS signing
+        id: signing
+        env:
+          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
+        run: .github/scripts/macos-sign.sh detect
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
       - name: Generate the Xcode project
         run: xcodegen generate
 
+      # Always built ad-hoc; re-signed with Developer ID below when the secrets are set
+      # (.github/scripts/macos-sign.sh).
       - name: Build Spool.app (Release, universal, ad-hoc signed)
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -83,6 +99,31 @@ jobs:
             MARKETING_VERSION="$VERSION" \
             CURRENT_PROJECT_VERSION="$BUILD" \
             | tail -n 50
+
+      - name: Import the Developer ID certificate
+        if: ${{ steps.signing.outputs.mode == 'developer-id' && (steps.version.outputs.existing == '' || inputs.dry_run) }}
+        env:
+          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
+        run: .github/scripts/macos-sign.sh setup
+
+      - name: Sign Spool.app with Developer ID
+        if: ${{ steps.signing.outputs.mode == 'developer-id' && (steps.version.outputs.existing == '' || inputs.dry_run) }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: .github/scripts/macos-sign.sh sign-app "$DERIVED_DATA/Build/Products/Release/Spool.app"
+
+      - name: Notarize and staple Spool.app
+        if: ${{ steps.signing.outputs.mode == 'developer-id' && (steps.version.outputs.existing == '' || inputs.dry_run) }}
+        timeout-minutes: 60
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: .github/scripts/macos-sign.sh notarize "$DERIVED_DATA/Build/Products/Release/Spool.app"
 
       - name: Package DMG and zip
         env:
@@ -108,6 +149,21 @@ jobs:
 
           ditto -c -k --keepParent "$APP" "$DIST/Spool-$VERSION-macOS.zip"
           ls -lh "$DIST"
+
+      - name: Sign, notarize and staple the DMG
+        if: ${{ steps.signing.outputs.mode == 'developer-id' && (steps.version.outputs.existing == '' || inputs.dry_run) }}
+        timeout-minutes: 60
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          DMG="$DIST/Spool-$VERSION.dmg"
+          .github/scripts/macos-sign.sh sign-dmg "$DMG"
+          .github/scripts/macos-sign.sh notarize "$DMG"
+          .github/scripts/macos-sign.sh verify "$DERIVED_DATA/Build/Products/Release/Spool.app" "$DMG"
 
       # An unsigned .ipa for people who do not have Xcode. Sideloading tools (AltStore, SideStore,
       # Sideloadly) re-sign it with the user's own Apple ID when they install it, so no signing
@@ -156,9 +212,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
           TAG: ${{ steps.version.outputs.tag }}
+          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
         run: |
           set -euo pipefail
-          cat > "$RUNNER_TEMP/notes.md" <<'EOF'
+          NOTES="$RUNNER_TEMP/notes.md"
+          cat > "$NOTES" <<'EOF'
           ## Install on iPhone or iPad (no Xcode needed)
 
           Download `Spool-<version>-iOS.ipa` and install it with a sideloading app such as
@@ -170,7 +228,22 @@ jobs:
 
           ## Install on macOS
 
-          Spool is ad-hoc signed and **not notarized** yet, so Gatekeeper will block the first launch.
+          EOF
+          if [ "$SIGNING_MODE" = "developer-id" ]; then
+            cat >> "$NOTES" <<'EOF'
+          Spool is signed with a Developer ID and notarized by Apple.
+
+          1. Download `Spool-<version>.dmg`, open it and drag **Spool** to **Applications**.
+          2. Open Spool from Applications.
+
+          If you used an earlier, ad-hoc signed version, macOS may ask once whether Spool can use its saved
+          sign-in in your keychain: choose **Always Allow**.
+
+          Requires macOS 26.
+          EOF
+          else
+            cat >> "$NOTES" <<'EOF'
+          This build is ad-hoc signed and **not notarized**, so Gatekeeper will block the first launch.
 
           1. Download `Spool-<version>.dmg`, open it and drag **Spool** to **Applications**.
           2. On first launch, right-click Spool in Applications and choose **Open**, then confirm. (Or try to open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.)
@@ -181,11 +254,16 @@ jobs:
 
           Requires macOS 26.
           EOF
+          fi
           gh release create "$TAG" \
             "$DIST/Spool-$VERSION.dmg" \
             "$DIST/Spool-$VERSION-macOS.zip" \
             "$DIST/Spool-$VERSION-iOS.ipa" \
             --target "$GITHUB_SHA" \
             --title "Spool $VERSION" \
-            --notes-file "$RUNNER_TEMP/notes.md" \
+            --notes-file "$NOTES" \
             --generate-notes
+
+      - name: Remove signing keychain and keys
+        if: always()
+        run: .github/scripts/macos-sign.sh cleanup
