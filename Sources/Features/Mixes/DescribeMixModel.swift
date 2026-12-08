@@ -188,10 +188,10 @@ final class DescribeMixModel {
             let failures = songResults.compactMap { result -> (any Error)? in
                 if case let .failure(error) = result { error } else { nil }
             }
-            if let firstError = failures.first, failures.count == songResults.count { throw firstError }
             let lists = songResults.map { (try? $0.get()) ?? [] }
-
             let namedArtists = named.compactMap { $0 }
+            // Named artists that resolved still make a mix when every song search failed.
+            if let firstError = failures.first, failures.count == songResults.count, namedArtists.isEmpty { throw firstError }
             var familiarity: [String: Double] = [:]
             for artist in namedArtists + lists.flatMap({ $0 }) where familiarity[artist.id] == nil {
                 familiarity[artist.id] = searcher.familiarity(of: artist)

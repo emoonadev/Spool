@@ -50,7 +50,6 @@ struct MixesShelf: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(!isEnabled || library.isCreating)
-                        .sheet(isPresented: self.$isDescribing) { DescribeMixView() }
                     }
                     ForEach(library.mixes) { mix in
                         let entity = Self.entity(for: mix)
@@ -76,6 +75,7 @@ struct MixesShelf: View {
         .sheet(item: self.$editing) { target in
             MixEditorView(mix: target.mix)
         }
+        .sheet(isPresented: self.$isDescribing) { DescribeMixView() }
         .alert("Mix", isPresented: Binding(
             get: { self.failureMessage != nil },
             set: { if !$0 { self.failureMessage = nil } }
@@ -84,8 +84,18 @@ struct MixesShelf: View {
         } message: {
             Text(self.failureMessage ?? "")
         }
+        .onAppear { self.describeAvailability = .current }
         .onChange(of: self.scenePhase) { _, phase in
             if phase == .active { self.describeAvailability = .current }
+        }
+        .task(id: self.describeAvailability) {
+            // The model can finish downloading, or Apple Intelligence be turned on, without
+            // the app changing scene phase: poll while the card waits for it.
+            while self.describeAvailability == .preparing || self.describeAvailability == .off {
+                try? await Task.sleep(for: .seconds(3))
+                guard !Task.isCancelled else { return }
+                self.describeAvailability = .current
+            }
         }
         .task(id: self.environment.contentScope) {
             guard self.environment.auth.state == .signedIn else { return }
@@ -122,6 +132,8 @@ struct MixesShelf: View {
     }
 
     private func startDescribing() {
+        self.describeAvailability = .current
+        guard self.describeAvailability == .ready else { return }
         guard self.environment.auth.state == .signedIn else {
             self.environment.isLoginPresented = true
             return

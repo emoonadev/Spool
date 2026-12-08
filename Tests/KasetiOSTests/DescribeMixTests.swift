@@ -234,6 +234,18 @@ struct DescribeMixTests {
         #expect(model.generated == nil)
     }
 
+    @Test func namedArtistsStillMakeAMixWhenEverySearchFails() async {
+        let sentence = Self.english + " like Stromae"
+        let model = DescribeMixModel(planner: FakePlanner(.success(Self.plan(sentence: sentence, named: ["Stromae"]))))
+        model.sentence = sentence
+        let searcher = FakeSearcher()
+        searcher.songs = ["calm driving": .failure(SearchFailure()), "french night": .failure(SearchFailure())]
+        searcher.named = ["Stromae": Self.artist("S")]
+        await model.start(searcher: searcher).value
+        #expect(model.generated?.mix.artists.map(\.id) == ["S"])
+        #expect(model.step == .describe(nil))
+    }
+
     @Test func onePartialFailureStillBuildsAMix() async {
         let model = DescribeMixModel(planner: FakePlanner(.success(Self.plan())))
         model.sentence = Self.english

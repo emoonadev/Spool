@@ -9,7 +9,9 @@ struct DescribeMixView: View {
 
     var body: some View {
         #if os(macOS)
-        Group {
+        // The ZStack stays mounted when the form and the editor swap, so the lifecycle's
+        // `onDisappear` (which stops the run) fires only when the sheet closes.
+        ZStack {
             if let generated = self.model.generated {
                 MixEditorView(newMix: generated.mix, described: self.actions(for: generated))
                     .id(generated.id)
