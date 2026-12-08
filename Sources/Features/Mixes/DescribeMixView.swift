@@ -25,6 +25,7 @@ struct DescribeMixView: View {
             }
         }
         .modifier(self.lifecycle)
+        .interactiveDismissDisabled(self.isBusyOrShowingResult)
         #else
         NavigationStack {
             self.content
@@ -40,7 +41,13 @@ struct DescribeMixView: View {
                 }
         }
         .modifier(self.lifecycle)
+        // A running search or a generated mix cannot be swiped away: Stop, Back, Cancel or Save leave.
+        .interactiveDismissDisabled(self.isBusyOrShowingResult)
         #endif
+    }
+
+    private var isBusyOrShowingResult: Bool {
+        self.model.step == .working || self.model.generated != nil
     }
 
     // MARK: - Content
@@ -130,11 +137,13 @@ struct DescribeMixView: View {
     private var macFooter: some View {
         HStack(spacing: 12) {
             Spacer()
+            // Escape stops a running search instead of closing the sheet, and Return never stops it.
+            let isWorking = self.model.step == .working
             Button("Cancel", role: .cancel) { self.dismiss() }
-                .keyboardShortcut(.cancelAction)
-            Button(self.model.step == .working ? "Stop" : "Find Artists") { self.primaryAction() }
-                .keyboardShortcut(.defaultAction)
-                .disabled(self.model.step != .working && !self.model.canSubmit)
+                .keyboardShortcut(isWorking ? nil : KeyboardShortcut.cancelAction)
+            Button(isWorking ? "Stop" : "Find Artists") { self.primaryAction() }
+                .keyboardShortcut(isWorking ? KeyboardShortcut.cancelAction : KeyboardShortcut.defaultAction)
+                .disabled(!isWorking && !self.model.canSubmit)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
@@ -148,6 +157,8 @@ struct DescribeMixView: View {
     }
 
     private func find() {
+        // Return in the field and the default button can both ask: one run at a time.
+        guard self.model.step != .working else { return }
         self.model.start(searcher: LiveDescribedMixSearch(environment: self.environment))
     }
 
@@ -196,8 +207,10 @@ private struct DescribeMixLifecycle: ViewModifier {
                 switch row.kind {
                 case .readingListening:
                     AccessibilityNotification.Announcement(String(localized: "Reading your listening")).post()
+                case .understandingRequest:
+                    AccessibilityNotification.Announcement(String(localized: "Understanding your request")).post()
                 case let .searching(query):
-                    AccessibilityNotification.Announcement(String(localized: "Searching YouTube Music for \"\(query)\"")).post()
+                    AccessibilityNotification.Announcement(String(localized: "Searching YouTube Music for “\(query)”")).post()
                 }
             }
     }
@@ -209,17 +222,23 @@ private struct DescribeMixProgressRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            if self.row.isDone {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.brand)
-            } else {
-                ProgressView().controlSize(.small)
+            Group {
+                if self.row.isDone {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Color.brand)
+                } else {
+                    ProgressView().controlSize(.small)
+                }
             }
+            // One width for both, so the texts line up whatever the row shows.
+            .frame(width: 20)
             switch self.row.kind {
             case .readingListening:
                 Text("Reading your listening")
+            case .understandingRequest:
+                Text("Understanding your request")
             case let .searching(query):
-                Text("Searching YouTube Music for \"\(query)\"")
+                Text("Searching YouTube Music for “\(query)”")
             }
         }
         .accessibilityElement(children: .combine)

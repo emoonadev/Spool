@@ -66,6 +66,7 @@ struct IOSMixEditorForm: View {
     let described: DescribedMixActions?
     /// Leaves the editor: closes the sheet, or, when pushed by Describe a Mix, the whole describe sheet.
     let close: () -> Void
+    @State private var isConfirmingTryAgain = false
 
     var body: some View {
         List {
@@ -90,8 +91,10 @@ struct IOSMixEditorForm: View {
             // A described mix has the back button instead (swiping down still closes the sheet).
             if let described = self.described {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Try Again", systemImage: "arrow.clockwise", action: described.tryAgain)
-                        .disabled(self.model.isSaving)
+                    Button("Try Again", systemImage: "arrow.clockwise") {
+                        if self.model.hasEditsSinceGenerated { self.isConfirmingTryAgain = true } else { described.tryAgain() }
+                    }
+                    .disabled(self.model.isSaving)
                 }
             } else {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { self.close() } }
@@ -125,6 +128,7 @@ struct IOSMixEditorForm: View {
             }
         }
         .mixEditorDialogs(model: self.model) { self.close() }
+        .confirmsTryAgain(isPresented: self.$isConfirmingTryAgain) { self.described?.tryAgain() }
         .interactiveDismissDisabled(self.model.isSaving)
         .task {
             await self.model.loadArtistPhotos(environment: self.environment)
@@ -153,11 +157,6 @@ struct IOSMixEditorForm: View {
     @ViewBuilder
     private var artistsSection: some View {
         Section {
-            if let described = self.described {
-                Text("Picked by Apple Intelligence for \"\(described.sentence)\"")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
             if self.model.mix.artists.isEmpty {
                 Text("Add artists from the suggestions or search for them.")
                     .font(.subheadline)
@@ -169,6 +168,10 @@ struct IOSMixEditorForm: View {
             .onDelete { self.model.removeArtists(atOffsets: $0) }
         } header: {
             Text("Artists (\(self.model.mix.artists.count))")
+        } footer: {
+            if let described = self.described {
+                Text("Picked by Apple Intelligence for “\(described.sentence)”")
+            }
         }
     }
 
@@ -273,6 +276,15 @@ extension View {
     /// The delete confirmation and the failure alert, shared by both editor layouts.
     func mixEditorDialogs(model: MixEditorModel, onDeleted: @escaping () -> Void) -> some View {
         self.modifier(MixEditorDialogs(model: model, onDeleted: onDeleted))
+    }
+}
+
+extension View {
+    /// Asks before Try Again throws away the edits made to a described mix.
+    func confirmsTryAgain(isPresented: Binding<Bool>, action: @escaping () -> Void) -> some View {
+        self.confirmationDialog("Discard your changes and try again?", isPresented: isPresented, titleVisibility: .visible) {
+            Button("Try Again", role: .destructive, action: action)
+        }
     }
 }
 

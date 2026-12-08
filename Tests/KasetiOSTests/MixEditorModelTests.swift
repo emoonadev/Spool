@@ -46,4 +46,16 @@ struct MixEditorModelTests {
         #expect(model.mix.discoveryPercent == 30)
         #expect(model.canSave)
     }
+
+    @Test func editsToAGeneratedMixAreDetected() {
+        let model = MixEditorModel(newMix: ArtistMix(name: "Night", artists: [Self.artist("UCa")]))
+        #expect(!model.hasEditsSinceGenerated)
+        model.mix.name = "Other"
+        #expect(model.hasEditsSinceGenerated)
+        model.mix.name = "Night"
+        #expect(!model.hasEditsSinceGenerated)
+        model.mix.discoveryPercent = 20
+        #expect(model.hasEditsSinceGenerated)
+        #expect(!MixEditorModel(mix: nil).hasEditsSinceGenerated)
+    }
 }

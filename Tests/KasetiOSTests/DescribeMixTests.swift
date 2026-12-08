@@ -476,9 +476,10 @@ struct DescribeMixTests {
         #expect(generated?.mix.name == "Drive")
         #expect(generated?.sentence == sentence)
         #expect(model.step == .describe(nil))
-        #expect(searcher.rowsWhenRanking.count == 3)
+        #expect(searcher.rowsWhenRanking.count == 4)
         #expect(searcher.rowsWhenRanking.allSatisfy { $0.isDone })
-        #expect(searcher.rowsWhenRanking[1].kind == .searching("calm driving"))
+        #expect(searcher.rowsWhenRanking[1].kind == .understandingRequest)
+        #expect(searcher.rowsWhenRanking[2].kind == .searching("calm driving"))
     }
 
     @Test func unsupportedLanguageStopsBeforeTheModel() async {
@@ -607,6 +608,18 @@ struct DescribeMixTests {
         searcher.playlists = ["calm driving": .success([Self.artist("A")])]
         await model.start(searcher: searcher).value
         #expect(planner.prewarms == 2)
+    }
+
+    @Test func theRequestRowSpinsUntilThePlanArrives() async {
+        let planner = FakePlanner(.success(Self.plan()), delay: .milliseconds(150))
+        let model = DescribeMixModel(planner: planner, minimumSearchDisplay: .zero)
+        model.sentence = Self.english
+        let task = model.start(searcher: FakeSearcher())
+        // The first run loads the language recognizer, which can take a while: wait for the listening row.
+        while !(model.rows.first?.isDone ?? false), model.step == .working { try? await Task.sleep(for: .milliseconds(5)) }
+        #expect(model.rows.map(\.kind) == [.readingListening, .understandingRequest])
+        #expect(!model.rows[1].isDone)
+        await task.value
     }
 
     @Test func stopIsNotAFailure() async {

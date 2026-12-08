@@ -146,6 +146,7 @@ final class DescribeMixModel {
         /// What the row stands for.
         enum Kind: Equatable {
             case readingListening
+            case understandingRequest
             case searching(String)
         }
 
@@ -166,6 +167,11 @@ final class DescribeMixModel {
         case playlists(Int, Result<[DescribedMixCredit], any Error>)
         case named(Int, Result<MixArtist?, any Error>)
     }
+
+    private static let readingRow = 0
+    private static let understandingRow = 1
+    /// The search rows come after the two first ones.
+    private static let firstSearchRow = 2
 
     var sentence = ""
     private(set) var step: Step = .describe(nil)
@@ -208,7 +214,10 @@ final class DescribeMixModel {
         let runID = UUID()
         self.runID = runID
         self.step = .working
-        self.rows = [ProgressRow(id: 0, kind: .readingListening, isDone: false)]
+        self.rows = [
+            ProgressRow(id: 0, kind: .readingListening, isDone: false),
+            ProgressRow(id: 1, kind: .understandingRequest, isDone: false),
+        ]
         self.generated = nil
         let task = Task { await self.run(runID: runID, sentence: trimmed, searcher: searcher) }
         self.task = task
@@ -232,19 +241,20 @@ final class DescribeMixModel {
             guard DescribeMixLanguageGate.accepts(sentence, supportedLanguageCodes: planner.supportedLanguageCodes) else {
                 throw DescribeMixNotice.unsupportedLanguage
             }
-            // The first row covers the model's thinking time too.
+            // The two first rows run side by side: the history is read while the model thinks.
             let planStart = ContinuousClock.now
             async let planned = Self.timedPlan(planner, sentence: sentence)
-            async let listening: Void = searcher.loadListening()
+            async let listening: Void = self.readListening(searcher, runID: runID)
             let (plan, modelMilliseconds) = try await planned
+            try self.checkCurrent(runID)
+            self.rows[Self.understandingRow].isDone = true
             await listening
             try self.checkCurrent(runID)
-            self.rows[0].isDone = true
             Self.logPlan(plan, milliseconds: (ContinuousClock.now - planStart).wholeMilliseconds, modelMilliseconds: modelMilliseconds)
             let searchStart = ContinuousClock.now
             let slots = plan.searchSlots
             for (offset, slot) in slots.enumerated() {
-                self.rows.append(ProgressRow(id: offset + 1, kind: .searching(slot.query), isDone: false))
+                self.rows.append(ProgressRow(id: Self.firstSearchRow + offset, kind: .searching(slot.query), isDone: false))
             }
 
             var results = [Result<[DescribedMixCredit], any Error>?](repeating: nil, count: slots.count)
@@ -266,7 +276,7 @@ final class DescribeMixModel {
                         if case let .failure(error) = result, !(error is CancellationError) {
                             DiagnosticsLogger.mixes.error("[describe] query #\(index) failed: \(String(describing: type(of: error)), privacy: .public)")
                         }
-                        if runID == self.runID { self.rows[index + 1].isDone = true }
+                        if runID == self.runID { self.rows[Self.firstSearchRow + index].isDone = true }
                     case let .named(index, result):
                         named[index] = (try? result.get()) ?? nil
                     }
@@ -340,6 +350,14 @@ final class DescribeMixModel {
                 self.step = .failed(error.localizedDescription)
             }
             self.rows = []
+        }
+    }
+
+    /// Reads the user's listening and ticks its row as soon as it is back.
+    private func readListening(_ searcher: any DescribedMixSearching, runID: UUID) async {
+        await searcher.loadListening()
+        if runID == self.runID, !Task.isCancelled, self.rows.first?.kind == .readingListening {
+            self.rows[Self.readingRow].isDone = true
         }
     }
 

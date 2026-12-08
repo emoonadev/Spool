@@ -8,6 +8,8 @@ import Observation
 final class MixEditorModel {
     let isNew: Bool
     private let original: ArtistMix?
+    /// The mix as Describe a Mix made it, to tell whether the user changed it since.
+    private let generatedDraft: ArtistMix?
 
     var mix: ArtistMix
     var query = ""
@@ -22,6 +24,7 @@ final class MixEditorModel {
     init(mix: ArtistMix? = nil) {
         self.isNew = mix == nil
         self.original = mix
+        self.generatedDraft = nil
         self.mix = mix ?? ArtistMix(name: "", artists: [])
     }
 
@@ -32,6 +35,12 @@ final class MixEditorModel {
         var mix = draft
         mix.playlistId = nil
         self.mix = mix
+        self.generatedDraft = mix
+    }
+
+    /// Whether the name, the artists or the options differ from the mix Describe a Mix generated.
+    var hasEditsSinceGenerated: Bool {
+        self.generatedDraft.map { $0 != self.mix } ?? false
     }
 
     var canSave: Bool { !self.mix.artists.isEmpty && !self.isSaving }

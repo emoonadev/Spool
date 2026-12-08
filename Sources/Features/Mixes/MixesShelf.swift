@@ -38,13 +38,12 @@ struct MixesShelf: View {
                     .disabled(library.isCreating)
                     if self.describeAvailability != .hidden {
                         let isEnabled = self.describeAvailability == .ready
-                        let subtitle = self.describeSubtitle
                         Button { self.startDescribing() } label: {
                             MixShelfActionCard(
                                 symbol: "wand.and.sparkles",
                                 title: "Describe a Mix",
-                                subtitle: subtitle,
-                                accessibilityHint: isEnabled ? "Creates a mix from a sentence with Apple Intelligence" : subtitle,
+                                subtitle: self.describeSubtitle,
+                                accessibilityHint: self.describeHint,
                                 isEnabled: isEnabled
                             )
                         }
@@ -117,8 +116,17 @@ struct MixesShelf: View {
         Button("Edit Mix…", systemImage: "slider.horizontal.3") { self.editing = EditorTarget(mix: mix) }
     }
 
-    /// The card's second line: what it does, or why it is disabled.
+    /// The card's second line, short enough for one line: what it does, or why it is disabled.
     private var describeSubtitle: LocalizedStringKey {
+        switch self.describeAvailability {
+        case .off: "Turn on in Settings"
+        case .preparing: "Getting ready…"
+        case .ready, .hidden: "From a sentence"
+        }
+    }
+
+    /// What VoiceOver says after the title: what the card does, or the full reason it is disabled.
+    private var describeHint: LocalizedStringKey {
         switch self.describeAvailability {
         case .off:
             #if os(macOS)
@@ -127,7 +135,7 @@ struct MixesShelf: View {
             "Turn on Apple Intelligence in Settings"
             #endif
         case .preparing: "Apple Intelligence is getting ready"
-        case .ready, .hidden: "Say what you want to hear"
+        case .ready, .hidden: "Creates a mix from a sentence with Apple Intelligence"
         }
     }
 

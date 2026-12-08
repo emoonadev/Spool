@@ -38,6 +38,7 @@
 - `View.queueNoticeBanner()` (func) | Features/Components/QueueNoticeBanner.swift | View modifier that attaches the queue notice banner to a screen, for queue status messages. | #component #extension
 - `SourcePicker` (struct) | Features/Components/SourcePicker.swift | Music ⇄ YouTube switch. | #component
 - `SourceToolbarItem` (struct) | Features/Components/SourcePicker.swift | The switch in the leading side of each tab's navigation bar (iOS). | #component
+- `View.confirmsTryAgain(isPresented:action:)` (func) | Features/Mixes/MixEditorView.swift | Asks before Try Again throws away the edits made to a described mix. | #feature #extension
 - `View.mixEditorDialogs(model:onDeleted:)` (func) | Features/Mixes/MixEditorView.swift | The delete confirmation and the failure alert, shared by both editor layouts. | #feature #extension
 - `View.addToPlaylistSheet(isActive:)` (func) | Features/Playlists/AddToPlaylistSheet.swift | Presents the add-to-playlist sheet when something is waiting for it (`AppEnvironment.addToPlaylistSource`). | #feature #extension
 - `View.youtubeNavigation()` (func) | Features/YouTube/YouTubeNavigation.swift | Channel and playlist pages for the YouTube navigation stacks. | #feature #youtube #extension

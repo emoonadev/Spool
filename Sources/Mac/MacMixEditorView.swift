@@ -11,6 +11,7 @@ struct MacMixEditorView: View {
     @Bindable var model: MixEditorModel
     /// Set when the editor shows a mix made by Describe a Mix: adds the sentence note, Back and Try Again.
     var described: DescribedMixActions?
+    @State private var isConfirmingTryAgain = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,6 +29,7 @@ struct MacMixEditorView: View {
         }
         .frame(minWidth: 780, idealWidth: 840, minHeight: 560, idealHeight: 640)
         .mixEditorDialogs(model: self.model) { self.dismiss() }
+        .confirmsTryAgain(isPresented: self.$isConfirmingTryAgain) { self.described?.tryAgain() }
         .interactiveDismissDisabled(self.model.isSaving)
         .task {
             await self.model.loadArtistPhotos(environment: self.environment)
@@ -47,7 +49,7 @@ struct MacMixEditorView: View {
                 .font(.headline)
             Group {
                 if let described = self.described {
-                    Text("Picked by Apple Intelligence for \"\(described.sentence)\"")
+                    Text("Picked by Apple Intelligence for “\(described.sentence)”")
                 } else {
                     Text("Pick artists on the right, then set the options. The mix is saved as a private playlist in your YouTube Music account.")
                 }
@@ -66,8 +68,10 @@ struct MacMixEditorView: View {
             if let described = self.described {
                 Button("Back", action: described.back)
                     .disabled(self.model.isSaving)
-                Button("Try Again", systemImage: "arrow.clockwise", action: described.tryAgain)
-                    .disabled(self.model.isSaving)
+                Button("Try Again", systemImage: "arrow.clockwise") {
+                    if self.model.hasEditsSinceGenerated { self.isConfirmingTryAgain = true } else { described.tryAgain() }
+                }
+                .disabled(self.model.isSaving)
             } else if !self.model.isNew {
                 Button("Delete Mix…", role: .destructive) { self.model.isConfirmingDelete = true }
                     .disabled(self.model.isSaving)
