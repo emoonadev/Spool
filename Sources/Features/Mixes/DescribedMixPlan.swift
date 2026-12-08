@@ -66,7 +66,7 @@ struct DescribedMixPlan: Equatable, Sendable {
         }
 
         let notNames = Set(
-            DescribedMixLanguages.allNames(of: songLanguages) + [ArtistListening.normalized(trimmedMood), "none", "unknown"]
+            DescribedMixLanguages.allNames(of: songLanguages) + languages.flatMap(DescribedMixLanguages.normalizedNames(of:)) + [ArtistListening.normalized(trimmedMood), "none", "unknown"]
         )
         self.namedArtists = Array(
             Self.cleaned(namedArtists)
@@ -181,18 +181,67 @@ enum DescribedMixLanguages {
     private static let maxTitles = 60
     private static let english = Locale(identifier: "en")
 
-    /// Codes ("he") of the languages the model listed, in order, deduped.
+    /// Codes ("he") of the languages the model listed, then those the sentence names itself (the model sometimes forgets them), deduped.
     static func resolve(_ names: [String], sentence: String) -> [String] {
-        let own = DescribeMixLanguageGate.dominantLanguageCode(of: sentence)
+        let own = DescribeMixLanguageGate.dominantLanguageCode(of: sentence).map(Self.canonical)
         let normalizedSentence = ArtistListening.normalized(sentence)
         var result: [String] = []
         for code in self.codes(names) {
             guard self.english.localizedString(forLanguageCode: code) != nil else { continue }
             // The sentence's own language counts only when the sentence names it.
-            if code == own, !self.normalizedNames(of: code).contains(where: { normalizedSentence.contains($0) }) { continue }
+            if Self.canonical(code) == own, !self.normalizedNames(of: code).contains(where: { normalizedSentence.contains($0) }) { continue }
             result.append(code)
         }
+        for code in self.named(in: sentence) where !result.contains(code) { result.append(code) }
         return Array(result.prefix(self.maxLanguages))
+    }
+
+    /// Words that name a language in English or French, from the system's language names; shorter names and Latin (too ambiguous) are left out.
+    private static let languageWords: [(code: String, names: [String])] = {
+        let french = Locale(identifier: "fr")
+        return Locale.LanguageCode.isoLanguageCodes.map(\.identifier)
+            .filter { $0.count == 2 && $0 != "la" }
+            .map { code in
+                let names = [
+                    english.localizedString(forLanguageCode: code), french.localizedString(forLanguageCode: code),
+                    Locale(identifier: code).localizedString(forLanguageCode: code),
+                ]
+                .compactMap { $0.map(ArtistListening.normalized) }
+                .filter { $0.count >= 4 && !$0.contains(" ") }
+                return (code, Array(Set(names)))
+            }
+    }()
+
+    /// Demonyms that point to a language, beyond the language names themselves.
+    private static let demonyms: [String: String] = [
+        "israeli": "he", "israelien": "he", "brazilian": "pt", "bresilien": "pt",
+        "mexican": "es", "mexicain": "es", "quebecois": "fr",
+    ]
+
+    /// Endings a language word can take in a sentence ("francaises", "italienne").
+    private static let wordEndings: Set<String> = ["", "s", "e", "es", "ne", "nes"]
+
+    /// Codes of the languages a sentence names (Spanish, espagnol, française, Israeli...), in order of appearance.
+    static func named(in sentence: String) -> [String] {
+        let tokens = ArtistListening.normalized(sentence).split { !$0.isLetter }.map(String.init)
+        var result: [String] = []
+        for token in tokens {
+            var code = Self.demonyms[token]
+            if code == nil {
+                code = Self.languageWords.first { entry in
+                    entry.names.contains { name in
+                        token.hasPrefix(name) && Self.wordEndings.contains(String(token.dropFirst(name.count)))
+                    }
+                }?.code
+            }
+            if let code, !result.contains(code) { result.append(code) }
+        }
+        return result
+    }
+
+    /// The code with Norwegian Bokmål and Nynorsk folded into "no", so the recognizer and the language list agree.
+    static func canonical(_ code: String) -> String {
+        ["nb", "nn"].contains(code) ? "no" : code
     }
 
     /// The English name of a language code ("Hebrew" for "he"), capitalized.
@@ -221,7 +270,9 @@ enum DescribedMixLanguages {
             recognizer.processString(song.title)
             guard let language = recognizer.dominantLanguage else { continue }
             detected += 1
-            if language.rawValue.split(separator: "-").first.map(String.init) == languageCode { matching += 1 }
+            if language.rawValue.split(separator: "-").first.map({ Self.canonical(String($0)) }) == Self.canonical(languageCode) {
+                matching += 1
+            }
         }
         return detected > 0 && Double(matching) / Double(detected) >= self.minimumShare
     }
@@ -327,13 +378,15 @@ enum DescribedMixRanker {
         var seen = Set<String>()
         var picked = Array(named.filter { seen.insert($0.id).inserted }.prefix(limit))
         guard !groups.isEmpty else {
-            return Self.fill(&picked, from: fallback, seen: &seen, familiarity: familiarity, budget: 0, limit: limit)
+            return Self.fill(
+                &picked, from: fallback, seen: &seen, familiarity: familiarity, budget: Self.playedBudget(limit: limit), limit: limit
+            )
         }
         // 2. The other slots are split evenly over the groups, the remainder to the first ones.
         let slots = limit - picked.count
         var quotas = groups.indices.map { slots / groups.count + ($0 < slots % groups.count ? 1 : 0) }
         // 3. At most a third of the mix can be artists the user played before.
-        var budget = Int((Double(limit) / 3).rounded())
+        var budget = Self.playedBudget(limit: limit)
         // 4. In turns, each group takes one artist from its window (its first 2 x quota candidates): the
         //    most played one while the budget lasts, otherwise the best one that is not played before.
         var progress = true
@@ -370,7 +423,18 @@ enum DescribedMixRanker {
         return Self.fill(&picked, from: fallback, seen: &seen, familiarity: familiarity, budget: budget, limit: limit)
     }
 
-    /// The candidate to take: while the budget lasts the most played one of the window (or its first with `mostPlayed` false), then the first of all `rest` that is not played before, else the first.
+    /// Most picks that can be artists the user played before: a third of the mix.
+    static func playedBudget(limit: Int = artistLimit) -> Int {
+        Int((Double(limit) / 3).rounded())
+    }
+
+    /// How many of the candidates a mix can still take: the ones never played, plus as many played ones as the budget allows.
+    static func pickableCount(_ candidates: [MixArtist], familiarity: [String: Double], limit: Int = artistLimit) -> Int {
+        let played = candidates.filter { (familiarity[$0.id] ?? 0) > 0 }.count
+        return candidates.count - played + min(played, Self.playedBudget(limit: limit))
+    }
+
+    /// The candidate to take: while the budget lasts the most played one of the window (or its first with `mostPlayed` false); once it is spent, the first of all `rest` that is not played before, or nil when only played ones remain.
     private static func choose(
         _ candidates: [MixArtist], from rest: [MixArtist], familiarity: [String: Double], budget: Int, mostPlayed: Bool
     ) -> MixArtist? {
@@ -380,10 +444,10 @@ enum DescribedMixRanker {
             if mostPlayed, let best = played.max(by: { (familiarity[$0.id] ?? 0) < (familiarity[$1.id] ?? 0) }) { return best }
             return first
         }
-        return rest.first { (familiarity[$0.id] ?? 0) == 0 } ?? first
+        return rest.first { (familiarity[$0.id] ?? 0) == 0 }
     }
 
-    /// Adds fallback candidates in order until the limit.
+    /// Adds fallback candidates in order until the limit or until only played-before ones are left and the budget is spent.
     private static func fill(
         _ picked: inout [MixArtist], from fallback: [MixArtist], seen: inout Set<String>,
         familiarity: [String: Double], budget: Int, limit: Int

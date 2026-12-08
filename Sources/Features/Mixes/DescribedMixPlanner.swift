@@ -50,7 +50,7 @@ struct GeneratedMixPlan {
     var skipRecentlyPlayed: Bool
 }
 
-/// Plans a described mix with the on-device Apple Intelligence model (one guided-generation call, fresh session each time).
+/// Plans a described mix with the on-device Apple Intelligence model (one guided-generation call and one session per run, loaded ahead when the sheet opens).
 @MainActor
 final class AppleIntelligenceMixPlanner: DescribedMixPlanning {
     static let instructions = """

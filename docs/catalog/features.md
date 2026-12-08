@@ -50,7 +50,7 @@
 - `DescribeMixAvailability` (enum) | Features/Mixes/DescribedMixPlan.swift | How the Describe a Mix card shows, from the on-device model's availability. | #feature
 - `DescribeMixLanguageGate` (enum) | Features/Mixes/DescribedMixPlan.swift | Whether the on-device model understands a sentence's language, checked before calling it. | #feature
 - `DescribeMixNotice` (enum) | Features/Mixes/DescribedMixPlan.swift | A problem with the description the user can fix by rewording it: shown under the field. | #feature
-- `AppleIntelligenceMixPlanner` (class) | Features/Mixes/DescribedMixPlanner.swift | Plans a described mix with the on-device Apple Intelligence model (one guided-generation call, fresh session each time). | #feature
+- `AppleIntelligenceMixPlanner` (class) | Features/Mixes/DescribedMixPlanner.swift | Plans a described mix with the on-device Apple Intelligence model (one guided-generation call and one session per run, loaded ahead when the sheet opens). | #feature
 - `DescribedMixPlanning` (protocol) | Features/Mixes/DescribedMixPlanner.swift | Turns a mix description into a plan; behind a protocol so tests run without Apple Intelligence. | #feature
 - `GeneratedMixPlan` (struct) | Features/Mixes/DescribedMixPlanner.swift | What the model writes for a description: the guided-generation schema. | #feature
 - `MixEditorModel` (class) | Features/Mixes/MixEditorModel.swift | State and actions of the mix editor, shared by the iOS form and the macOS sheet: the mix being edited, artist search, suggestions, saving and deleting. | #feature #state

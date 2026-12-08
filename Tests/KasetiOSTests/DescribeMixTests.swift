@@ -62,7 +62,7 @@ private struct SearchFailure: Error {}
 
 @MainActor
 struct DescribeMixTests {
-    private static let english = "Calm music for night driving, with French songs"
+    private static let english = "Calm music for night driving"
 
     private static func artist(_ id: String) -> MixArtist {
         MixArtist(id: id, name: id.uppercased(), thumbnailURL: nil)
@@ -199,6 +199,27 @@ struct DescribeMixTests {
         #expect(DescribedMixLanguages.matches(titles(french + english), languageCode: "fr"))
         #expect(!DescribedMixLanguages.matches(titles(Array(french.prefix(1)) + english + english + english), languageCode: "fr"))
         #expect(!DescribedMixLanguages.matches([], languageCode: "fr"))
+    }
+
+    @Test func aLanguageTheSentenceNamesIsAGroupEvenIfTheModelForgotIt() {
+        let plan = Self.plan(sentence: "sad Spanish songs for a rainy day", searches: ["rainy day"], languages: [], mood: "sad")
+        #expect(plan.groups.map(\.languageCode) == ["es"])
+        #expect(plan.groups.first?.queries.first == "Spanish sad")
+        let french = DescribedMixLanguages.resolve([], sentence: "des chansons françaises pour un dimanche matin")
+        #expect(french == ["fr"])
+        let demonym = DescribedMixLanguages.resolve([], sentence: "calm Israeli music and italienne")
+        #expect(demonym == ["he", "it"])
+    }
+
+    @Test func aFrenchSentenceThatNamesNoLanguageHasNoLanguageGroup() {
+        let sentence = "musique douce pour le dîner, jazz et bossa nova"
+        #expect(DescribedMixLanguages.resolve([], sentence: sentence).isEmpty)
+        #expect(Self.plan(sentence: sentence, searches: ["dinner jazz"], languages: ["French"]).groups.map(\.languageCode) == [nil])
+    }
+
+    @Test func norwegianCodesAreTheSameLanguage() {
+        #expect(DescribedMixLanguages.canonical("nb") == DescribedMixLanguages.canonical("no"))
+        #expect(DescribedMixLanguages.matches([Self.song("Jeg har aldri sett noe så vakkert som deg", [])], languageCode: "nb"))
     }
 
     @Test func languagesKeepEnglishWhenTheSentenceNamesIt() {
@@ -389,6 +410,17 @@ struct DescribeMixTests {
         #expect(poor.count == 8)
     }
 
+    @Test func pickNeverExceedsThePlayedBeforeBudget() {
+        let group = Self.artists("F", 9)
+        let played = Dictionary(uniqueKeysWithValues: group.map { ($0.id, 5.0) })
+        let alone = DescribedMixRanker.pick(named: [], groups: [group], familiarity: played)
+        #expect(alone.count == 3)
+        let withFallback = DescribedMixRanker.pick(named: [], groups: [group], fallback: Self.artists("Z", 9), familiarity: played)
+        #expect(withFallback.filter { played[$0.id] != nil }.count == 3)
+        #expect(withFallback.count == DescribedMixRanker.artistLimit)
+        #expect(DescribedMixRanker.pickableCount(group, familiarity: played) == 3)
+    }
+
     @Test func pickDedupesAcrossGroupsAndNamed() {
         let picked = DescribedMixRanker.pick(
             named: [Self.artist("N"), Self.artist("N")],
@@ -547,6 +579,22 @@ struct DescribeMixTests {
         await model.start(searcher: poor).value
         #expect(poor.searched.contains("night driving"))
         #expect(model.generated?.mix.artists.count == 7)
+    }
+
+    @Test func fallbackRunsWhenTheLanguageCandidatesAreAllPlayedBefore() async {
+        let sentence = "Calm music with French songs"
+        let plan = Self.plan(sentence: sentence, searches: ["night driving"], languages: ["French"], mood: "calm")
+        let model = DescribeMixModel(planner: FakePlanner(.success(plan)), minimumSearchDisplay: .zero)
+        model.sentence = sentence
+        let searcher = FakeSearcher()
+        let french = Self.artists("A", 9)
+        searcher.playlists = ["French calm": .success(french), "night driving": .success(Self.artists("Z", 5))]
+        searcher.played = Dictionary(uniqueKeysWithValues: french.map { ($0.id, 4.0) })
+        await model.start(searcher: searcher).value
+        #expect(searcher.searched.contains("night driving"))
+        let picked = model.generated?.mix.artists.map(\.id) ?? []
+        #expect(picked.filter { $0.hasPrefix("A") }.count == 3)
+        #expect(picked.filter { $0.hasPrefix("Z") }.count == 5)
     }
 
     @Test func prewarmOnOpenAndAfterARun() async {

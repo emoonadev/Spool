@@ -289,12 +289,21 @@ final class DescribeMixModel {
             let groupCredits = perGroup.map(DescribedMixRanker.merged)
             Self.logGroups(plan, groupCredits)
 
-            // The model's queries that name no language only run when the languages found too few artists.
-            var fallbackCredits: [DescribedMixCredit] = []
-            let known = Set(namedArtists.map(\.id)).union(groupCredits.joined().map(\.artist.id))
+            // The model's queries that name no language only run when the languages found too few artists
+            // that the mix can still take (a heavy listener's candidates may be mostly played before).
+            let groupArtists = groupCredits.map { $0.map(\.artist) }
+            var familiarity: [String: Double] = [:]
+            for artist in namedArtists + groupArtists.joined() where familiarity[artist.id] == nil {
+                familiarity[artist.id] = searcher.familiarity(of: artist)
+            }
+            let namedIds = Set(namedArtists.map(\.id))
+            var seenIds = namedIds
+            let candidates = groupArtists.joined().filter { seenIds.insert($0.id).inserted }
             let needed = DescribedMixRanker.artistLimit - namedArtists.count
-            let usesFallback = known.count - namedArtists.count < needed && !plan.fallbackSearches.isEmpty
+            let usesFallback = DescribedMixRanker.pickableCount(candidates, familiarity: familiarity) < needed
+                && !plan.fallbackSearches.isEmpty
             DiagnosticsLogger.mixes.info("[describe] fallback used: \(usesFallback)")
+            var fallbackCredits: [DescribedMixCredit] = []
             if usesFallback {
                 fallbackCredits = try await self.runFallback(plan.fallbackSearches, runID: runID, searcher: searcher)
             }
@@ -305,10 +314,8 @@ final class DescribeMixModel {
                 try self.checkCurrent(runID)
             }
 
-            let groupArtists = groupCredits.map { $0.map(\.artist) }
             let fallbackArtists = fallbackCredits.map(\.artist)
-            var familiarity: [String: Double] = [:]
-            for artist in namedArtists + groupArtists.joined() + fallbackArtists where familiarity[artist.id] == nil {
+            for artist in fallbackArtists where familiarity[artist.id] == nil {
                 familiarity[artist.id] = searcher.familiarity(of: artist)
             }
             let artists = DescribedMixRanker.pick(
