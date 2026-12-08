@@ -136,9 +136,12 @@ Comfortable with Xcode? Build it yourself, see [Build and run](#build-and-run).
 - **Detail pages** for playlists, albums and artists (top songs, discography, related artists, follow, radio, shuffle, your listening stats).
 - **Describe a Mix** (iOS, iPadOS and macOS; *Home → My Mixes → New Mix → Describe*): write a sentence such as "calm
   music for night driving, Hebrew and French". Apple Intelligence, on the device, turns it into
-  YouTube Music playlist searches, the app picks real artists from the playlists' tracks (the
-  ones you play first) and opens the mix editor already filled in, so you can check, edit, play or save it. Needs a
-  device with Apple Intelligence turned on; on other devices *New Mix* only offers picking artists.
+  playlist searches; the app picks 25 songs (50 if you ask for a long mix) from those playlists'
+  tracks, by the requested languages, with the artists you name. Remove songs, then *Save* or
+  *Create and Play*: nothing is written before. The mix is a private playlist; *Regenerate* asks
+  Apple Intelligence again with the same sentence, and *Edit Mix…* changes its name, sentence or
+  length. Needs a device with Apple Intelligence turned on; on other devices *New Mix* only
+  offers picking artists.
 - **Author links:** the subtitle of a cover or result opens its artist, playlist owner, podcast
   channel or show (an artist mix offers each of its artists); in the player, the author of a
   podcast episode opens its show.
@@ -333,6 +336,9 @@ See the [roadmap](ROADMAP.md) for what is planned next.
 - Describe a Mix does not understand sentences written in Hebrew or in other languages the
   on-device model does not support. Write in English or French (or another supported language);
   asking for music in any language, such as Hebrew songs, works.
+- Regenerating a described mix, or changing its sentence or length, needs Apple Intelligence;
+  without it the mix still plays, and can be renamed or deleted. Tapping a song before the mix
+  is saved starts a radio from that song.
 - YouTube videos play in the real `www.youtube.com` page: like music, they depend on its
   behaviour, and ads that YouTube stitches into the stream may not be skippable (Settings →
   Developer → Log records what the player shows during an ad).

@@ -44,15 +44,17 @@ Legend: `[x]` shipped · `[ ]` planned.
       description so mixes sync across devices; *Regenerate* swaps in a new pick. Options:
       25 / 50 songs, similar artists, skip recently played, discoveries (30 % lesser-known
       songs)
-- [x] Describe a Mix (*Home → My Mixes → New Mix → Describe*, iOS and macOS): a sentence becomes an artist mix. The
-      on-device model (Foundation Models, one guided-generation call) writes up to 4 YouTube
-      Music playlist searches (song languages and mood first), the options (length, similar
-      artists, skip recently played) and a name; discoveries start at 0 % and the editor's
-      slider sets them. The app reads the tracks of the matching featured and community
-      playlists, keeps real artists only (those you play rank first, up to 8) and opens the mix editor filled in, to check, edit, play or save. The
-      sentence is not stored. The *Describe* segment is hidden on devices without Apple
-      Intelligence and shows a message when it is off or still downloading. Sentences in languages the model does not
-      support (Hebrew) get a message before the model is called
+- [x] Describe a Mix (*Home → My Mixes → New Mix → Describe*, iOS and macOS): a sentence becomes a list
+      of songs. The on-device model (Foundation Models, one guided-generation call) writes up to
+      4 YouTube Music playlist searches (song languages and mood first), whether the mix is long,
+      whether to skip recently played songs, and a name. The app reads the tracks of the matching
+      featured and community playlists and picks 25 songs (50 for a long mix): the named artists'
+      share first, an even share per language, few songs from artists you already play, a new
+      pick on every run. Remove songs, then *Save* or *Create and Play*; the mix is a private
+      playlist with the sentence stored in its description, so *Regenerate* and *Edit Mix…* work
+      on every device with Apple Intelligence. The *Describe* segment is hidden on devices without
+      Apple Intelligence and shows a message when it is off or still downloading. Sentences in
+      languages the model does not support (Hebrew) get a message before the model is called
 - [x] Listening recap (*Collections → Recap*): week / month / year with minutes, plays, top
       artists and songs, hours of the day, new artists, change from the period before, and a
       shareable card. Plays are recorded on the device (one counts after 30 s, half the song
