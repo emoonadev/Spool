@@ -104,7 +104,9 @@ enum LivePlayers {
             if !ready {
                 let state = player.state
                 let page = await self.js(player.webView, "JSON.stringify(window.__kaset ? window.__kaset.state() : null).slice(0, 300)")
-                add("nextSongPlays", .broken, "playing=\(state.isPlaying) ad=\(state.isAd) changing=\(state.isChangingTrack) t=\(Int(state.position)) page=\(page)")
+                let playability = await self.pageState(player.webView).playability
+                let media = await self.js(player.webView, self.mediaDump)
+                add("nextSongPlays", .broken, "playing=\(state.isPlaying) ad=\(state.isAd) changing=\(state.isChangingTrack) t=\(Int(state.position)) \(playability) \(media) page=\(page.prefix(80))")
             } else {
                 add("nextSongPlays", .ok, "")
             }
@@ -170,6 +172,21 @@ enum LivePlayers {
             add("resume", resumed ? .ok : .broken, "resumed=\(resumed)")
         }
     }
+
+    /// Why the page's media is not playing: the player's state and the element's.
+    private static let mediaDump = """
+    (function () {
+      const player = document.getElementById('movie_player');
+      const m = document.querySelector('video');
+      let state = '?', response = '?';
+      try { state = player.getPlayerState(); } catch (e) {}
+      try { response = player.getPlayerResponse().videoDetails.videoId; } catch (e) {}
+      return 'player=' + state + ' response=' + response + (m ? ' ready=' + m.readyState + ' network=' + m.networkState
+        + ' error=' + (m.error ? m.error.code : 'none') + ' src=' + !!m.currentSrc : ' no media')
+        + ' dialog=' + Array.from(document.querySelectorAll('ytmusic-you-there-renderer, yt-confirm-dialog-renderer, yt-playability-error-supported-renderers'))
+          .filter((e) => e.offsetParent !== null).map((e) => e.tagName.toLowerCase()).join(',');
+    })()
+    """
 
     private static let openPlayerMenu = """
     (function () {
