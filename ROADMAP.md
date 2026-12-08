@@ -44,14 +44,14 @@ Legend: `[x]` shipped · `[ ]` planned.
       description so mixes sync across devices; *Regenerate* swaps in a new pick. Options:
       25 / 50 songs, similar artists, skip recently played, discoveries (30 % lesser-known
       songs)
-- [x] Describe a Mix (*Home → My Mixes*, iOS and macOS): a sentence becomes an artist mix. The
+- [x] Describe a Mix (*Home → My Mixes → New Mix → Describe*, iOS and macOS): a sentence becomes an artist mix. The
       on-device model (Foundation Models, one guided-generation call) writes up to 4 YouTube
       Music playlist searches (song languages and mood first), the options (length, similar
       artists, skip recently played) and a name; discoveries start at 0 % and the editor's
       slider sets them. The app reads the tracks of the matching featured and community
       playlists, keeps real artists only (those you play rank first, up to 8) and opens the mix editor filled in, to check, edit, play or save. The
-      sentence is not stored. The card is hidden on devices without Apple Intelligence and shows
-      a hint when it is off or still downloading. Sentences in languages the model does not
+      sentence is not stored. The *Describe* segment is hidden on devices without Apple
+      Intelligence and shows a message when it is off or still downloading. Sentences in languages the model does not
       support (Hebrew) get a message before the model is called
 - [x] Listening recap (*Collections → Recap*): week / month / year with minutes, plays, top
       artists and songs, hours of the day, new artists, change from the period before, and a

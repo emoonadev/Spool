@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import SwiftUI
 import Testing
 
 @testable import KasetiOS
@@ -458,6 +459,39 @@ struct DescribeMixTests {
         #expect(DescribeMixAvailability(.unavailable(.deviceNotEligible)) == .hidden)
         #expect(DescribeMixAvailability(.unavailable(.appleIntelligenceNotEnabled)) == .off)
         #expect(DescribeMixAvailability(.unavailable(.modelNotReady)) == .preparing)
+    }
+
+    @Test func describeIsOfferedUnlessHidden() {
+        #expect(!DescribeMixAvailability.hidden.offersDescribe)
+        for availability in [DescribeMixAvailability.ready, .off, .preparing] {
+            #expect(availability.offersDescribe)
+        }
+    }
+
+    @Test func newMixCardSaysWhatTheSheetOffers() {
+        func subtitle(_ availability: DescribeMixAvailability, creating: Bool = false, hasMixes: Bool = false) -> LocalizedStringKey {
+            MixesShelf.newMixSubtitle(availability: availability, isCreating: creating, hasMixes: hasMixes)
+        }
+        #expect(subtitle(.ready) == "Pick or describe")
+        #expect(subtitle(.off, hasMixes: true) == "Pick or describe")
+        #expect(subtitle(.preparing) == "Pick or describe")
+        #expect(subtitle(.hidden) == "Pick your artists")
+        #expect(subtitle(.hidden, hasMixes: true) == "Another set of artists")
+        #expect(subtitle(.ready, creating: true) == "Creating…")
+        #expect(MixesShelf.newMixHint(availability: .hidden) == "Creates a playlist from artists you pick")
+        #expect(MixesShelf.newMixHint(availability: .off) == "Creates a playlist from artists you pick or from a sentence")
+    }
+
+    @Test func unavailableMessageNeverHidesARunningSearch() {
+        let model = DescribeMixModel(planner: FakePlanner(.success(Self.plan()), delay: .seconds(30)), minimumSearchDisplay: .zero)
+        #expect(!model.isBlocked(by: .ready))
+        #expect(model.isBlocked(by: .off))
+        #expect(model.isBlocked(by: .preparing))
+        model.sentence = "calm music"
+        model.start(searcher: FakeSearcher())
+        #expect(!model.isBlocked(by: .off))
+        model.stop()
+        #expect(model.isBlocked(by: .off))
     }
 
     // MARK: Model

@@ -146,13 +146,16 @@ final class MixEditorModel {
 
     /// Most frequent artists of the recent history first, then followed artists.
     func loadSuggestions(environment: AppEnvironment) async {
-        guard environment.auth.state == .signedIn else { return }
+        // The New Mix sheet can show the editor again (back from a described mix): load once.
+        guard environment.auth.state == .signedIn, self.suggestions.isEmpty else { return }
         self.isLoadingSuggestions = true
         defer { self.isLoadingSuggestions = false }
         let history = await ArtistMixBuilder(client: environment.client).recentHistorySongs()
         let fromHistory = ArtistMixBuilder.historyArtistCounts(history).map(\.artist)
         let followed = ((try? await environment.client.getLibraryContent())?.artists ?? [])
             .filter(\.hasNavigableId).map(MixArtist.init)
+        // A load cut short must not be kept as the list.
+        guard !Task.isCancelled else { return }
         self.suggestions = Self.mergeSuggestions(history: fromHistory, followed: followed)
     }
 

@@ -497,9 +497,9 @@ enum DescribeMixLanguageGate {
     }
 }
 
-/// How the Describe a Mix card shows, from the on-device model's availability.
+/// What the New Mix sheet offers for describing a mix, from the on-device model's availability.
 enum DescribeMixAvailability: Equatable {
-    /// The device is not eligible, or the reason is unknown: no card.
+    /// The device is not eligible, or the reason is unknown: no Describe segment.
     case hidden
     /// The model can run.
     case ready
@@ -507,6 +507,9 @@ enum DescribeMixAvailability: Equatable {
     case off
     /// The model is still downloading.
     case preparing
+
+    /// Whether the New Mix sheet shows the Artists / Describe control (even while Describe cannot run yet).
+    var offersDescribe: Bool { self != .hidden }
 }
 
 /// A problem with the description the user can fix by rewording it: shown under the field.

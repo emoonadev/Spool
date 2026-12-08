@@ -134,11 +134,11 @@ Comfortable with Xcode? Build it yourself, see [Build and run](#build-and-run).
   podcasts on artist pages. Episodes play on their own, without a radio queue.
 - **Collections:** Library (playlists, albums, artists, saved podcasts), Liked music, History.
 - **Detail pages** for playlists, albums and artists (top songs, discography, related artists, follow, radio, shuffle, your listening stats).
-- **Describe a Mix** (iOS, iPadOS and macOS; *Home → My Mixes*): write a sentence such as "calm
+- **Describe a Mix** (iOS, iPadOS and macOS; *Home → My Mixes → New Mix → Describe*): write a sentence such as "calm
   music for night driving, Hebrew and French". Apple Intelligence, on the device, turns it into
   YouTube Music playlist searches, the app picks real artists from the playlists' tracks (the
   ones you play first) and opens the mix editor already filled in, so you can check, edit, play or save it. Needs a
-  device with Apple Intelligence turned on; the card is hidden on other devices.
+  device with Apple Intelligence turned on; on other devices *New Mix* only offers picking artists.
 - **Author links:** the subtitle of a cover or result opens its artist, playlist owner, podcast
   channel or show (an artist mix offers each of its artists); in the player, the author of a
   podcast episode opens its show.

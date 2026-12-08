@@ -1,61 +1,48 @@
 import SwiftUI
 
-/// Describe a Mix: the sentence field and the working step; a generated mix opens in the mix editor (pushed on iOS, in place on macOS).
+/// The Describe side of the New Mix sheet: the sentence field and the working step, or why Apple Intelligence cannot be used yet.
 struct DescribeMixView: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.dismiss) private var dismiss
-    @State private var model = DescribeMixModel(planner: AppleIntelligenceMixPlanner())
+    @Bindable var model: DescribeMixModel
+    let availability: DescribeMixAvailability
+    /// Whether this side of the sheet is the one on screen.
+    let isActive: Bool
     @FocusState private var isFieldFocused: Bool
+    @AccessibilityFocusState private var isFieldAccessibilityFocused: Bool
 
     var body: some View {
-        #if os(macOS)
-        // The ZStack stays mounted when the form and the editor swap, so the lifecycle's
-        // `onDisappear` (which stops the run) fires only when the sheet closes.
-        ZStack {
-            if let generated = self.model.generated {
-                MixEditorView(newMix: generated.mix, described: self.actions(for: generated))
-                    .id(generated.id)
-            } else {
-                VStack(spacing: 0) {
-                    self.content
-                    Divider()
-                    self.macFooter
-                }
-                .macSheetFrame(width: 520, height: 380)
+        self.layout
+            // Switching here focuses the field; switching away dismisses its keyboard.
+            .onChange(of: self.isActive && self.availability == .ready) { _, takesInput in
+                self.isFieldFocused = takesInput
+                self.isFieldAccessibilityFocused = takesInput
+                // The model loads while the user types.
+                if takesInput { self.model.prewarm() }
             }
-        }
-        .modifier(self.lifecycle)
-        .interactiveDismissDisabled(self.isBusyOrShowingResult)
-        #else
-        NavigationStack {
-            self.content
-                .navigationTitle("Describe a Mix")
-                .inlineNavigationTitle()
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { self.dismiss() } }
-                }
-                .safeAreaInset(edge: .bottom) { self.bottomButton }
-                .navigationDestination(item: self.$model.generated) { generated in
-                    MixEditorView(newMix: generated.mix, described: self.actions(for: generated))
-                        .id(generated.id)
-                }
-        }
-        .modifier(self.lifecycle)
-        // A running search or a generated mix cannot be swiped away: Stop, Back, Cancel or Save leave.
-        .interactiveDismissDisabled(self.isBusyOrShowingResult)
-        #endif
     }
 
-    private var isBusyOrShowingResult: Bool {
-        self.model.step == .working || self.model.generated != nil
+    private var layout: some View {
+        #if os(macOS)
+        self.content
+            .frame(maxWidth: 520)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        #else
+        self.content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .bottom) {
+                if !self.model.isBlocked(by: self.availability) { self.bottomButton }
+            }
+        #endif
     }
 
     // MARK: - Content
 
     @ViewBuilder
     private var content: some View {
-        if case let .failed(message) = self.model.step {
-            LoadFailureView(message: message) { self.find() }
+        if self.model.isBlocked(by: self.availability) {
+            self.unavailableMessage
+        } else if case let .failed(message) = self.model.step {
+            LoadFailureView(message: message) { self.model.find(environment: self.environment) }
                 .transition(.opacity)
         } else {
             Form {
@@ -66,6 +53,7 @@ struct DescribeMixView: View {
                     )
                     .lineLimit(2 ... 5)
                     .focused(self.$isFieldFocused)
+                    .accessibilityFocused(self.$isFieldAccessibilityFocused)
                     .disabled(self.model.step == .working)
                     .submitLabel(.go)
                     .accessibilityLabel("Describe the music")
@@ -84,6 +72,23 @@ struct DescribeMixView: View {
             .formStyle(.grouped)
             .animation(.easeInOut(duration: 0.2), value: self.model.step)
         }
+    }
+
+    private var unavailableMessage: some View {
+        ContentUnavailableView(
+            self.availability == .preparing ? "Apple Intelligence is getting ready" : "Apple Intelligence is off",
+            systemImage: "wand.and.sparkles",
+            description: Text(self.unavailableDescription)
+        )
+    }
+
+    private var unavailableDescription: LocalizedStringKey {
+        if self.availability == .preparing { return "You can describe a mix once it's ready." }
+        #if os(macOS)
+        return "Turn on Apple Intelligence in System Settings"
+        #else
+        return "Turn on Apple Intelligence in Settings"
+        #endif
     }
 
     @ViewBuilder
@@ -106,7 +111,7 @@ struct DescribeMixView: View {
             set: { text in
                 let edit = DescribeMixModel.sanitized(text)
                 self.model.sentence = edit.text
-                if edit.submitted, self.model.canSubmit { self.find() }
+                if edit.submitted, self.model.canSubmit { self.model.find(environment: self.environment) }
             }
         )
     }
@@ -116,7 +121,7 @@ struct DescribeMixView: View {
     #if os(iOS)
     private var bottomButton: some View {
         Button {
-            self.primaryAction()
+            self.model.primaryAction(environment: self.environment)
         } label: {
             if self.model.step == .working {
                 Label("Stop", systemImage: "stop.fill")
@@ -132,90 +137,51 @@ struct DescribeMixView: View {
         .background(.bar)
     }
     #endif
+}
 
-    #if os(macOS)
-    private var macFooter: some View {
+#if os(macOS)
+/// The New Mix sheet's buttons on its Describe side: Cancel, and Find Artists or Stop.
+struct DescribeMixMacFooter: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.dismiss) private var dismiss
+    let model: DescribeMixModel
+    let availability: DescribeMixAvailability
+
+    var body: some View {
         HStack(spacing: 12) {
             Spacer()
             // Escape stops a running search instead of closing the sheet, and Return never stops it.
             let isWorking = self.model.step == .working
             Button("Cancel", role: .cancel) { self.dismiss() }
                 .keyboardShortcut(isWorking ? nil : KeyboardShortcut.cancelAction)
-            Button(isWorking ? "Stop" : "Find Artists") { self.primaryAction() }
-                .keyboardShortcut(isWorking ? KeyboardShortcut.cancelAction : KeyboardShortcut.defaultAction)
-                .disabled(!isWorking && !self.model.canSubmit)
+            if !self.model.isBlocked(by: self.availability) {
+                Button(isWorking ? "Stop" : "Find Artists") { self.model.primaryAction(environment: self.environment) }
+                    .keyboardShortcut(isWorking ? KeyboardShortcut.cancelAction : KeyboardShortcut.defaultAction)
+                    .disabled(!isWorking && !self.model.canSubmit)
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
     }
-    #endif
-
-    // MARK: - Actions
-
-    private func primaryAction() {
-        if self.model.step == .working { self.model.stop() } else { self.find() }
-    }
-
-    private func find() {
-        // Return in the field and the default button can both ask: one run at a time.
-        guard self.model.step != .working else { return }
-        self.model.start(searcher: LiveDescribedMixSearch(environment: self.environment))
-    }
-
-    private func actions(for generated: DescribeMixModel.GeneratedMix) -> DescribedMixActions {
-        DescribedMixActions(
-            sentence: generated.sentence,
-            back: { self.model.generated = nil },
-            tryAgain: { self.find() },
-            close: { self.dismiss() }
-        )
-    }
-
-    /// Focus on open, stop the run when the sheet goes away, announce new rows, and close with the account.
-    private var lifecycle: some ViewModifier {
-        DescribeMixLifecycle(
-            scope: self.environment.contentScope, rows: self.model.rows,
-            appear: {
-                self.isFieldFocused = true
-                // The model loads while the user types.
-                self.model.prewarm()
-            },
-            disappear: { self.model.stop() },
-            scopeChanged: {
-                self.model.stop()
-                self.dismiss()
-            }
-        )
-    }
 }
+#endif
 
-private struct DescribeMixLifecycle: ViewModifier {
-    let scope: String
-    let rows: [DescribeMixModel.ProgressRow]
-    let appear: () -> Void
-    let disappear: () -> Void
-    let scopeChanged: () -> Void
-
-    func body(content: Content) -> some View {
-        content
-            .onAppear(perform: self.appear)
-            .onDisappear(perform: self.disappear)
-            .onChange(of: self.scope, self.scopeChanged)
-            .onChange(of: self.rows.count) { old, new in
-                // VoiceOver hears each step as it starts; steps that start together share one
-                // announcement, since a second one would cut off the first.
-                guard new > old else { return }
-                let steps = self.rows.dropFirst(old).map { self.announcement(for: $0.kind) }
-                AccessibilityNotification.Announcement(steps.joined(separator: ", ")).post()
-            }
+extension DescribeMixModel {
+    /// Whether the Describe side shows why Apple Intelligence cannot be used instead of the field; a running search stays on screen.
+    func isBlocked(by availability: DescribeMixAvailability) -> Bool {
+        availability != .ready && self.step != .working
     }
 
-    private func announcement(for kind: DescribeMixModel.ProgressRow.Kind) -> String {
-        switch kind {
-        case .readingListening: String(localized: "Reading your listening")
-        case .understandingRequest: String(localized: "Understanding your request")
-        case let .searching(query): String(localized: "Searching YouTube Music for “\(query)”")
-        }
+    /// Starts a run from the sentence, unless one is already going.
+    func find(environment: AppEnvironment) {
+        // Return in the field and the default button can both ask: one run at a time.
+        guard self.step != .working else { return }
+        self.start(searcher: LiveDescribedMixSearch(environment: environment))
+    }
+
+    /// The main button: stops a running search, or starts one.
+    func primaryAction(environment: AppEnvironment) {
+        if self.step == .working { self.stop() } else { self.find(environment: environment) }
     }
 }
 

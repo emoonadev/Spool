@@ -5,6 +5,7 @@
 `Symbol (kind) | file | what it is for | tags`
 
 - `MacMainWindow` (struct) | Mac/MacMainWindow.swift | Main window, laid out like Kaset for macOS: sidebar, content with the player bar floating at its bottom, and the lyrics / queue glass panel sliding in from the right. | #mac-shell
+- `MacMixEditorSegments` (struct) | Mac/MacMixEditorView.swift | What the New Mix sheet adds to the Mac editor: the segmented control, and the Describe side that can take the place of the artist panes and the buttons. | #mac-shell
 - `MacMixEditorView` (struct) | Mac/MacMixEditorView.swift | The mix editor as a macOS sheet: the mix (name, options, picked artists) in a grouped form on the left, an artist browser (search field, suggestions, results) on the right, and the sheet's buttons... | #mac-shell #view
 - `MacPictureInPicture` (class) | Mac/MacPictureInPicture.swift | The Mac's Picture in Picture: a small floating window, over every app and Space, that takes the video's web view (`YouTubeVideoSurface`). | #mac-shell
 - `MacBarIconButton` (struct) | Mac/MacPlayerBar.swift | 28 pt square icon button with a hover / selected fill, like Kaset's `PlayerBarIconButton`. | #mac-shell #view

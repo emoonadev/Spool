@@ -241,6 +241,16 @@
         }
       }
     },
+    "Apple Intelligence is off" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence est désactivé"
+          }
+        }
+      }
+    },
     "Apple Intelligence picks artists from what you listen to and from YouTube Music. Nothing leaves your device except the searches." : {
       "localizations" : {
         "fr" : {
@@ -933,16 +943,6 @@
         }
       }
     },
-    "Creates a mix from a sentence with Apple Intelligence" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crée un mix à partir d'une phrase avec Apple Intelligence"
-          }
-        }
-      }
-    },
     "Creates a playlist from artists you pick" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -950,6 +950,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crée une playlist à partir des artistes choisis"
+          }
+        }
+      }
+    },
+    "Creates a playlist from artists you pick or from a sentence" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crée une playlist à partir d'artistes que vous choisissez ou d'une phrase"
           }
         }
       }
@@ -1060,12 +1070,12 @@
         }
       }
     },
-    "Describe a Mix" : {
+    "Describe" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Décrire un mix"
+            "value" : "Décrire"
           }
         }
       }
@@ -1076,6 +1086,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décrivez la musique"
+          }
+        }
+      }
+    },
+    "Describe what you want to hear. Apple Intelligence picks the artists." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décrivez ce que vous voulez écouter. Apple Intelligence choisit les artistes."
           }
         }
       }
@@ -1333,16 +1353,6 @@
         }
       }
     },
-    "From a sentence" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À partir d'une phrase"
-          }
-        }
-      }
-    },
     "From the artists you follow and your recent history." : {
       "localizations" : {
         "fr" : {
@@ -1370,16 +1380,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Général"
-          }
-        }
-      }
-    },
-    "Getting ready…" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En préparation…"
           }
         }
       }
@@ -1495,6 +1495,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heures de la journée"
+          }
+        }
+      }
+    },
+    "How to make the mix" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment créer le mix"
           }
         }
       }
@@ -2578,6 +2588,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisissez des artistes à droite, puis réglez les options. Le mix est enregistré comme playlist privée dans votre compte YouTube Music."
+          }
+        }
+      }
+    },
+    "Pick or describe" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir ou décrire"
           }
         }
       }
@@ -4013,16 +4033,6 @@
         }
       }
     },
-    "Turn on in Settings" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez-le dans Réglages"
-          }
-        }
-      }
-    },
     "Understanding your request" : {
       "localizations" : {
         "fr" : {
@@ -4196,6 +4206,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous"
+          }
+        }
+      }
+    },
+    "You can describe a mix once it's ready." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pourrez décrire un mix dès qu'il sera prêt."
           }
         }
       }

@@ -8,7 +8,6 @@ struct MixesShelf: View {
     @State private var editing: EditorTarget?
     @State private var failureMessage: String?
     @State private var describeAvailability = DescribeMixAvailability.current
-    @State private var isDescribing = false
     @Environment(\.scenePhase) private var scenePhase
 
     private struct EditorTarget: Identifiable {
@@ -29,27 +28,16 @@ struct MixesShelf: View {
                         MixShelfActionCard(
                             symbol: "plus",
                             title: "New Mix",
-                            subtitle: library.isCreating ? "Creating…" : (library.mixes.isEmpty ? "Pick your artists" : "Another set of artists"),
-                            accessibilityHint: "Creates a playlist from artists you pick",
+                            subtitle: Self.newMixSubtitle(
+                                availability: self.describeAvailability,
+                                isCreating: library.isCreating, hasMixes: !library.mixes.isEmpty
+                            ),
+                            accessibilityHint: Self.newMixHint(availability: self.describeAvailability),
                             isBusy: library.isCreating
                         )
                     }
                     .buttonStyle(.plain)
                     .disabled(library.isCreating)
-                    if self.describeAvailability != .hidden {
-                        let isEnabled = self.describeAvailability == .ready
-                        Button { self.startDescribing() } label: {
-                            MixShelfActionCard(
-                                symbol: "wand.and.sparkles",
-                                title: "Describe a Mix",
-                                subtitle: self.describeSubtitle,
-                                accessibilityHint: self.describeHint,
-                                isEnabled: isEnabled
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!isEnabled || library.isCreating)
-                    }
                     ForEach(library.mixes) { mix in
                         let entity = Self.entity(for: mix)
                         NavigationLink(value: entity) {
@@ -72,9 +60,12 @@ struct MixesShelf: View {
             }
         }
         .sheet(item: self.$editing) { target in
-            MixEditorView(mix: target.mix)
+            if let mix = target.mix {
+                MixEditorView(mix: mix)
+            } else {
+                NewMixView()
+            }
         }
-        .sheet(isPresented: self.$isDescribing) { DescribeMixView() }
         .alert("Mix", isPresented: Binding(
             get: { self.failureMessage != nil },
             set: { if !$0 { self.failureMessage = nil } }
@@ -86,15 +77,6 @@ struct MixesShelf: View {
         .onAppear { self.describeAvailability = .current }
         .onChange(of: self.scenePhase) { _, phase in
             if phase == .active { self.describeAvailability = .current }
-        }
-        .task(id: self.describeAvailability) {
-            // The model can finish downloading, or Apple Intelligence be turned on, without
-            // the app changing scene phase: poll while the card waits for it.
-            while self.describeAvailability == .preparing || self.describeAvailability == .off {
-                try? await Task.sleep(for: .seconds(3))
-                guard !Task.isCancelled else { return }
-                self.describeAvailability = .current
-            }
         }
         .task(id: self.environment.contentScope) {
             guard self.environment.auth.state == .signedIn else { return }
@@ -116,37 +98,18 @@ struct MixesShelf: View {
         Button("Edit Mix…", systemImage: "slider.horizontal.3") { self.editing = EditorTarget(mix: mix) }
     }
 
-    /// The card's second line, short enough for one line: what it does, or why it is disabled.
-    private var describeSubtitle: LocalizedStringKey {
-        switch self.describeAvailability {
-        case .off: "Turn on in Settings"
-        case .preparing: "Getting ready…"
-        case .ready, .hidden: "From a sentence"
-        }
+    /// The New Mix card's second line.
+    static func newMixSubtitle(availability: DescribeMixAvailability, isCreating: Bool, hasMixes: Bool) -> LocalizedStringKey {
+        if isCreating { return "Creating…" }
+        if availability.offersDescribe { return "Pick or describe" }
+        return hasMixes ? "Another set of artists" : "Pick your artists"
     }
 
-    /// What VoiceOver says after the title: what the card does, or the full reason it is disabled.
-    private var describeHint: LocalizedStringKey {
-        switch self.describeAvailability {
-        case .off:
-            #if os(macOS)
-            "Turn on Apple Intelligence in System Settings"
-            #else
-            "Turn on Apple Intelligence in Settings"
-            #endif
-        case .preparing: "Apple Intelligence is getting ready"
-        case .ready, .hidden: "Creates a mix from a sentence with Apple Intelligence"
-        }
-    }
-
-    private func startDescribing() {
-        self.describeAvailability = .current
-        guard self.describeAvailability == .ready else { return }
-        guard self.environment.auth.state == .signedIn else {
-            self.environment.isLoginPresented = true
-            return
-        }
-        self.isDescribing = true
+    /// What VoiceOver says after the New Mix card's title.
+    static func newMixHint(availability: DescribeMixAvailability) -> LocalizedStringKey {
+        availability.offersDescribe
+            ? "Creates a playlist from artists you pick or from a sentence"
+            : "Creates a playlist from artists you pick"
     }
 
     private func startNewMix() {
@@ -178,8 +141,6 @@ private struct MixShelfActionCard: View {
     let accessibilityHint: LocalizedStringKey
     /// Shows a progress indicator instead of the symbol.
     var isBusy = false
-    /// `false` draws the symbol and the title in secondary color (the caller also disables the card).
-    var isEnabled = true
     private let width: CGFloat = AdaptiveLayout.cardWidth
 
     var body: some View {
@@ -193,12 +154,11 @@ private struct MixShelfActionCard: View {
                     } else {
                         Image(systemName: self.symbol)
                             .font(.system(size: 34, weight: .semibold))
-                            .foregroundStyle(self.isEnabled ? AnyShapeStyle(Color.brand) : AnyShapeStyle(.secondary))
+                            .foregroundStyle(Color.brand)
                     }
                 }
             Text(self.title)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(self.isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 .padding(.top, 2)
             Text(self.subtitle)
                 .font(.footnote)
