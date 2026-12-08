@@ -34,6 +34,21 @@
 - `ArtistMixBuilder.Result` (struct) | Features/Mixes/ArtistMixBuilder.swift | Songs and artist count produced when building an artist mix. | #feature
 - `ArtistMixLibrary` (class) | Features/Mixes/ArtistMixLibrary.swift | The user's artist mixes. | #feature
 - `ArtistMixLibrary.MixError` (enum) | Features/Mixes/ArtistMixLibrary.swift | Error thrown when an artist mix has no songs, with a localized message. | #feature
+- `DescribedMixSearching` (protocol) | Features/Mixes/DescribeMixModel.swift | The YouTube Music lookups behind Describe a Mix, behind a protocol so tests can fake them. | #feature
+- `DescribeMixModel` (class) | Features/Mixes/DescribeMixModel.swift | State and run of the Describe a Mix sheet: the sentence, the progress rows, and the generated mix handed to the editor. | #feature #state
+- `DescribeMixModel.GeneratedMix` (struct) | Features/Mixes/DescribeMixModel.swift | A generated, unsaved mix and the sentence it came from. | #feature
+- `DescribeMixModel.ProgressRow` (struct) | Features/Mixes/DescribeMixModel.swift | One line of the working step. | #feature #view
+- `DescribeMixModel.ProgressRow.Kind` (enum) | Features/Mixes/DescribeMixModel.swift | What the row stands for. | #feature
+- `DescribeMixModel.Step` (enum) | Features/Mixes/DescribeMixModel.swift | Where the sheet is: writing (with an optional notice under the field), working, or failed. | #feature
+- `LiveDescribedMixSearch` (class) | Features/Mixes/DescribeMixModel.swift | The live lookups: `YTMusicClient` searches, the on-device play log and the YouTube Music history. | #feature
+- `DescribedMixPlan` (struct) | Features/Mixes/DescribedMixPlan.swift | What Apple Intelligence understood from a mix description, cleaned up: the searches to run, the artists the sentence names, a name and the options. | #feature
+- `DescribedMixRanker` (enum) | Features/Mixes/DescribedMixPlan.swift | Picks a mix's artists from search results: the artists the sentence names first, then the queries' artists in turn, the ones the user plays first within each query. | #feature
+- `DescribeMixAvailability` (enum) | Features/Mixes/DescribedMixPlan.swift | How the Describe a Mix card shows, from the on-device model's availability. | #feature
+- `DescribeMixLanguageGate` (enum) | Features/Mixes/DescribedMixPlan.swift | Whether the on-device model understands a sentence's language, checked before calling it. | #feature
+- `DescribeMixNotice` (enum) | Features/Mixes/DescribedMixPlan.swift | A problem with the description the user can fix by rewording it: shown under the field. | #feature
+- `AppleIntelligenceMixPlanner` (struct) | Features/Mixes/DescribedMixPlanner.swift | Plans a described mix with the on-device Apple Intelligence model (one guided-generation call, fresh session each time). | #feature
+- `DescribedMixPlanning` (protocol) | Features/Mixes/DescribedMixPlanner.swift | Turns a mix description into a plan; behind a protocol so tests run without Apple Intelligence. | #feature
+- `GeneratedMixPlan` (struct) | Features/Mixes/DescribedMixPlanner.swift | What the model writes for a description: the guided-generation schema. | #feature
 - `MixEditorModel` (class) | Features/Mixes/MixEditorModel.swift | State and actions of the mix editor, shared by the iOS form and the macOS sheet: the mix being edited, artist search, suggestions, saving and deleting. | #feature #state
 - `IOSMixEditorForm` (struct) | Features/Mixes/MixEditorView.swift | The iOS mix editor without its navigation stack, so it can be the root of the editor sheet or be pushed by another flow. | #feature
 - `MixEditorView` (struct) | Features/Mixes/MixEditorView.swift | Creates or edits an artist mix: picked artists, suggestions (followed artists and the history), artist search, and the options. | #feature #view
