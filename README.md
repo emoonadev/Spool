@@ -136,8 +136,8 @@ Comfortable with Xcode? Build it yourself, see [Build and run](#build-and-run).
 - **Detail pages** for playlists, albums and artists (top songs, discography, related artists, follow, radio, shuffle, your listening stats).
 - **Describe a Mix** (iOS, iPadOS and macOS; *Home → My Mixes*): write a sentence such as "calm
   music for night driving, Hebrew and French". Apple Intelligence, on the device, turns it into
-  YouTube Music searches, the app picks real artists from the results (the ones you play first)
-  and opens the mix editor already filled in, so you can check, edit, play or save it. Needs a
+  YouTube Music playlist searches, the app picks real artists from the playlists' tracks (the
+  ones you play first) and opens the mix editor already filled in, so you can check, edit, play or save it. Needs a
   device with Apple Intelligence turned on; the card is hidden on other devices.
 - **Author links:** the subtitle of a cover or result opens its artist, playlist owner, podcast
   channel or show (an artist mix offers each of its artists); in the player, the author of a

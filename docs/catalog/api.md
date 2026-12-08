@@ -16,6 +16,7 @@
 - `LRCLibClient` (enum) | Core/API/LRCLibClient.swift | Searches lrclib.net for a track; prefers the entry whose length is closest to the track's. | #api
 - `RetryPolicy` (struct) | Core/API/RetryPolicy.swift | Configurable retry policy with exponential backoff. | #api
 - `PaginatedContentType` (enum) | Core/API/YTMusicClient.swift | Browse surfaces that paginate via continuation tokens. | #api
+- `PlaylistSearchScope` (enum) | Core/API/YTMusicClient.swift | Which playlists a playlist search returns: YouTube Music's curated ones or the community's. | #api
 - `SearchFilter` (enum) | Core/API/YTMusicClient.swift | Result kinds the search screen can restrict to. | #api
 - `YTMusicAPIKeyResolver` (class) | Core/API/YTMusicClient.swift | Resolves the web client's public Innertube API key from the music.youtube.com page instead of storing one in source (kaset `YTMusicAPIKeyResolver`). | #api
 - `YTMusicClient` (class) | Core/API/YTMusicClient.swift | Main YouTube Music InnerTube client, fetching browse pages, search, library and paginated content with caching. | #api

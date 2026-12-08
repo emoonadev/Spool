@@ -6,8 +6,8 @@ import Observation
 protocol DescribedMixSearching: Sendable {
     /// Loads what the user plays from YouTube Music (recent history) before ranking.
     func loadListening() async
-    /// Artists credited on the songs a query finds, in YouTube Music's order, navigable ids only.
-    func songArtists(for query: String) async throws -> [MixArtist]
+    /// Artists of the YouTube Music playlists a query finds, most credited first, real artist pages only.
+    func playlistArtists(for query: String) async throws -> [MixArtist]
     /// The artist whose name matches `name` exactly (normalized), or nil: made-up names resolve to nothing.
     func artist(named name: String) async throws -> MixArtist?
     /// How much the user plays an artist (0 = never): on-device play log plus YouTube Music history.
@@ -17,8 +17,10 @@ protocol DescribedMixSearching: Sendable {
 /// The live lookups: `YTMusicClient` searches, the on-device play log and the YouTube Music history.
 @MainActor
 final class LiveDescribedMixSearch: DescribedMixSearching {
-    /// Songs of a query whose artists are considered.
-    private static let songsPerQuery = 20
+    /// Featured (YouTube Music's own) playlists whose tracks are read per query.
+    static let featuredPerQuery = 2
+    /// Community playlists whose tracks are read per query.
+    static let communityPerQuery = 2
     private let environment: AppEnvironment
     private var historyCounts: [String: Int] = [:]
 
@@ -35,23 +37,79 @@ final class LiveDescribedMixSearch: DescribedMixSearching {
         )
     }
 
-    func songArtists(for query: String) async throws -> [MixArtist] {
-        let response = try await self.environment.client.search(query: query, filter: .songs)
-        return response.songs.prefix(Self.songsPerQuery)
-            .flatMap(\.artists).filter(\.hasNavigableId).map(MixArtist.init)
+    func playlistArtists(for query: String) async throws -> [MixArtist] {
+        let started = ContinuousClock.now
+        let client = self.environment.client
+        async let featuredSearch = self.playlists(for: query, scope: .featured)
+        async let communitySearch = self.playlists(for: query, scope: .community)
+        let (featured, community) = await (featuredSearch, communitySearch)
+        for case let .failure(error) in [featured, community] where error is CancellationError { throw error }
+        if case let .failure(error) = featured, case .failure = community { throw error }
+
+        var seen = Set<String>()
+        let playlists = Array((try? featured.get())?.prefix(Self.featuredPerQuery) ?? [])
+            + Array((try? community.get())?.prefix(Self.communityPerQuery) ?? [])
+        let unique = playlists.filter { seen.insert($0.id).inserted }
+
+        // First page of each playlist, in playlist order; a failed page is skipped, a cancellation is not.
+        var pages = [[Song]](repeating: [], count: unique.count)
+        try await withThrowingTaskGroup(of: (Int, [Song]).self) { group in
+            for (index, playlist) in unique.enumerated() {
+                group.addTask {
+                    do {
+                        return (index, try await client.getPlaylist(id: playlist.id).detail.tracks)
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch {
+                        return (index, [])
+                    }
+                }
+            }
+            for try await (index, tracks) in group { pages[index] = tracks }
+        }
+        let artists = DescribedMixRanker.playlistArtists(pages)
+        let elapsed = (ContinuousClock.now - started).wholeMilliseconds
+        DiagnosticsLogger.mixes.info(
+            "[describe] query: \(unique.count) playlists, \(artists.count) artists in \(elapsed)ms"
+        )
+        #if DEBUG
+            DiagnosticsLogger.mixes.info(
+                "[describe] query \"\(query, privacy: .public)\": \(artists.map(\.name).joined(separator: ", "), privacy: .public)"
+            )
+        #endif
+        return artists
     }
 
     func artist(named name: String) async throws -> MixArtist? {
         let wanted = ArtistListening.normalized(name)
         let response = try await self.environment.client.search(query: name, filter: .artists)
-        return response.artists.filter(\.hasNavigableId)
-            .first { ArtistListening.normalized($0.name) == wanted }.map(MixArtist.init)
+        // Only the top result counts: a lower one with the same name is a different, lesser artist.
+        guard let first = response.artists.first, first.hasNavigableId, first.profileKind == .artist,
+              ArtistListening.normalized(first.name) == wanted
+        else { return nil }
+        return MixArtist(first)
     }
 
     func familiarity(of artist: MixArtist) -> Double {
         // Minutes in the play log, plus two per appearance in the recent history.
         let seconds = self.environment.listening.artistListening(ids: [artist.id], name: artist.name)?.seconds ?? 0
         return seconds / 60 + Double(self.historyCounts[artist.id] ?? 0) * 2
+    }
+
+    /// One scope of the playlist search, its failure kept as a value so the other scope can still answer.
+    private func playlists(for query: String, scope: PlaylistSearchScope) async -> Result<[Playlist], any Error> {
+        do {
+            return .success(try await self.environment.client.search(query: query, params: scope.params).playlists)
+        } catch {
+            return .failure(error)
+        }
+    }
+}
+
+extension Duration {
+    /// The duration in whole milliseconds, for timing logs.
+    var wholeMilliseconds: Int {
+        Int(self.components.seconds * 1000 + self.components.attoseconds / 1_000_000_000_000_000)
     }
 }
 
@@ -90,7 +148,7 @@ final class DescribeMixModel {
 
     /// The result of one lookup of a run.
     private enum Lookup: Sendable {
-        case songs(Int, Result<[MixArtist], any Error>)
+        case playlists(Int, Result<[MixArtist], any Error>)
         case named(Int, Result<MixArtist?, any Error>)
     }
 
@@ -103,9 +161,12 @@ final class DescribeMixModel {
     private let planner: any DescribedMixPlanning
     private var runID = UUID()
     private var task: Task<Void, Never>?
+    /// How long the search rows stay on screen at least, so a fast or cached run still shows them.
+    private let minimumSearchDisplay: Duration
 
-    init(planner: any DescribedMixPlanning) {
+    init(planner: any DescribedMixPlanning, minimumSearchDisplay: Duration = .milliseconds(1200)) {
         self.planner = planner
+        self.minimumSearchDisplay = minimumSearchDisplay
     }
 
     var canSubmit: Bool {
@@ -152,12 +213,15 @@ final class DescribeMixModel {
                 throw DescribeMixNotice.unsupportedLanguage
             }
             // The first row covers the model's thinking time too.
+            let planStart = ContinuousClock.now
             async let planned = planner.plan(for: sentence)
             async let listening: Void = searcher.loadListening()
             let plan = try await planned
             await listening
             try self.checkCurrent(runID)
             self.rows[0].isDone = true
+            Self.logPlan(plan, milliseconds: (ContinuousClock.now - planStart).wholeMilliseconds)
+            let searchStart = ContinuousClock.now
             for (offset, query) in plan.searches.enumerated() {
                 self.rows.append(ProgressRow(id: offset + 1, kind: .searching(query), isDone: false))
             }
@@ -166,15 +230,18 @@ final class DescribeMixModel {
             var named = [MixArtist?](repeating: nil, count: plan.namedArtists.count)
             await withTaskGroup(of: Lookup.self) { group in
                 for (index, query) in plan.searches.enumerated() {
-                    group.addTask { .songs(index, await Self.capture { try await searcher.songArtists(for: query) }) }
+                    group.addTask { .playlists(index, await Self.capture { try await searcher.playlistArtists(for: query) }) }
                 }
                 for (index, name) in plan.namedArtists.enumerated() {
                     group.addTask { .named(index, await Self.capture { try await searcher.artist(named: name) }) }
                 }
                 for await lookup in group {
                     switch lookup {
-                    case let .songs(index, result):
+                    case let .playlists(index, result):
                         perQuery[index] = result
+                        if case let .failure(error) = result, !(error is CancellationError) {
+                            DiagnosticsLogger.mixes.error("[describe] query #\(index) failed: \(String(describing: type(of: error)))")
+                        }
                         if runID == self.runID { self.rows[index + 1].isDone = true }
                     case let .named(index, result):
                         named[index] = (try? result.get()) ?? nil
@@ -182,6 +249,12 @@ final class DescribeMixModel {
                 }
             }
             try self.checkCurrent(runID)
+            // The search rows stay on screen for a minimum time; a stopped or replaced run drops out here.
+            let remaining = self.minimumSearchDisplay - (ContinuousClock.now - searchStart)
+            if remaining > .zero {
+                try await Task.sleep(for: remaining)
+                try self.checkCurrent(runID)
+            }
 
             // Partial failures continue with what returned; only a run where every search failed is a failure.
             let songResults = perQuery.compactMap { $0 }
@@ -198,6 +271,7 @@ final class DescribeMixModel {
             }
             let artists = DescribedMixRanker.pick(named: namedArtists, perQuery: lists, familiarity: familiarity)
             guard !artists.isEmpty else { throw DescribeMixNotice.nothingFound }
+            Self.logPicked(artists, named: namedArtists.count, played: artists.filter { (familiarity[$0.id] ?? 0) > 0 }.count)
             self.generated = GeneratedMix(mix: plan.mix(with: artists), sentence: sentence)
             self.step = .describe(nil)
             self.rows = []
@@ -213,6 +287,30 @@ final class DescribeMixModel {
             }
             self.rows = []
         }
+    }
+
+    /// Logs what the model planned: counts always, the queries only in debug builds. Never the sentence.
+    private static func logPlan(_ plan: DescribedMixPlan, milliseconds: Int) {
+        DiagnosticsLogger.mixes.info(
+            "[describe] plan in \(milliseconds)ms: \(plan.searches.count) queries, \(plan.namedArtists.count) named"
+        )
+        #if DEBUG
+            DiagnosticsLogger.mixes.info(
+                "[describe] queries: \(plan.searches.joined(separator: " | "), privacy: .public)"
+            )
+        #endif
+    }
+
+    /// Logs the picked artists: counts always, the names only in debug builds.
+    private static func logPicked(_ artists: [MixArtist], named: Int, played: Int) {
+        DiagnosticsLogger.mixes.info(
+            "[describe] picked \(artists.count) artists (\(named) named, \(played) played before)"
+        )
+        #if DEBUG
+            DiagnosticsLogger.mixes.info(
+                "[describe] picked: \(artists.map(\.name).joined(separator: ", "), privacy: .public)"
+            )
+        #endif
     }
 
     /// Runs a lookup and keeps its failure as a value, so one failed search does not end the run.

@@ -45,10 +45,11 @@ Legend: `[x]` shipped · `[ ]` planned.
       25 / 50 songs, similar artists, skip recently played, discoveries (30 % lesser-known
       songs)
 - [x] Describe a Mix (*Home → My Mixes*, iOS and macOS): a sentence becomes an artist mix. The
-      on-device model (Foundation Models, one guided-generation call) writes 3 to 6 YouTube
-      Music searches, the options (length, discoveries, similar artists, skip recently played)
-      and a name; the app runs the searches, keeps real artists only (those you play rank
-      first, up to 8) and opens the mix editor filled in, to check, edit, play or save. The
+      on-device model (Foundation Models, one guided-generation call) writes up to 4 YouTube
+      Music playlist searches (song languages and mood first), the options (length, similar
+      artists, skip recently played) and a name; discoveries start at 0 % and the editor's
+      slider sets them. The app reads the tracks of the matching featured and community
+      playlists, keeps real artists only (those you play rank first, up to 8) and opens the mix editor filled in, to check, edit, play or save. The
       sentence is not stored. The card is hidden on devices without Apple Intelligence and shows
       a hint when it is off or still downloading. Sentences in languages the model does not
       support (Hebrew) get a message before the model is called

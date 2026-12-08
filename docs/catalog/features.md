@@ -42,7 +42,8 @@
 - `DescribeMixModel.Step` (enum) | Features/Mixes/DescribeMixModel.swift | Where the sheet is: writing (with an optional notice under the field), working, or failed. | #feature
 - `LiveDescribedMixSearch` (class) | Features/Mixes/DescribeMixModel.swift | The live lookups: `YTMusicClient` searches, the on-device play log and the YouTube Music history. | #feature
 - `DescribeMixView` (struct) | Features/Mixes/DescribeMixView.swift | Describe a Mix: the sentence field and the working step; a generated mix opens in the mix editor (pushed on iOS, in place on macOS). | #feature #view
-- `DescribedMixPlan` (struct) | Features/Mixes/DescribedMixPlan.swift | What Apple Intelligence understood from a mix description, cleaned up: the searches to run, the artists the sentence names, a name and the options. | #feature
+- `DescribedMixLanguages` (enum) | Features/Mixes/DescribedMixPlan.swift | Turns the model's song languages into English language names, dropping unknown values, English, and the sentence's own language unless the sentence names it. | #feature
+- `DescribedMixPlan` (struct) | Features/Mixes/DescribedMixPlan.swift | What Apple Intelligence understood from a mix description, cleaned up: the playlist searches to run, the artists the sentence names, a name and the options. | #feature
 - `DescribedMixRanker` (enum) | Features/Mixes/DescribedMixPlan.swift | Picks a mix's artists from search results: the artists the sentence names first, then the queries' artists in turn, the ones the user plays first within each query. | #feature
 - `DescribeMixAvailability` (enum) | Features/Mixes/DescribedMixPlan.swift | How the Describe a Mix card shows, from the on-device model's availability. | #feature
 - `DescribeMixLanguageGate` (enum) | Features/Mixes/DescribedMixPlan.swift | Whether the on-device model understands a sentence's language, checked before calling it. | #feature

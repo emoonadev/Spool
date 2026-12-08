@@ -30,14 +30,16 @@ extension DescribeMixAvailability {
 /// What the model writes for a description: the guided-generation schema.
 @Generable
 struct GeneratedMixPlan {
-    @Guide(description: "Short YouTube Music search queries that find songs matching the request: mood, moment, activity, genre, and the language or country of the music when the request gives one. One query per language when it gives several.", .count(3...6))
+    @Guide(description: "Two to four English words each, like the title of a playlist that fits the request. Each query combines the mood or activity with a genre, a decade or a language of the songs. When the request names several languages, write one query per language, each with the mood.", .count(2 ... 4))
     var searches: [String]
-    @Guide(description: "Artists the request names, written as in the request; empty when it names none. Never add other artists.", .maximumCount(5))
+    @Guide(description: "Languages of the songs, only when the request names them (for example Hebrew, French, Spanish). The language the request is written in does not count. Empty when it names none.", .maximumCount(3))
+    var songLanguages: [String]
+    @Guide(description: "The mood the request asks for, or none", .anyOf(["none", "calm", "chill", "happy", "sad", "romantic", "upbeat", "energetic", "dark", "dreamy"]))
+    var mood: String
+    @Guide(description: "Names of musicians or bands written word for word in the request; usually empty. Never a language, a genre, a mood or a description.", .maximumCount(5))
     var namedArtists: [String]
     @Guide(description: "A short mix name of two to four words, in the language of the request")
     var name: String
-    @Guide(description: "True when the request asks for new, unknown or lesser-known music")
-    var discoveries: Bool
     @Guide(description: "True only when the request asks for a short mix")
     var shortMix: Bool
     @Guide(description: "True only when the request asks for similar artists")
@@ -49,12 +51,9 @@ struct GeneratedMixPlan {
 /// Plans a described mix with the on-device Apple Intelligence model (one guided-generation call, fresh session each time).
 struct AppleIntelligenceMixPlanner: DescribedMixPlanning {
     static let instructions = """
-    You plan a music mix on YouTube Music from the user's description.
-    Write short search queries that find songs matching the description: mood, moment, activity, \
-    genre, era, and the language or country of the music when the description gives one. \
-    When it gives several languages, write at least one query for each language.
-    Never invent artist names. List an artist only when the description names it.
-    Set an option only when the description asks for it.
+    You plan a music mix on YouTube Music from the user's request.
+    Write search queries in English that find playlists of songs matching it.
+    Never invent artist names. Set an option only when the request asks for it.
     """
 
     var supportedLanguageCodes: Set<String> {
@@ -71,9 +70,9 @@ struct AppleIntelligenceMixPlanner: DescribedMixPlanning {
             )
             let plan = response.content
             return DescribedMixPlan(
-                sentence: sentence, searches: plan.searches, namedArtists: plan.namedArtists, name: plan.name,
-                discoveries: plan.discoveries, shortMix: plan.shortMix, similarArtists: plan.similarArtists,
-                skipRecentlyPlayed: plan.skipRecentlyPlayed
+                sentence: sentence, searches: plan.searches, songLanguages: plan.songLanguages, mood: plan.mood,
+                namedArtists: plan.namedArtists, name: plan.name, shortMix: plan.shortMix,
+                similarArtists: plan.similarArtists, skipRecentlyPlayed: plan.skipRecentlyPlayed
             )
         } catch let error as LanguageModelSession.GenerationError {
             switch error {
