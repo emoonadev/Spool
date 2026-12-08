@@ -142,7 +142,13 @@ struct NewMixView: View {
             }
             .toolbar {
                 if offersDescribe, !isLargeText {
-                    ToolbarItem(placement: .principal) { self.segmentPicker.fixedSize() }
+                    ToolbarItem(placement: .principal) {
+                        // A new control for each enabled state: Try Again disables it while the
+                        // result is still popping, which leaves labels drawn over one another.
+                        self.segmentPicker
+                            .fixedSize()
+                            .id(self.describe.step == .working)
+                    }
                 }
             }
             .navigationDestination(item: $describe.generated) { generated in
