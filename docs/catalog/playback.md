@@ -11,6 +11,10 @@
 - `DataSaver` (enum) | Playback/DataSaverScripts.swift | "Save data on music videos" preference. | #playback
 - `DeviceContext` (enum) | Playback/DeviceContext.swift | Device facts for playback diagnostics: audio output, app state and lock / display state. | #playback
 - `MacSystemMonitor` (class) | Playback/MacSystemMonitor.swift | macOS counterpart of the iOS route-change and lifecycle logging: logs output-device changes, sleep / wake, screen lock and app activation, so a pause can be matched with its cause. | #playback
+- `MenuBarNowPlaying` (struct) | Playback/MenuBarPlayerContent.swift | What the menu bar player's header and seek lane show for the mirrored state of the engine that plays. | #playback
+- `MenuBarNowPlaying.Subtitle` (enum) | Playback/MenuBarPlayerContent.swift | The line under the title. | #playback
+- `MenuBarUpNext` (struct) | Playback/MenuBarPlayerContent.swift | The first entries after the current one, for the menu bar player's Up Next. | #playback
+- `MenuBarUpNext.Item` (enum) | Playback/MenuBarPlayerContent.swift | One row: a queue entry of the music player, or a video. | #playback
 - `NowPlayingPublisher` (class) | Playback/NowPlayingPublisher.swift | Publishes the mirrored `PlaybackState` to `MPNowPlayingInfoCenter`. | #playback
 - `PauseDiagnostics` (enum) | Playback/PauseDiagnostics.swift | Explains pauses nobody asked for: the page-side watcher script and the log line built from it. | #playback
 - `PauseDiagnostics.NativeContext` (struct) | Playback/PauseDiagnostics.swift | What the app knew at the moment of the pause; ages are seconds before the pause, `nil` for never. | #playback

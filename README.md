@@ -194,6 +194,9 @@ iOS, with a desktop layout:
 - Paging arrows on horizontal shelves, keyboard and trackpad friendly.
 - Song change notifications: a banner with the title, artist and artwork each time the song
   changes, skipped or played through (on by default, Settings → Playback).
+- Menu bar player (macOS only): an icon in the menu bar opens a panel with what plays, the
+  seek lane, transport, volume, the next five entries (play one, or "Show Full Queue") and a way
+  back to the window, even when it is closed. Turn it off in Settings → General.
 
 ## How it works
 

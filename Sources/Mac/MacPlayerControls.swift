@@ -105,6 +105,14 @@ struct MacSeekLane: View {
         .accessibilityValue(
             "\(MacPlayerFormat.time(self.state.displayedPosition())) of \(MacPlayerFormat.time(self.state.duration))"
         )
+        .accessibilityAdjustableAction { direction in
+            guard self.state.duration > 0, !self.state.isAd else { return }
+            switch direction {
+            case .increment: self.environment.seek(by: YouTubePlayer.skipInterval)
+            case .decrement: self.environment.seek(by: -YouTubePlayer.skipInterval)
+            @unknown default: break
+            }
+        }
     }
 
     private func displayedPosition(at date: Date, duration: TimeInterval) -> TimeInterval {

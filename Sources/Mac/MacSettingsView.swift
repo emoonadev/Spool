@@ -17,6 +17,7 @@ struct MacSettingsView: View {
                 Self.form {
                     ContentLanguageSettingsSection()
                     TrackNotificationsSettingsSection()
+                    MenuBarSettingsSection()
                     NewReleasesSettingsSection()
                 }
             }

@@ -20,11 +20,16 @@ struct MacMainWindow: View {
         }
         .frame(minWidth: Self.minimumWidth, minHeight: Self.minimumHeight)
         .onAppear {
-            if self.shell == nil {
-                let shell = MacShell(client: self.environment.client)
-                MacShell.current = shell
-                self.shell = shell
+            let shell = self.shell ?? MacShell(client: self.environment.client)
+            self.shell = shell
+            MacShell.current = shell
+            if let panel = MacShell.pendingSidePanel {
+                MacShell.pendingSidePanel = nil
+                shell.show(panel)
             }
+        }
+        .onDisappear {
+            if MacShell.current === self.shell { MacShell.current = nil }
         }
     }
 }

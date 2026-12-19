@@ -88,8 +88,11 @@ enum MacSidePanel: Hashable {
 @MainActor
 @Observable
 final class MacShell {
-    /// The main window's shell, for the menu bar commands.
+    /// The open main window's shell (nil while it is closed), for the menu bar commands and the menu bar player.
     static var current: MacShell?
+
+    /// A side panel to open when the main window next appears, asked for while it was closed (menu bar player).
+    static var pendingSidePanel: MacSidePanel?
 
     /// The selected item of each source, so switching source returns to where you were.
     private var selections: [AppSource: MacSidebarItem] = [:]
@@ -203,6 +206,12 @@ final class MacShell {
     func focusSearch() {
         if self.selection != .search { self.selection = .search }
         self.searchFocusRequest += 1
+    }
+
+    /// Opens a side panel and leaves it open if it already is (unlike `toggle(_:)`).
+    func show(_ panel: MacSidePanel) {
+        guard self.sidePanel != panel else { return }
+        withAnimation(.easeInOut(duration: 0.25)) { self.sidePanel = panel }
     }
 
     func toggle(_ panel: MacSidePanel) {
