@@ -3,19 +3,6 @@ import Foundation
 // MARK: - Search Response Parser Test Fixtures
 
 extension SearchResponseParserTests {
-    static func loadFixture(_ name: String) throws -> [String: Any] {
-        guard let url = Bundle(for: FixtureBundleToken.self).url(forResource: name, withExtension: "json") else {
-            throw FixtureError.notFound(name)
-        }
-        let raw = try Data(contentsOf: url)
-        guard let fixture = try JSONSerialization.jsonObject(with: raw) as? [String: Any] else {
-            throw FixtureError.invalidJSON(name)
-        }
-        return fixture
-    }
-
-    enum FixtureError: Error { case notFound(String), invalidJSON(String) }
-
     static func makeLocalizedSemanticData() -> [String: Any] {
         [
             "contents": [

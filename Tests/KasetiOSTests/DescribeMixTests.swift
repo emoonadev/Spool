@@ -355,8 +355,7 @@ struct DescribeMixTests {
     }
 
     @Test func featuredPlaylistSearchParses() throws {
-        let url = try #require(Bundle(for: FixtureBundleToken.self).url(forResource: "search_featured_playlists", withExtension: "json"))
-        let data = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let data = try Fixture.json("search_featured_playlists")
         let playlists = SearchResponseParser.parse(data).playlists
         #expect(playlists.count == 3)
         #expect(playlists.allSatisfy { !$0.id.isEmpty })

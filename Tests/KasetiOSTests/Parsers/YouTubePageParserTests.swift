@@ -7,7 +7,7 @@ import Testing
 struct YouTubePageParserTests {
     @Test("Channel header reads name, handle, counts, description, avatar and banner")
     func channelHeader() throws {
-        let page = try #require(YouTubeChannelParser.parse(Self.fixture("youtube_channel"), channelId: "fallback"))
+        let page = try #require(YouTubeChannelParser.parse(Fixture.json("youtube_channel"), channelId: "fallback"))
         #expect(page.channel.channelId == "UCsampleChannel000000009")
         #expect(page.channel.name == "Sample Channel")
         #expect(page.channel.handle == "@samplechannel")
@@ -20,34 +20,34 @@ struct YouTubePageParserTests {
 
     @Test("The channel header reads the account's subscription")
     func channelSubscription() throws {
-        let page = try #require(YouTubeChannelParser.parse(Self.fixture("youtube_channel"), channelId: "fallback"))
+        let page = try #require(YouTubeChannelParser.parse(Fixture.json("youtube_channel"), channelId: "fallback"))
         #expect(page.isSubscribed == true)
     }
 
     @Test("Tabs are recognized by what their params encode, not by their localized title")
     func channelTabs() throws {
-        let page = try #require(YouTubeChannelParser.parse(Self.fixture("youtube_channel"), channelId: "fallback"))
+        let page = try #require(YouTubeChannelParser.parse(Fixture.json("youtube_channel"), channelId: "fallback"))
         #expect(page.tabParams[.videos] == "EgZ2aWRlb3PyBgQKAjoA")
         #expect(page.tabParams[.playlists] == "EglwbGF5bGlzdHPyBgoKCEIGCgIQaCIA")
     }
 
     @Test("The Videos tab is a grid with a next page")
     func channelVideos() throws {
-        let feed = try YouTubeFeedParser.parse(Self.fixture("youtube_channel"))
+        let feed = try YouTubeFeedParser.parse(Fixture.json("youtube_channel"))
         #expect(feed.videos.map(\.videoId) == ["vidChan0001", "vidChan0002"])
         #expect(feed.continuation == "fixture-channel-next")
     }
 
     @Test("The Playlists tab lists each playlist once")
     func channelPlaylists() throws {
-        let result = YouTubeChannelParser.playlists(try Self.fixture("youtube_channel_playlists"))
+        let result = YouTubeChannelParser.playlists(try Fixture.json("youtube_channel_playlists"))
         #expect(result.playlists.map(\.playlistId) == ["PLsampleList01", "PLsampleList02"])
         #expect(result.playlists.first?.title == "First list")
     }
 
     @Test("Playlist page reads title, owner, counts, description and videos")
     func playlist() throws {
-        let page = YouTubePlaylistParser.parse(try Self.fixture("youtube_playlist"), playlistId: "PLsampleList01")
+        let page = YouTubePlaylistParser.parse(try Fixture.json("youtube_playlist"), playlistId: "PLsampleList01")
         #expect(page.playlist.title == "Sample list")
         #expect(page.playlist.channelName == "Sample Channel")
         #expect(page.ownerId == "UCsampleChannel000000009")
@@ -61,7 +61,7 @@ struct YouTubePageParserTests {
 
     @Test("The playlist's next page comes from the newer continuation view model")
     func playlistContinuation() throws {
-        let page = YouTubePlaylistParser.parse(try Self.fixture("youtube_playlist"), playlistId: "PLsampleList01")
+        let page = YouTubePlaylistParser.parse(try Fixture.json("youtube_playlist"), playlistId: "PLsampleList01")
         #expect(page.continuation == "fixture-list-next")
     }
 
@@ -69,10 +69,5 @@ struct YouTubePageParserTests {
     func mixes() {
         #expect(YouTubePlaylist(playlistId: "RDsample", title: "Mix").isMix)
         #expect(!YouTubePlaylist(playlistId: "PLsample", title: "List").isMix)
-    }
-
-    private static func fixture(_ name: String) throws -> [String: Any] {
-        let url = try #require(Bundle(for: FixtureBundleToken.self).url(forResource: name, withExtension: "json"))
-        return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     }
 }

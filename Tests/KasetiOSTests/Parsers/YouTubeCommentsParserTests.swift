@@ -7,7 +7,7 @@ import Testing
 struct YouTubeCommentsParserTests {
     @Test("A comments page reads its header, the threads in order and the next page")
     func firstPage() throws {
-        let page = YouTubeCommentsParser.parse(try Self.fixture("youtube_comments"))
+        let page = YouTubeCommentsParser.parse(try Fixture.json("youtube_comments"))
         #expect(page.countText == "1,234 Comments")
         #expect(page.sorts.map(\.title) == ["Top", "Newest"])
         #expect(page.sorts.first?.isSelected == true)
@@ -18,7 +18,7 @@ struct YouTubeCommentsParserTests {
 
     @Test("A comment reads its author, text, date, likes and replies")
     func commentDetails() throws {
-        let page = YouTubeCommentsParser.parse(try Self.fixture("youtube_comments"))
+        let page = YouTubeCommentsParser.parse(try Fixture.json("youtube_comments"))
         let first = try #require(page.comments.first)
         #expect(first.author == "@first")
         #expect(first.text == "First comment")
@@ -35,7 +35,7 @@ struct YouTubeCommentsParserTests {
 
     @Test("Signed in: the comment box, each comment's actions, reply params and rating")
     func accountActions() throws {
-        let page = YouTubeCommentsParser.parse(try Self.fixture("youtube_comments"))
+        let page = YouTubeCommentsParser.parse(try Fixture.json("youtube_comments"))
         #expect(page.createCommentParams == "fixture-create")
         #expect(page.accountAvatarURL?.absoluteString == "https://yt3.ggpht.com/me=s88")
         let first = try #require(page.comments.first)
@@ -51,7 +51,7 @@ struct YouTubeCommentsParserTests {
 
     @Test("The account's own comment reads its edit params and delete action from its menu")
     func ownComment() throws {
-        let page = YouTubeCommentsParser.parse(try Self.fixture("youtube_comments"))
+        let page = YouTubeCommentsParser.parse(try Fixture.json("youtube_comments"))
         let own = try #require(page.comments.last)
         #expect(own.isOwn)
         #expect(own.editParams == "fixture-edit")
@@ -65,13 +65,13 @@ struct YouTubeCommentsParserTests {
 
     @Test("A posted comment is read from the create answer")
     func createdComment() throws {
-        let comment = YouTubeCommentsParser.createdComment(in: try Self.fixture("youtube_comment_replies"))
+        let comment = YouTubeCommentsParser.createdComment(in: try Fixture.json("youtube_comment_replies"))
         #expect(comment?.text == "A reply")
     }
 
     @Test("A replies page reads its replies and the Show more replies token")
     func replies() throws {
-        let page = YouTubeCommentsParser.parse(try Self.fixture("youtube_comment_replies"))
+        let page = YouTubeCommentsParser.parse(try Fixture.json("youtube_comment_replies"))
         #expect(page.comments.map(\.text) == ["A reply"])
         #expect(page.continuation == "fixture-replies-more")
     }
@@ -87,10 +87,5 @@ struct YouTubeCommentsParserTests {
             ]]],
         ]]
         #expect(YouTubeCommentsParser.entryToken(in: data) == "fixture-entry")
-    }
-
-    private static func fixture(_ name: String) throws -> [String: Any] {
-        let url = try #require(Bundle(for: FixtureBundleToken.self).url(forResource: name, withExtension: "json"))
-        return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     }
 }

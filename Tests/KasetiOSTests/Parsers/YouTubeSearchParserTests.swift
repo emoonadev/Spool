@@ -8,7 +8,7 @@ import Testing
 struct YouTubeSearchParserTests {
     @Test("Results keep YouTube's order, skip Shorts and duplicates, keep the next-page token")
     func results() throws {
-        let results = try YouTubeSearchParser.parse(Self.fixture("youtube_search"))
+        let results = try YouTubeSearchParser.parse(Fixture.json("youtube_search"))
         #expect(results.items.map(\.id) == [
             "playlist:PLsamplePlaylist02",
             "video:vidSearch01",
@@ -20,7 +20,7 @@ struct YouTubeSearchParserTests {
 
     @Test("A next page is read from the continuation command")
     func continuation() throws {
-        let page = try YouTubeSearchParser.parseContinuation(Self.fixture("youtube_search_continuation"))
+        let page = try YouTubeSearchParser.parseContinuation(Fixture.json("youtube_search_continuation"))
         #expect(page.items.map(\.id) == ["video:vidSearch03"])
         #expect(page.continuation == "fixture-search-next-2")
     }
@@ -42,10 +42,6 @@ struct YouTubeSearchParserTests {
         #expect(YouTubeSearchSuggestionsParser.parse("<!DOCTYPE html>").isEmpty)
     }
 
-    private static func fixture(_ name: String) throws -> [String: Any] {
-        let url = try #require(Bundle(for: FixtureBundleToken.self).url(forResource: name, withExtension: "json"))
-        return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
-    }
 }
 
 struct YouTubeSearchHistoryTests {
