@@ -30,7 +30,6 @@ struct MenuBarPlayerContentTests {
         #expect(now.title == nil)
         #expect(now.subtitle == .idleHint)
         #expect(now.artworkURL == nil)
-        #expect(!now.isTimelineActive)
     }
 
     @Test func playingTrackShowsItsDetails() {
@@ -39,7 +38,6 @@ struct MenuBarPlayerContentTests {
         #expect(now.title == "Song")
         #expect(now.subtitle == .text("Artist"))
         #expect(now.artworkURL == URL(string: "https://example.com/a.jpg"))
-        #expect(now.isTimelineActive)
     }
 
     @Test func missingArtistIsEmptyText() {
@@ -66,14 +64,6 @@ struct MenuBarPlayerContentTests {
         var state = playing()
         state.isMetadataCurrent = false
         #expect(MenuBarNowPlaying(state: state).artworkURL == nil)
-    }
-
-    @Test func unknownDurationDimsTimelineButKeepsArtwork() {
-        var state = playing()
-        state.duration = 0
-        let now = MenuBarNowPlaying(state: state)
-        #expect(!now.isTimelineActive)
-        #expect(now.artworkURL != nil)
     }
 
     // MARK: Up next, music

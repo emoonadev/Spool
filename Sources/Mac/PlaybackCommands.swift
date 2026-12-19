@@ -49,7 +49,7 @@ struct PlaybackCommands: Commands {
                 Task { await MacShell.current?.nowPlaying.toggleLike(videoId: videoId) }
             }
             .keyboardShortcut("l", modifiers: .command)
-            .disabled(self.player.state.videoId == nil || self.environment.auth.state != .signedIn)
+            .disabled(self.player.state.videoId == nil || self.environment.auth.state != .signedIn || MacShell.current == nil)
         }
 
         CommandGroup(after: .sidebar) {

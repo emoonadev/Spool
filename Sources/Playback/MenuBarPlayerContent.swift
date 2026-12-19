@@ -16,15 +16,12 @@ struct MenuBarNowPlaying: Equatable {
     let subtitle: Subtitle
     /// `nil` shows `MusicPlaceholder`: idle, changing track, or metadata of the previous track.
     let artworkURL: URL?
-    /// The lane is drawn at full opacity only when the duration is known (same rule as the bar).
-    let isTimelineActive: Bool
 
     init(state: PlaybackState) {
         self.isIdle = state.videoId == nil
         self.title = self.isIdle ? nil : (state.title ?? "")
         self.subtitle = self.isIdle ? .idleHint : (state.isAd ? .advertisement : .text(state.artist ?? ""))
         self.artworkURL = (self.isIdle || state.isChangingTrack || !state.isMetadataCurrent) ? nil : state.artworkURL
-        self.isTimelineActive = state.duration > 0
     }
 }
 
