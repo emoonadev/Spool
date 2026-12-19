@@ -39,12 +39,27 @@ enum LivePlayers {
             return results
         }
         // Without media, YouTube's bot check is the reason to look for before blaming the app.
-        let blocked = !started && page.isBotCheck
+        let botCheck = !started && page.isBotCheck
         let start = player.state.position
         try? await Task.sleep(for: .seconds(8))
         let advanced = player.state.position - start
-        add("playback", started && advanced > 4 ? .ok : (blocked ? .unknown : .broken),
-            blocked ? "bot check: \(page.playability)" : "started=\(started) advanced=\(Int(advanced))s \(page.playability)")
+        let state = player.state
+        // GitHub's Macs often have no audio output: the song loads and plays but its clock stays
+        // at 0, as in the YouTube check below. The iOS run covers the clock.
+        let clockStopped = Platform.isMac && !botCheck && !(started && advanced > 4) && state.videoId == self.videoId
+            && state.isPlaying && !state.isAd && state.position <= 1 && page.playability.hasPrefix("OK")
+        // Either way the page has no media to act on: checks that need it cannot conclude.
+        let blocked = botCheck || clockStopped
+        let detail = "started=\(started) playing=\(state.isPlaying) advanced=\(Int(advanced))s \(page.playability)"
+        if started, advanced > 4 {
+            add("playback", .ok, detail)
+        } else if botCheck {
+            add("playback", .unknown, "bot check: \(page.playability)")
+        } else if clockStopped {
+            add("playback", .unknown, "clock stopped (no audio output?) \(detail)")
+        } else {
+            add("playback", .broken, detail)
+        }
 
         // The queue and the player bar fill in after the track: poll before calling them missing.
         var health = await player.checkHealth()
@@ -81,7 +96,7 @@ enum LivePlayers {
 
     /// Every other command the app sends to the Music page, by its effect on the page's state.
     private static func musicControls(_ player: WebPlayer, blocked: Bool, add: (String, LiveStatus, String) -> Void) async {
-        // Without media (bot check), a command that has no effect proves nothing.
+        // Without media (bot check, or no audio on a Mac), a command that has no effect proves nothing.
         let failure: LiveStatus = blocked ? .unknown : .broken
         func effect(_ id: String, seconds: Int = 15, note: String? = nil, otherwise: LiveStatus? = nil, _ condition: () -> Bool) async {
             var done = false
