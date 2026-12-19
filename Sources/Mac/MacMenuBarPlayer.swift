@@ -10,6 +10,8 @@ struct MacMenuBarPlayer: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var isMoreHovering = false
 
     var body: some View {
         let isVideo = self.environment.isVideoActive
@@ -23,13 +25,15 @@ struct MacMenuBarPlayer: View {
                 Text("Advertisement")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: MacSeekLane.height, maxHeight: MacSeekLane.height)
             } else {
                 MacSeekLane(state: state)
             }
 
             MacTransportControls(state: state, isVideo: isVideo)
                 .frame(maxWidth: .infinity)
+                // The lane leaves about 8 pt empty under its bar; pull the transport row up to the 12 pt rhythm.
+                .padding(.top, -8)
                 .disabled(now.isIdle)
 
             self.volume
@@ -58,7 +62,7 @@ struct MacMenuBarPlayer: View {
         }
         let full = subtitle.isEmpty ? title : "\(title)\n\(subtitle)"
 
-        return Button { self.openMainWindow(presentsVideo: isVideo) } label: {
+        return Button { if !now.isIdle { self.openMainWindow(presentsVideo: isVideo) } } label: {
             HStack(spacing: 10) {
                 Group {
                     if isVideo {
@@ -89,10 +93,12 @@ struct MacMenuBarPlayer: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(now.isIdle)
         .help(full)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(now.isIdle ? Text("Not Playing") : Text("Now playing, \(title), \(subtitle)"))
+        .accessibilityLabel(
+            now.isIdle ? Text("Not Playing")
+                : subtitle.isEmpty ? Text("Now playing, \(title)") : Text("Now playing, \(title), \(subtitle)")
+        )
     }
 
     @ViewBuilder
@@ -109,7 +115,7 @@ struct MacMenuBarPlayer: View {
     private var volume: some View {
         let player = self.environment.player
         return HStack(spacing: 8) {
-            Image(systemName: MacPlayerFormat.volumeIcon(player.volume))
+            Image(systemName: "speaker.fill")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .frame(width: 16)
@@ -154,13 +160,17 @@ struct MacMenuBarPlayer: View {
                         self.play(item)
                     }
                     .accessibilityLabel(item.subtitle.isEmpty ? item.title : "\(item.title), \(item.subtitle)")
-                    if case let .track(entry) = item {
-                        row.contextMenu {
-                            MacQueueEntryMenu(entry: entry, canRemove: entry.index > currentIndex)
+                    Group {
+                        if case let .track(entry) = item {
+                            row.contextMenu {
+                                MacQueueEntryMenu(entry: entry, canRemove: entry.index > currentIndex)
+                            }
+                        } else {
+                            row
                         }
-                    } else {
-                        row
                     }
+                    // The row pads itself by 8 pt for its hover fill; cancel it so the text sits at 16 pt.
+                    .padding(.horizontal, -8)
                 }
             }
 
@@ -203,7 +213,18 @@ struct MacMenuBarPlayer: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .frame(width: 28, height: 28)
+            .background {
+                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(
+                    MacControlFill.color(
+                        colorScheme: self.colorScheme, isHovering: self.isMoreHovering, isSelected: false, isEnabled: true
+                    )
+                )
+            }
+            .onHover { hovering in
+                withAnimation(.easeOut(duration: 0.12)) { self.isMoreHovering = hovering }
+            }
             .help("More")
+            .accessibilityLabel("More")
         }
     }
 

@@ -104,6 +104,16 @@
         }
       }
     },
+    "Now playing, %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cours de lecture, %@"
+          }
+        }
+      }
+    },
     "Now playing, %@, %@" : {
       "localizations" : {
         "fr" : {

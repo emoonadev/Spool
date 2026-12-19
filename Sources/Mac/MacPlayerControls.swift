@@ -39,6 +39,9 @@ struct MacSeekLane: View {
 
     let state: PlaybackState
 
+    /// The height of the lane, so a view that replaces it can keep the layout steady.
+    static let height: CGFloat = 30
+
     @State private var dragFraction: Double?
     @State private var pendingSeek: (target: TimeInterval, until: Date)?
     @State private var isHovering = false
@@ -46,14 +49,14 @@ struct MacSeekLane: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { context in
             let duration = max(self.state.duration, 0)
-            let position = self.displayedPosition(at: context.date, duration: duration)
+            let position = duration > 0 ? self.displayedPosition(at: context.date, duration: duration) : 0
             let fraction = duration > 0 ? min(max(position / duration, 0), 1) : 0
 
             VStack(spacing: 6) {
                 HStack(spacing: 8) {
                     Text(MacPlayerFormat.time(position))
                     Spacer(minLength: 8)
-                    Text("-" + MacPlayerFormat.time(max(0, duration - position)))
+                    Text(duration > 0 ? "-" + MacPlayerFormat.time(max(0, duration - position)) : MacPlayerFormat.time(0))
                 }
                 .font(.system(size: 11))
                 .monospacedDigit()
@@ -96,7 +99,7 @@ struct MacSeekLane: View {
                 }
                 .frame(height: 12)
             }
-            .frame(height: 30)
+            .frame(height: Self.height)
         }
         .padding(.horizontal, 4)
         .opacity(self.state.duration > 0 ? 1 : 0.5)
