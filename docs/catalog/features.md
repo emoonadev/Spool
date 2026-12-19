@@ -122,6 +122,7 @@
 - `AccountSettingsSections` (struct) | Features/Settings/SettingsView.swift | Google accounts, the YouTube channel of the active one, and sign out. | #feature
 - `ContentLanguageSettingsSection` (struct) | Features/Settings/SettingsView.swift | Settings section to pick the content language for titles and shelves returned by YouTube Music. | #feature
 - `DeveloperSettingsLinkSection` (struct) | Features/Settings/SettingsView.swift | Link to the developer tools, with the number of failing player checks. | #feature
+- `MenuBarSettingsSection` (struct) | Features/Settings/SettingsView.swift | macOS only: shows or hides the player in the menu bar. | #feature
 - `NewReleasesSettingsSection` (struct) | Features/Settings/SettingsView.swift | Settings section to toggle new-release notifications, run a manual check and show its last result. | #feature
 - `PlaybackSettingsSections` (struct) | Features/Settings/SettingsView.swift | Audio quality, ads, data saver and the bad-network options. | #feature
 - `RecapSettingsSection` (struct) | Features/Settings/SettingsView.swift | Settings section for the listening recap: iCloud Drive sync folder, sync now, stop syncing and play count. | #feature

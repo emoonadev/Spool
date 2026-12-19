@@ -261,9 +261,6 @@ private struct MacProgressSection: View {
     let state: PlaybackState
     var isVideo = false
 
-    @State private var dragFraction: Double?
-    @State private var pendingSeek: (target: TimeInterval, until: Date)?
-    @State private var isHovering = false
     @State private var isVolumePresented = false
 
     var body: some View {
@@ -274,7 +271,7 @@ private struct MacProgressSection: View {
                     .foregroundStyle(.secondary)
                     .padding(.top, 34)
             } else {
-                self.lane.padding(.top, 18)
+                MacSeekLane(state: self.state).padding(.top, 18)
             }
             self.controls.padding(.top, 2)
         }
@@ -283,63 +280,15 @@ private struct MacProgressSection: View {
 
     private var controls: some View {
         let player = self.environment.player
-        let hasTrack = self.state.videoId != nil
         return HStack(spacing: 6) {
             AirPlayRouteButton()
                 .frame(width: 28, height: 28)
                 .help("AirPlay")
 
-            if self.isVideo {
-                MacBarIconButton(label: "Skip back 10 seconds") { self.environment.seek(by: -YouTubePlayer.skipInterval) } icon: {
-                    Image(systemName: "gobackward.10").font(.system(size: 14))
-                }
-                .disabled(self.state.duration <= 0 || self.state.isAd)
-            } else {
-                MacBarIconButton(label: "Shuffle", isSelected: self.state.isShuffleEnabled) {
-                    player.toggleShuffle()
-                } icon: {
-                    Image(systemName: "shuffle")
-                        .font(.system(size: 14))
-                        .foregroundStyle(self.state.isShuffleEnabled ? Color.brand : .primary)
-                }
-                .disabled(!hasTrack)
-            }
-
-            MacBarIconButton(label: "Previous") { self.environment.skipToPrevious() } icon: {
-                Image(systemName: "backward.fill").font(.system(size: 13))
-            }
-            .disabled(!hasTrack)
-
-            MacBarIconButton(label: self.state.isPlaying ? "Pause" : "Play") { self.environment.togglePlayback() } icon: {
-                Image(systemName: self.state.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 18))
-                    .contentTransition(.symbolEffect(.replace))
-            }
-
-            MacBarIconButton(label: "Next") { self.environment.skipToNext() } icon: {
-                Image(systemName: "forward.fill").font(.system(size: 13))
-            }
-            .disabled(!hasTrack || (self.isVideo && self.environment.youtubeWatch.nextVideo == nil))
-
-            if self.isVideo {
-                MacBarIconButton(label: "Skip forward 10 seconds") { self.environment.seek(by: YouTubePlayer.skipInterval) } icon: {
-                    Image(systemName: "goforward.10").font(.system(size: 14))
-                }
-                .disabled(self.state.duration <= 0 || self.state.isAd)
-            } else {
-                MacBarIconButton(label: "Repeat", isSelected: self.state.repeatMode != .off) {
-                    player.cycleRepeat()
-                } icon: {
-                    Image(systemName: self.state.repeatMode == .one ? "repeat.1" : "repeat")
-                        .font(.system(size: 14))
-                        .foregroundStyle(self.state.repeatMode == .off ? .primary : Color.brand)
-                        .contentTransition(.symbolEffect(.replace))
-                }
-                .disabled(!hasTrack)
-            }
+            MacTransportControls(state: self.state, isVideo: self.isVideo)
 
             MacBarIconButton(label: "Volume") { self.isVolumePresented.toggle() } icon: {
-                Image(systemName: Self.volumeIcon(player.volume))
+                Image(systemName: MacPlayerFormat.volumeIcon(player.volume))
                     .font(.system(size: 14))
                     .contentTransition(.symbolEffect(.replace))
             }
@@ -347,93 +296,6 @@ private struct MacProgressSection: View {
                 MacVolumePopover()
             }
         }
-    }
-
-    private var lane: some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { context in
-            let duration = max(self.state.duration, 0)
-            let position = self.displayedPosition(at: context.date, duration: duration)
-            let fraction = duration > 0 ? min(max(position / duration, 0), 1) : 0
-
-            VStack(spacing: 6) {
-                HStack(spacing: 8) {
-                    Text(Self.format(position))
-                    Spacer(minLength: 8)
-                    Text("-" + Self.format(max(0, duration - position)))
-                }
-                .font(.system(size: 11))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .frame(height: 12)
-
-                GeometryReader { proxy in
-                    let width = proxy.size.width
-                    let thumb: CGFloat = self.dragFraction != nil ? 12 : (self.isHovering ? 10 : 0)
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.primary.opacity(0.14))
-                        Capsule().fill(Color.brand).frame(width: max(width * fraction, 0))
-                        Circle()
-                            .fill(Color.brand)
-                            .frame(width: thumb, height: thumb)
-                            .offset(x: width * fraction - thumb / 2)
-                            .opacity(thumb > 0 ? 1 : 0)
-                    }
-                    .frame(height: 4)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .contentShape(Rectangle().inset(by: -6))
-                    .onHover { hovering in
-                        withAnimation(.easeOut(duration: 0.12)) { self.isHovering = hovering && duration > 0 }
-                    }
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { value in
-                                guard duration > 0 else { return }
-                                self.dragFraction = min(max(value.location.x / width, 0), 1)
-                            }
-                            .onEnded { value in
-                                guard duration > 0 else { return }
-                                let target = min(max(value.location.x / width, 0), 1) * duration
-                                self.dragFraction = nil
-                                self.pendingSeek = (target, Date().addingTimeInterval(3))
-                                self.environment.seek(to: target)
-                            }
-                    )
-                }
-                .frame(height: 12)
-            }
-            .frame(height: 30)
-        }
-        .padding(.horizontal, 4)
-        .opacity(self.state.duration > 0 ? 1 : 0.5)
-        .accessibilityElement()
-        .accessibilityLabel("Playback position")
-        .accessibilityValue("\(Self.format(self.state.displayedPosition())) of \(Self.format(self.state.duration))")
-    }
-
-    private func displayedPosition(at date: Date, duration: TimeInterval) -> TimeInterval {
-        if let dragFraction { return dragFraction * duration }
-        let live = self.state.displayedPosition(at: date)
-        if let pending = self.pendingSeek, date < pending.until, abs(live - pending.target) > 2 {
-            return pending.target
-        }
-        return live
-    }
-
-    static func volumeIcon(_ volume: Double) -> String {
-        switch volume {
-        case 0: "speaker.slash.fill"
-        case ..<0.34: "speaker.wave.1.fill"
-        case ..<0.67: "speaker.wave.2.fill"
-        default: "speaker.wave.3.fill"
-        }
-    }
-
-    static func format(_ seconds: TimeInterval) -> String {
-        let total = max(0, Int(seconds))
-        // Videos run past an hour.
-        if total >= 3600 { return String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60) }
-        return String(format: "%d:%02d", total / 60, total % 60)
     }
 }
 
@@ -444,7 +306,7 @@ private struct MacVolumePopover: View {
     var body: some View {
         let player = self.environment.player
         VStack(spacing: 10) {
-            Image(systemName: MacProgressSection.volumeIcon(player.volume))
+            Image(systemName: MacPlayerFormat.volumeIcon(player.volume))
                 .font(.system(size: 13))
                 .frame(width: 16, height: 16)
             Slider(
@@ -493,10 +355,9 @@ struct MacBarIconButton<Icon: View>: View {
     }
 
     private var fill: Color {
-        let base: Color = self.colorScheme == .dark ? .white : .black
-        if self.isHovering, self.isEnabled { return base.opacity(0.08) }
-        if self.isSelected { return base.opacity(0.06) }
-        return .clear
+        MacControlFill.color(
+            colorScheme: self.colorScheme, isHovering: self.isHovering, isSelected: self.isSelected, isEnabled: self.isEnabled
+        )
     }
 }
 

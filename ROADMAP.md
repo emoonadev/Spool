@@ -82,6 +82,8 @@ Legend: `[x]` shipped · `[ ]` planned.
       show of a podcast episode instead of searching its name
 - [x] My stats on artist pages (iOS and macOS): plays, minutes, first play and most played song
       from the listening recap's play log; new plays record the artist ids, older ones match by name
+- [x] macOS menu bar player: now playing, seek, transport, volume, the next five entries and a
+      way back to the main window, from an icon in the menu bar (Settings → General)
 - [ ] **Verify on device** (code shipped, not yet measured):
   - Siri phrases, the Shortcuts actions, the *Recognise Music* and alarm automations, and
     Visual Intelligence results: none could run in the simulator
@@ -108,6 +110,11 @@ Legend: `[x]` shipped · `[ ]` planned.
       album only, not lyrics; YouTube Music's own song search often finds a song from a lyric line
 - [ ] **Music for a set duration**: "45 min" builds a queue that fits the trip or the workout
 - [ ] ~~Offline / download of liked songs~~ not feasible: playback goes through the web player
+
+## macOS
+
+- [ ] **Menu bar player, next steps**: a Like button in the panel, an icon that changes while
+      playing, and media errors mirrored into `PlaybackState`
 
 ## iOS integration
 

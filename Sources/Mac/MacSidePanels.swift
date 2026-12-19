@@ -129,16 +129,31 @@ private struct MacQueuePanel: View {
             } else {
                 List {
                     ForEach(queue) { entry in
-                        self.row(entry, isUpNext: entry.index > currentIndex)
-                            .moveDisabled(entry.index <= currentIndex)
-                            .contextMenu {
-                                Button("Play") { player.playQueueEntry(at: entry.index) }
-                                if entry.index > currentIndex {
-                                    Button("Remove from Queue", role: .destructive) {
-                                        player.removeQueueEntry(at: entry.index)
-                                    }
+                        MacQueueRow(
+                            title: entry.title.isEmpty ? entry.videoId : entry.title,
+                            subtitle: entry.artist,
+                            isCurrent: entry.isCurrent,
+                            isDimmed: !(entry.index > currentIndex || entry.isCurrent)
+                        ) {
+                            player.playQueueEntry(at: entry.index)
+                        } leading: {
+                            Group {
+                                if entry.isCurrent {
+                                    EqualizerView(isAnimating: player.state.isPlaying)
+                                        .frame(height: 12)
+                                } else {
+                                    Text("\(entry.index + 1)")
+                                        .font(.system(size: 11).monospacedDigit())
+                                        .foregroundStyle(.tertiary)
                                 }
                             }
+                            .frame(width: 22)
+                        }
+                        .listRowBackground(Color.clear)
+                        .moveDisabled(entry.index <= currentIndex)
+                        .contextMenu {
+                            MacQueueEntryMenu(entry: entry, canRemove: entry.index > currentIndex)
+                        }
                     }
                     .onMove { source, destination in
                         guard let from = source.first else { return }
@@ -161,40 +176,5 @@ private struct MacQueuePanel: View {
                 }
             }
         }
-    }
-
-    private func row(_ entry: PlaybackState.QueueEntry, isUpNext: Bool) -> some View {
-        Button {
-            self.environment.player.playQueueEntry(at: entry.index)
-        } label: {
-            HStack(spacing: 10) {
-                Group {
-                    if entry.isCurrent {
-                        EqualizerView(isAnimating: self.environment.player.state.isPlaying)
-                            .frame(height: 12)
-                    } else {
-                        Text("\(entry.index + 1)")
-                            .font(.system(size: 11).monospacedDigit())
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-                .frame(width: 22)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.title.isEmpty ? entry.videoId : entry.title)
-                        .font(.system(size: 13, weight: entry.isCurrent ? .semibold : .regular))
-                        .lineLimit(1)
-                        .foregroundStyle(isUpNext || entry.isCurrent ? Color.primary : Color.secondary)
-                    if !entry.artist.isEmpty {
-                        Text(entry.artist).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.vertical, 3)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .listRowBackground(Color.clear)
     }
 }

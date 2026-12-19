@@ -154,6 +154,19 @@ struct TrackNotificationsSettingsSection: View {
         .task { await notifier.refreshAuthorization() }
     }
 }
+
+/// macOS only: shows or hides the player in the menu bar.
+struct MenuBarSettingsSection: View {
+    @AppStorage(MacMenuBarPlayer.storageKey) private var showsMenuBarPlayer = true
+
+    var body: some View {
+        Section {
+            Toggle("Show player in menu bar", isOn: self.$showsMenuBarPlayer)
+        } footer: {
+            Text("Control playback and see what's up next from the menu bar, even when the Spool window is closed.")
+        }
+    }
+}
 #endif
 
 // MARK: - New releases

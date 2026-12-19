@@ -9,6 +9,9 @@ struct KasetApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #endif
     @State private var environment = AppEnvironment.shared
+    #if os(macOS)
+    @AppStorage(MacMenuBarPlayer.storageKey) private var showsMenuBarPlayer = true
+    #endif
 
     var body: some Scene {
         let environment = self.environment
@@ -23,6 +26,13 @@ struct KasetApp: App {
             await environment.newReleases.runBackgroundCheck(client: environment.client, auth: environment.auth)
         }
         #else
+        let storedMenuBarPlayer = self.$showsMenuBarPlayer
+        // MenuBarExtra writes isInserted back on every status-item update, even unchanged; an
+        // @AppStorage write always invalidates the App, so pass only real changes through.
+        let menuBarPlayerInserted = Binding(
+            get: { storedMenuBarPlayer.wrappedValue },
+            set: { if storedMenuBarPlayer.wrappedValue != $0 { storedMenuBarPlayer.wrappedValue = $0 } }
+        )
         // One main window, like Kaset for macOS: closing it keeps the app (and the music) running.
         Window("Spool", id: "main") {
             RootView()
@@ -39,6 +49,13 @@ struct KasetApp: App {
                 .environment(environment)
                 .tint(Color.brand)
         }
+
+        MenuBarExtra("Spool", systemImage: "music.note", isInserted: menuBarPlayerInserted) {
+            MacMenuBarPlayer()
+                .environment(environment)
+                .tint(Color.brand)
+        }
+        .menuBarExtraStyle(.window)
         #endif
     }
 }
