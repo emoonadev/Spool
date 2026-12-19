@@ -80,7 +80,7 @@ enum YouTubeChannelParser {
         }
     }
 
-    /// Tab `params`, recognized by what they encode ("videos", "playlists"), since the titles
+    /// Tab `params`, recognized by what they encode ("videos", "shorts", "playlists"), since the titles
     /// are localized.
     private static func tabParams(of data: [String: Any]) -> [YouTubeChannelTab: String] {
         let tabs = ((data["contents"] as? [String: Any])?["twoColumnBrowseResultsRenderer"] as? [String: Any])?["tabs"]
@@ -92,6 +92,7 @@ enum YouTubeChannelParser {
             else { continue }
             let decoded = self.decoded(params)
             if decoded.contains("videos") { result[.videos] = params }
+            if decoded.contains("shorts") { result[.shorts] = params }
             if decoded.contains("playlists") { result[.playlists] = params }
         }
         return result

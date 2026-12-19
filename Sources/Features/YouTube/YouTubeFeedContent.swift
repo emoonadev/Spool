@@ -60,7 +60,7 @@ struct YouTubeFeedContent: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(self.shortsShelf) { short in
-                        Button { self.environment.openShorts(at: short) } label: { ShortCard(short: short) }
+                        Button { self.environment.openShorts(at: short) } label: { ShortCard(short: short, width: ShortCard.shelfWidth) }
                             .buttonStyle(.plain)
                     }
                 }
@@ -90,17 +90,20 @@ struct YouTubeFeedContent: View {
     }
 }
 
-/// A short in a shelf: 9:16 thumbnail with the title over it.
-private struct ShortCard: View {
-    static let width: CGFloat = Platform.isMac ? 180 : 160
+/// A short as a portrait card: 9:16 thumbnail with the title and views over it, fixed width in a shelf or the cell's width in a grid.
+struct ShortCard: View {
+    /// The card width in a horizontal shelf.
+    static let shelfWidth: CGFloat = Platform.isMac ? 180 : 160
 
     let short: YouTubeVideo
+    /// A fixed width (a shelf); `nil` takes the width offered (a grid cell).
+    var width: CGFloat?
 
     var body: some View {
         Color.black
             .overlay { ArtworkView(url: self.short.thumbnailURL) }
             .aspectRatio(9 / 16, contentMode: .fit)
-            .frame(width: Self.width)
+            .frame(width: self.width)
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(self.short.title)
@@ -118,5 +121,6 @@ private struct ShortCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
+            .contextMenu { YouTubeVideoContextMenu(video: self.short) }
     }
 }

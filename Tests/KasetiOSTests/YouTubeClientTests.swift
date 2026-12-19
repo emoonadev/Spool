@@ -188,6 +188,89 @@ struct YouTubeClientTests {
         await model.select(.playlists)
         #expect(StubURLProtocol.lastRequest == nil)
     }
+
+    // MARK: - Channel Shorts
+
+    private func shortIds(_ shorts: [YouTubeVideo]) -> [String] { shorts.map(\.videoId) }
+
+    @Test func channelShortsAsksForTheShortsTab() async throws {
+        StubURLProtocol.respond(status: 200, json: try Fixture.json("youtube_channel_shorts"))
+        let result = try await self.makeClient(signedIn: false).channelShorts(id: "UCsampleChannel000000009")
+
+        #expect(StubURLProtocol.lastBody?["params"] as? String == YouTubeChannelTab.shorts.defaultParams)
+        #expect(StubURLProtocol.lastBody?["browseId"] as? String == "UCsampleChannel000000009")
+        #expect(self.shortIds(result.shorts) == ["vidChanShort1", "vidChanShort2", "vidChanShort3"])
+        #expect(result.continuation == "fixture-channel-shorts-next")
+    }
+
+    @Test func channelShortsFailureCanBeRetried() async throws {
+        StubURLProtocol.respond(status: 404, json: [:])
+        let model = YouTubeChannelModel(channelId: "UCsampleChannel000000009", client: self.makeClient(signedIn: false))
+
+        await model.select(.shorts)
+        #expect(model.tab == .shorts)
+        guard case .failed? = model.shorts.phase else {
+            Issue.record("Expected a failed phase, got \(String(describing: model.shorts.phase))")
+            return
+        }
+
+        StubURLProtocol.respond(status: 200, json: try Fixture.json("youtube_channel_shorts"))
+        await model.loadShorts()
+        #expect(model.shorts.phase == .loaded)
+        #expect(self.shortIds(model.shorts.items) == ["vidChanShort1", "vidChanShort2", "vidChanShort3"])
+    }
+
+    @Test func channelShortsNextPageKeepsTheListOnFailure() async throws {
+        StubURLProtocol.respond(status: 200, json: try Fixture.json("youtube_channel_shorts"))
+        let model = YouTubeChannelModel(channelId: "UCsampleChannel000000009", client: self.makeClient(signedIn: false))
+        await model.select(.shorts)
+        let last = try #require(model.shorts.items.last)
+
+        StubURLProtocol.respond(status: 404, json: [:])
+        await model.loadMoreShorts(after: last)
+        #expect(self.shortIds(model.shorts.items) == ["vidChanShort1", "vidChanShort2", "vidChanShort3"])
+        #expect(model.shorts.continuation == "fixture-channel-shorts-next")
+
+        StubURLProtocol.respond(status: 200, json: try Fixture.json("youtube_channel_shorts_continuation"))
+        await model.loadMoreShorts(after: last)
+        #expect(self.shortIds(model.shorts.items) == ["vidChanShort1", "vidChanShort2", "vidChanShort3", "vidChanShort4"])
+        #expect(model.shorts.continuation == "fixture-channel-shorts-next-2")
+    }
+
+    private func shortsList() -> [YouTubeVideo] {
+        ["a", "b", "c"].map { YouTubeVideo(videoId: $0, title: "Short \($0)") }
+    }
+
+    @Test func givenShortsListNeverLoadsTheFeed() async {
+        StubURLProtocol.respond(status: 200, json: [:])
+        let shorts = self.shortsList()
+        let model = YouTubeShortsModel(client: self.makeClient(signedIn: false), shorts: shorts, startId: "b", continuation: "tok")
+
+        #expect(model.phase == .loaded)
+        #expect(model.startId == "b")
+        #expect(model.isGivenList)
+        await model.load(scope: "any", force: true)
+        #expect(StubURLProtocol.lastRequest == nil)
+        #expect(model.shorts == shorts)
+    }
+
+    @Test func givenShortsListPagesWithABrowseContinuation() async throws {
+        StubURLProtocol.respond(status: 200, json: try Fixture.json("youtube_channel_shorts_continuation"))
+        let shorts = self.shortsList()
+        let model = YouTubeShortsModel(client: self.makeClient(signedIn: false), shorts: shorts, startId: "a", continuation: "tok")
+
+        await model.loadMoreIfNeeded(after: try #require(shorts.last))
+
+        #expect(StubURLProtocol.lastRequest?.url?.path.hasSuffix("/browse") == true)
+        #expect(StubURLProtocol.lastBody?["continuation"] as? String == "tok")
+        #expect(self.shortIds(model.shorts) == ["a", "b", "c", "vidChanShort4", "vidChanShort3"])
+    }
+
+    @Test func feedShortsModelIsNotAGivenList() {
+        let model = YouTubeShortsModel(client: self.makeClient(signedIn: false))
+        #expect(!model.isGivenList)
+        #expect(model.startId == nil)
+    }
 }
 
 // MARK: - Network stub

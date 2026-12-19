@@ -29,6 +29,46 @@ struct YouTubePageParserTests {
         let page = try #require(YouTubeChannelParser.parse(Fixture.json("youtube_channel"), channelId: "fallback"))
         #expect(page.tabParams[.videos] == "EgZ2aWRlb3PyBgQKAjoA")
         #expect(page.tabParams[.playlists] == "EglwbGF5bGlzdHPyBgoKCEIGCgIQaCIA")
+        #expect(page.tabParams[.shorts] == nil)
+    }
+
+    @Test("The Shorts tab is recognized by its params")
+    func channelShortsTab() throws {
+        let page = try #require(YouTubeChannelParser.parse(Fixture.json("youtube_channel_shorts"), channelId: "fallback"))
+        #expect(page.tabParams[.shorts] == "EgZzaG9ydHPyBgUKA5oBAA%3D%3D")
+        #expect(page.tabParams[.videos] == "EgZ2aWRlb3PyBgQKAjoA")
+        #expect(page.tabParams[.playlists] != nil)
+    }
+
+    @Test("The Shorts tab is a grid of Shorts with a next page")
+    func channelShortsGrid() throws {
+        let feed = try YouTubeFeedParser.parse(Fixture.json("youtube_channel_shorts"))
+        #expect(feed.shorts.map(\.videoId) == ["vidChanShort1", "vidChanShort2", "vidChanShort3"])
+        #expect(feed.shorts.allSatisfy { $0.isShort })
+        #expect(feed.shorts.first?.title == "Channel short 1")
+        #expect(feed.shorts.first?.viewCountText == "1.2K views")
+        #expect(feed.videos.isEmpty)
+        #expect(feed.continuation == "fixture-channel-shorts-next")
+    }
+
+    @Test("A Shorts tab continuation appends Shorts")
+    func channelShortsContinuation() throws {
+        let page = try YouTubeFeedParser.parseContinuation(Fixture.json("youtube_channel_shorts_continuation"))
+        #expect(page.shorts.map(\.videoId) == ["vidChanShort4", "vidChanShort3"])
+        #expect(page.continuation == "fixture-channel-shorts-next-2")
+    }
+
+    @Test("Chips: Shorts shows only when the page has a Shorts tab, and the first existing tab is the default")
+    func channelChips() {
+        typealias Tab = YouTubeChannelTab
+        #expect(Tab.shown(for: [:]) == [.videos, .playlists])
+        #expect(Tab.initial(for: [:]) == .videos)
+        let all: [Tab: String] = [.videos: "v", .shorts: "s", .playlists: "p"]
+        #expect(Tab.shown(for: all) == [.videos, .shorts, .playlists])
+        #expect(Tab.initial(for: all) == .videos)
+        #expect(Tab.initial(for: [.shorts: "s", .playlists: "p"]) == .shorts)
+        #expect(Tab.initial(for: [.playlists: "p"]) == .playlists)
+        #expect(Tab.shown(for: [.videos: "v", .playlists: "p"]) == [.videos, .playlists])
     }
 
     @Test("The Videos tab is a grid with a next page")

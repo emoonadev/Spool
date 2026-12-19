@@ -22,6 +22,8 @@ final class YouTubeChannelModel {
     private(set) var phase: Phase = .loading
     var tab: YouTubeChannelTab = .videos
     private(set) var videos: YouTubeFeed = .empty
+    /// The Shorts tab.
+    private(set) var shorts = TabList<YouTubeVideo>()
     /// The Playlists tab.
     private(set) var playlists = TabList<YouTubePlaylist>()
     private(set) var isLoadingMore = false
@@ -49,6 +51,8 @@ final class YouTubeChannelModel {
             self.page = result.page
             self.videos = result.videos
             self.phase = result.page == nil ? .failed(String(localized: "This channel is not available.")) : .loaded
+            let initial = YouTubeChannelTab.initial(for: result.page?.tabParams ?? [:])
+            if result.page != nil, initial != .videos { await self.select(initial) }
         } catch {
             if !(error is CancellationError) { self.phase = .failed(error.localizedDescription) }
         }
@@ -66,6 +70,22 @@ final class YouTubeChannelModel {
         }
     }
 
+    /// Loads the Shorts tab's first page once; a failure offers a retry.
+    func loadShorts() async {
+        await self.loadFirstPage(\.shorts) {
+            let page = try await self.client.channelShorts(id: self.channelId, params: self.page?.tabParams[.shorts])
+            return (page.shorts, page.continuation)
+        }
+    }
+
+    /// The next page of Shorts once the last card appears; a failed page keeps the list and retries next time.
+    func loadMoreShorts(after short: YouTubeVideo) async {
+        await self.loadNextPage(\.shorts, after: short) { token in
+            let page = try await self.client.channelShortsContinuation(token)
+            return (page.shorts, page.continuation)
+        }
+    }
+
     /// Loads the Playlists tab's first page once; a failure offers a retry.
     func loadPlaylists() async {
         await self.loadFirstPage(\.playlists) {
@@ -77,7 +97,11 @@ final class YouTubeChannelModel {
     /// Shows a tab, loading its first page the first time.
     func select(_ tab: YouTubeChannelTab) async {
         self.tab = tab
-        if tab == .playlists { await self.loadPlaylists() }
+        switch tab {
+        case .videos: break
+        case .shorts: await self.loadShorts()
+        case .playlists: await self.loadPlaylists()
+        }
     }
 
     func loadMoreVideos(after video: YouTubeVideo) async {
@@ -134,7 +158,7 @@ final class YouTubeChannelModel {
     }
 }
 
-/// A channel: banner, avatar, name and counts, description, then its videos or playlists.
+/// A channel: banner, avatar, name and counts, description, then its videos, Shorts or playlists.
 struct YouTubeChannelView: View {
     @Environment(AppEnvironment.self) private var environment
     let channelId: String
@@ -180,8 +204,8 @@ struct YouTubeChannelView: View {
                     self.header(page)
                 }
                 HStack(spacing: 8) {
-                    ForEach(YouTubeChannelTab.allCases) { tab in
-                        FilterChip(title: tab == .videos ? "Videos" : "Playlists", isSelected: model.tab == tab) {
+                    ForEach(YouTubeChannelTab.shown(for: model.page?.tabParams ?? [:])) { tab in
+                        FilterChip(title: tab.title, isSelected: model.tab == tab) {
                             Task { await model.select(tab) }
                         }
                     }
@@ -190,6 +214,7 @@ struct YouTubeChannelView: View {
 
                 switch model.tab {
                 case .videos: self.videos(model)
+                case .shorts: self.shorts(model)
                 case .playlists: self.playlists(model)
                 }
                 if model.isLoadingMore {
@@ -313,6 +338,26 @@ struct YouTubeChannelView: View {
                     Button { self.environment.openVideo(video) } label: { VideoCard(video: video) }
                         .buttonStyle(.plain)
                         .task { await model.loadMoreVideos(after: video) }
+                }
+            }
+            .padding(.horizontal, AdaptiveLayout.horizontalPadding)
+        }
+    }
+
+    private func shorts(_ model: YouTubeChannelModel) -> some View {
+        self.tabContent(model.shorts, empty: "No Shorts yet.", systemImage: YouTubeSection.shorts.systemImage, retry: model.loadShorts) {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: AdaptiveLayout.gridMinimum), spacing: AdaptiveLayout.cardSpacing, alignment: .top)],
+                alignment: .leading, spacing: 16
+            ) {
+                ForEach(model.shorts.items) { short in
+                    NavigationLink(
+                        value: YouTubeRoute.shorts(model.shorts.items, startId: short.videoId, continuation: model.shorts.continuation)
+                    ) {
+                        ShortCard(short: short)
+                    }
+                    .buttonStyle(.plain)
+                    .task { await model.loadMoreShorts(after: short) }
                 }
             }
             .padding(.horizontal, AdaptiveLayout.horizontalPadding)
