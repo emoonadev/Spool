@@ -22,6 +22,30 @@ Verification captures, not part of the app. This branch can be deleted at any ti
 
 <img src="ios-c-08-playlists.png" width="300">
 
+**ios-r2-01-shorts-scrolled.png**
+
+<img src="ios-r2-01-shorts-scrolled.png" width="300">
+
+**ios-r2-02-pager.png**
+
+<img src="ios-r2-02-pager.png" width="300">
+
+**ios-r2-03-back-shorts.png**
+
+<img src="ios-r2-03-back-shorts.png" width="300">
+
+**ios-r2-04-playlists-back.png**
+
+<img src="ios-r2-04-playlists-back.png" width="300">
+
+**ios-r2-05-playlist-scrolled.png**
+
+<img src="ios-r2-05-playlist-scrolled.png" width="300">
+
+**ios-r2-06-playlist-back-from-channel.png**
+
+<img src="ios-r2-06-playlist-back-from-channel.png" width="300">
+
 **mac-02-grid.png**
 
 <img src="mac-02-grid.png" width="300">
@@ -41,3 +65,27 @@ Verification captures, not part of the app. This branch can be deleted at any ti
 **mac-06-playlists.png**
 
 <img src="mac-06-playlists.png" width="300">
+
+**mac-r2-01-shorts-scrolled.png**
+
+<img src="mac-r2-01-shorts-scrolled.png" width="300">
+
+**mac-r2-02-pager.png**
+
+<img src="mac-r2-02-pager.png" width="300">
+
+**mac-r2-03-back-shorts.png**
+
+<img src="mac-r2-03-back-shorts.png" width="300">
+
+**mac-r2-04-playlists-back.png**
+
+<img src="mac-r2-04-playlists-back.png" width="300">
+
+**mac-r2-05-playlist-scrolled.png**
+
+<img src="mac-r2-05-playlist-scrolled.png" width="300">
+
+**mac-r2-06-playlist-back-from-channel.png**
+
+<img src="mac-r2-06-playlist-back-from-channel.png" width="300">
