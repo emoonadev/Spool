@@ -8,11 +8,14 @@
 - `AppEnvironment.accountAvatarURL` (var) | App/AppEnvironment.swift | Photo of the selected account, for the navigation bar button. | #app #state
 - `AppEnvironment.accountName` (var) | App/AppEnvironment.swift | Name of the selected account (macOS sidebar footer). | #app #state
 - `AppEnvironment.accountRevision` (var) | App/AppEnvironment.swift | Bumped after every switch of Google account or channel, so screens showing personal content (and the account pickers) reload. | #app #state
+- `AppEnvironment.activateShortsPager(_:)` (func) | App/AppEnvironment.swift | Makes `pager` the one that is on screen. | #app #state
 - `AppEnvironment.ActiveMedia` (enum) | App/AppEnvironment.swift | Which engine played last: it owns Now Playing, the lock screen and the media keys. | #app
+- `AppEnvironment.activeShortsPager` (var) | App/AppEnvironment.swift | The pager (by its model) that is on screen and plays its short, `nil` when none is: the Shorts section's and a channel's can both exist, and the one that appears last owns playback. | #app #state
 - `AppEnvironment.addAccount()` (func) | App/AppEnvironment.swift | Signs in to another Google account, kept alongside the existing ones. | #app #state
 - `AppEnvironment.addToPlaylistSource` (var) | App/AppEnvironment.swift | The song, playlist or album "Add to Playlist…" was asked for: the screen in front shows the sheet (`addToPlaylistSheet`). | #app #state
 - `AppEnvironment.contentScope` (var) | App/AppEnvironment.swift | Who the API currently answers for: changes on sign-in, sign-out and account switches. | #app #state
 - `AppEnvironment.currentVideo` (var) | App/AppEnvironment.swift | The playing video, with the details the page or the watch page know. | #app #state
+- `AppEnvironment.deactivateShortsPager(_:)` (func) | App/AppEnvironment.swift | Clears the active pager if it is still `pager`; `false` when another pager took over and nothing was cleared. | #app #state
 - `AppEnvironment.handleOpenURL(_:)` (func) | App/AppEnvironment.swift | A URL handed to the app (`spool://`): opened when it is a YouTube link. | #app #state
 - `AppEnvironment.isLoginPresented` (var) | App/AppEnvironment.swift | Presents the sign-in sheet. | #app #state
 - `AppEnvironment.isNowPlayingPresented` (var) | App/AppEnvironment.swift | Full-screen Now Playing. | #app #state

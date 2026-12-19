@@ -133,13 +133,15 @@
 - `VideoCard` (struct) | Features/YouTube/VideoCard.swift | A YouTube video in a feed: 16:9 thumbnail with its duration or live badge and the watched progress, then the title, the channel and the view count with the date. | #feature #youtube #view
 - `YouTubeChannelModel` (class) | Features/YouTube/YouTubeChannelView.swift | A channel page's data: its header, and each tab loaded the first time it is shown. | #feature #youtube #state
 - `YouTubeChannelModel.Phase` (enum) | Features/YouTube/YouTubeChannelView.swift | Load state of the YouTube channel model: loading, loaded, or failed with a message. | #feature #youtube
-- `YouTubeChannelView` (struct) | Features/YouTube/YouTubeChannelView.swift | A channel: banner, avatar, name and counts, description, then its videos or playlists. | #feature #youtube #view
+- `YouTubeChannelModel.TabList` (struct) | Features/YouTube/YouTubeChannelView.swift | A tab's list: its first page loads the first time the tab is shown, then more pages as the last item appears. | #feature #youtube
+- `YouTubeChannelView` (struct) | Features/YouTube/YouTubeChannelView.swift | A channel: banner, avatar, name and counts, description, then its videos, Shorts or playlists. | #feature #youtube #view
 - `YouTubePlaylistLink` (struct) | Features/YouTube/YouTubeChannelView.swift | A playlist row that opens the playlist page (a mix plays instead: it has no page). | #feature #youtube
 - `YouTubeCommentsModel` (class) | Features/YouTube/YouTubeCommentsModel.swift | The comments of one video: the first page as soon as the watch screen asks, the next pages on scroll, a sort, and each thread's replies on demand. | #feature #youtube #state
 - `YouTubeCommentsModel.Phase` (enum) | Features/YouTube/YouTubeCommentsModel.swift | Load state of the YouTube comments model: idle, loading, loaded, or failed with a message. | #feature #youtube
 - `YouTubeCommentsModel.Replies` (struct) | Features/YouTube/YouTubeCommentsModel.swift | A thread's replies, loaded when it is opened. | #feature #youtube
 - `YouTubeCommentsCard` (struct) | Features/YouTube/YouTubeCommentsViews.swift | The comments entry on the watch screen: the count and the top comment; a tap opens them all. | #feature #youtube #view
 - `YouTubeCommentsSheet` (struct) | Features/YouTube/YouTubeCommentsViews.swift | All the comments, with the sort and each thread's replies. | #feature #youtube #view
+- `ShortCard` (struct) | Features/YouTube/YouTubeFeedContent.swift | A short as a portrait card: 9:16 thumbnail with the title and views over it, fixed width in a shelf or the cell's width in a grid. | #feature #youtube #view
 - `YouTubeFeedContent` (struct) | Features/YouTube/YouTubeFeedContent.swift | A feed in response order: loose videos as an adaptive grid, titled shelves as horizontal rows. | #feature #youtube
 - `YouTubeHomeModel` (class) | Features/YouTube/YouTubeHomeModel.swift | The YouTube home: the personal feed with its topic chips, or the public destinations when there is no personal feed (a guest, or an account without history). | #feature #youtube #state
 - `YouTubeHomeModel.Chip` (enum) | Features/YouTube/YouTubeHomeModel.swift | A filter chip on the YouTube home feed: All, a topic chip, or a YouTube destination, with its id and title. | #feature #youtube
@@ -173,7 +175,7 @@
 - `YouTubeSearchView` (struct) | Features/YouTube/YouTubeSearchView.swift | YouTube search: recent searches until something is searched, then the results with their filters. | #feature #youtube #view
 - `YouTubeSection` (enum) | Features/YouTube/YouTubeSection.swift | Top-level YouTube destinations: the iOS tabs and the macOS sidebar rows. | #feature #youtube
 - `YouTubeSectionView` (struct) | Features/YouTube/YouTubeSectionView.swift | Root content of a YouTube section. | #feature #youtube #view
-- `YouTubeShortsModel` (class) | Features/YouTube/YouTubeShortsView.swift | The Shorts to swipe through: loaded once and kept, with more fetched near the end. | #feature #youtube #state
+- `YouTubeShortsModel` (class) | Features/YouTube/YouTubeShortsView.swift | The Shorts to swipe through: the Shorts feed (loaded once and kept) or a given list such as a channel's, with more fetched near the end. | #feature #youtube #state
 - `YouTubeShortsModel.Phase` (enum) | Features/YouTube/YouTubeShortsView.swift | Load state of the YouTube Shorts feed model: idle, loading, loaded, or failed with a message. | #feature #youtube
 - `YouTubeShortsView` (struct) | Features/YouTube/YouTubeShortsView.swift | A vertical pager that plays one short at a time: swipe (or scroll) to the next, tap to pause. | #feature #youtube #view
 - `YouTubeExploreModel` (class) | Features/YouTube/YouTubeSubscriptionsModel.swift | Explore: the public destination feeds (News, Sports, …), each loaded the first time it is shown and kept. | #feature #youtube #state

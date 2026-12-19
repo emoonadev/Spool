@@ -7,7 +7,7 @@ import Testing
 struct YouTubeGuideParserTests {
     @Test("Subscriptions come from their own section, in order, with the folded ones and no duplicates")
     func subscriptionsInOrder() throws {
-        let subscriptions = YouTubeGuideParser.subscriptions(try Self.fixture())
+        let subscriptions = YouTubeGuideParser.subscriptions(try Fixture.json("youtube_guide"))
         #expect(subscriptions.map(\.channel.channelId) == [
             "UCsampleChannel000000001", "UCsampleChannel000000002", "UCsampleChannel000000003",
         ])
@@ -16,7 +16,7 @@ struct YouTubeGuideParserTests {
 
     @Test("Entries read the new-content dot, the live badge, the handle and a larger avatar")
     func subscriptionDetails() throws {
-        let subscriptions = YouTubeGuideParser.subscriptions(try Self.fixture())
+        let subscriptions = YouTubeGuideParser.subscriptions(try Fixture.json("youtube_guide"))
         let first = try #require(subscriptions.first)
         #expect(first.hasNewContent)
         #expect(!first.isLive)
@@ -32,10 +32,5 @@ struct YouTubeGuideParserTests {
     func guestGuide() {
         let guide: [String: Any] = ["items": [["guideSectionRenderer": ["items": []]]]]
         #expect(YouTubeGuideParser.subscriptions(guide).isEmpty)
-    }
-
-    private static func fixture() throws -> [String: Any] {
-        let url = try #require(Bundle(for: FixtureBundleToken.self).url(forResource: "youtube_guide", withExtension: "json"))
-        return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     }
 }

@@ -13,11 +13,11 @@ Descriptions come from `///` doc comments; give every new non-private type one.
 | --- | --- | --- |
 | [api](api.md) | InnerTube clients and requests | 19 |
 | [parsers](parsers.md) | InnerTube JSON parsers | 35 |
-| [models](models.md) | Models | 76 |
+| [models](models.md) | Models | 77 |
 | [playback](playback.md) | Playback engines and state | 39 |
-| [app](app.md) | App entry, environment, platform helpers | 102 |
-| [ui](ui.md) | Shared UI components and SwiftUI extensions | 42 |
-| [features](features.md) | Feature screens | 188 |
+| [app](app.md) | App entry, environment, platform helpers | 105 |
+| [ui](ui.md) | Shared UI components and SwiftUI extensions | 44 |
+| [features](features.md) | Feature screens | 190 |
 | [mac](mac.md) | macOS shell | 25 |
 | [foundation](foundation.md) | Extensions on Foundation and other external types | 1 |
 

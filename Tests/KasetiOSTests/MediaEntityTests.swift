@@ -10,9 +10,7 @@ struct MediaEntityTests {
     }
 
     @Test func searchSongMapsToPlayableSong() throws {
-        let data: [String: Any] = try JSONSerialization.jsonObject(
-            with: Data(contentsOf: #require(Bundle(for: FixtureBundleToken.self).url(forResource: "search_response", withExtension: "json")))
-        ) as? [String: Any] ?? [:]
+        let data = try Fixture.json("search_response")
         let response = SearchResponseParser.parse(data)
         let song = try #require(response.songs.first)
         let entity = MediaEntity(SearchResultItem.song(song))

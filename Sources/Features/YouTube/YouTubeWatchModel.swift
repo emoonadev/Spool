@@ -122,8 +122,7 @@ final class YouTubeWatchModel {
         guard let more = try? await self.client.relatedContinuation(token),
               self.details?.videoId == details.videoId
         else { return }
-        let known = Set(details.related.map(\.videoId))
-        self.details?.related += more.videos.filter { !known.contains($0.videoId) && $0.videoId != details.videoId }
+        self.details?.related += details.related.unseen(in: more.videos).filter { $0.videoId != details.videoId }
         self.details?.relatedContinuation = more.continuation
     }
 

@@ -1,0 +1,127 @@
+{
+ "onResponseReceivedActions": [
+  {
+   "appendContinuationItemsAction": {
+    "continuationItems": [
+     {
+      "richItemRenderer": {
+       "content": {
+        "shortsLockupViewModel": {
+         "entityId": "shorts-shelf-item-vidChanShort4",
+         "onTap": {
+          "innertubeCommand": {
+           "commandMetadata": {
+            "webCommandMetadata": {
+             "url": "/shorts/vidChanShort4"
+            }
+           },
+           "reelWatchEndpoint": {
+            "videoId": "vidChanShort4",
+            "thumbnail": {
+             "thumbnails": [
+              {
+               "url": "https://i.ytimg.com/vi/vidChanShort4/hqdefault.jpg",
+               "width": 1080,
+               "height": 1920
+              }
+             ],
+             "isOriginalAspectRatio": true
+            }
+           }
+          }
+         },
+         "indexInCollection": 3,
+         "overlayMetadata": {
+          "primaryText": {
+           "content": "Channel short 4"
+          },
+          "secondaryText": {
+           "content": "1.2K views"
+          }
+         },
+         "thumbnailViewModel": {
+          "thumbnailViewModel": {
+           "image": {
+            "sources": [
+             {
+              "url": "https://i.ytimg.com/vi/vidChanShort4/hqdefault.jpg",
+              "width": 405,
+              "height": 720
+             }
+            ]
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "richItemRenderer": {
+       "content": {
+        "shortsLockupViewModel": {
+         "entityId": "shorts-shelf-item-vidChanShort3",
+         "onTap": {
+          "innertubeCommand": {
+           "commandMetadata": {
+            "webCommandMetadata": {
+             "url": "/shorts/vidChanShort3"
+            }
+           },
+           "reelWatchEndpoint": {
+            "videoId": "vidChanShort3",
+            "thumbnail": {
+             "thumbnails": [
+              {
+               "url": "https://i.ytimg.com/vi/vidChanShort3/hqdefault.jpg",
+               "width": 1080,
+               "height": 1920
+              }
+             ],
+             "isOriginalAspectRatio": true
+            }
+           }
+          }
+         },
+         "indexInCollection": 2,
+         "overlayMetadata": {
+          "primaryText": {
+           "content": "Channel short 3"
+          },
+          "secondaryText": {
+           "content": "1.2K views"
+          }
+         },
+         "thumbnailViewModel": {
+          "thumbnailViewModel": {
+           "image": {
+            "sources": [
+             {
+              "url": "https://i.ytimg.com/vi/vidChanShort3/hqdefault.jpg",
+              "width": 405,
+              "height": 720
+             }
+            ]
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "continuationItemRenderer": {
+       "trigger": "CONTINUATION_TRIGGER_ON_ITEM_SHOWN",
+       "continuationEndpoint": {
+        "continuationCommand": {
+         "token": "fixture-channel-shorts-next-2",
+         "request": "CONTINUATION_REQUEST_TYPE_BROWSE"
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

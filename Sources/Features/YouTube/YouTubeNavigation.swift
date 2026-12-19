@@ -15,6 +15,8 @@ extension View {
                 YouTubeExploreRoute()
             case .history:
                 YouTubeHistoryRoute()
+            case let .shorts(shorts, startId, continuation):
+                YouTubeShortsRoute(shorts: shorts, startId: startId, continuation: continuation)
             }
         }
     }
@@ -113,5 +115,29 @@ private struct YouTubeHistoryRoute: View {
         YouTubeHistoryView(model: self.environment.youtubeHistory)
             .navigationTitle(YouTubeSection.history.title)
             .inlineNavigationTitle()
+    }
+}
+
+/// A channel's Shorts in the pager, pushed on the stack the channel is on.
+private struct YouTubeShortsRoute: View {
+    @Environment(AppEnvironment.self) private var environment
+    let shorts: [YouTubeVideo]
+    let startId: String
+    let continuation: String?
+    @State private var model: YouTubeShortsModel?
+
+    var body: some View {
+        Group {
+            if let model { YouTubeShortsView(model: model) } else { Color.black }
+        }
+        .navigationTitle(YouTubeSection.shorts.title)
+        .inlineNavigationTitle()
+        .onAppear {
+            if self.model == nil {
+                self.model = YouTubeShortsModel(
+                    client: self.environment.youtube, shorts: self.shorts, startId: self.startId, continuation: self.continuation
+                )
+            }
+        }
     }
 }

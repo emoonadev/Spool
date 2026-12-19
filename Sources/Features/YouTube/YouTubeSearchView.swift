@@ -148,13 +148,26 @@ struct YouTubeSearchView: View {
 
 /// A capsule filter, filled when selected (Home chips, search filters).
 struct FilterChip: View {
-    let title: LocalizedStringKey
+    private let title: Text
     let isSelected: Bool
     let action: () -> Void
 
+    init(title: LocalizedStringKey, isSelected: Bool, action: @escaping () -> Void) {
+        self.title = Text(title)
+        self.isSelected = isSelected
+        self.action = action
+    }
+
+    /// A chip titled with a localized resource, translated once (a model's title, not a lookup key).
+    init(title: LocalizedStringResource, isSelected: Bool, action: @escaping () -> Void) {
+        self.title = Text(title)
+        self.isSelected = isSelected
+        self.action = action
+    }
+
     var body: some View {
         Button(action: self.action) {
-            Text(self.title)
+            self.title
                 .font(.subheadline.weight(.medium))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)

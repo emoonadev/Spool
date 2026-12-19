@@ -4,24 +4,51 @@ import SwiftUI
 /// A channel page's data: its header, and each tab loaded the first time it is shown.
 @MainActor
 @Observable
-final class YouTubeChannelModel {
+final class YouTubeChannelModel: PageModelLoading {
     enum Phase: Equatable { case loading, loaded, failed(String) }
+
+    /// A tab's list: its first page loads the first time the tab is shown, then more pages as the last item appears.
+    struct TabList<Item: Identifiable> {
+        /// The items loaded so far.
+        var items: [Item] = []
+        /// The token of the next page, `nil` at the end.
+        var continuation: String?
+        /// `nil` until the tab is first asked for; a cancelled load goes back to `nil`.
+        var phase: Phase?
+        /// A next page is being fetched; paging on another tab is not blocked by it.
+        var isLoadingMore = false
+    }
 
     let channelId: String
     private(set) var page: YouTubeChannelPage?
     private(set) var phase: Phase = .loading
     var tab: YouTubeChannelTab = .videos
     private(set) var videos: YouTubeFeed = .empty
-    private(set) var playlists: [YouTubePlaylist] = []
-    private(set) var playlistsContinuation: String?
-    private(set) var hasLoadedPlaylists = false
-    private(set) var isLoadingMore = false
+    /// The Shorts tab.
+    private(set) var shorts = TabList<YouTubeVideo>()
+    /// The Playlists tab.
+    private(set) var playlists = TabList<YouTubePlaylist>()
+    private var isLoadingMoreVideos = false
+
+    /// A next page of the selected tab is being fetched.
+    var isLoadingMore: Bool {
+        switch self.tab {
+        case .videos: self.isLoadingMoreVideos
+        case .shorts: self.shorts.isLoadingMore
+        case .playlists: self.playlists.isLoadingMore
+        }
+    }
 
     private let client: YouTubeClient
 
     init(channelId: String, client: YouTubeClient) {
         self.channelId = channelId
         self.client = client
+    }
+
+    /// The page could not be loaded: Retry starts over with a new model.
+    var hasFailed: Bool {
+        if case .failed = self.phase { true } else { false }
     }
 
     /// Runs in a task of its own, so a rebuild of the view that asked does not cancel it.
@@ -40,8 +67,15 @@ final class YouTubeChannelModel {
             self.page = result.page
             self.videos = result.videos
             self.phase = result.page == nil ? .failed(String(localized: "This channel is not available.")) : .loaded
+            let initial = YouTubeChannelTab.initial(for: result.page?.tabParams ?? [:])
+            if result.page != nil, initial != .videos { await self.select(initial) }
         } catch {
-            if !(error is CancellationError) { self.phase = .failed(error.localizedDescription) }
+            if error is CancellationError {
+                // Let the next load try again instead of waiting on this finished task.
+                self.loadTask = nil
+            } else {
+                self.phase = .failed(error.localizedDescription)
+            }
         }
     }
 
@@ -57,38 +91,95 @@ final class YouTubeChannelModel {
         }
     }
 
+    /// Loads the Shorts tab's first page once; a failure offers a retry.
+    func loadShorts() async {
+        await self.loadFirstPage(\.shorts) {
+            let page = try await self.client.channelShorts(id: self.channelId, params: self.page?.tabParams[.shorts])
+            return (page.shorts, page.continuation)
+        }
+    }
+
+    /// The next page of Shorts once the last card appears; a failed page keeps the list and retries next time.
+    func loadMoreShorts(after short: YouTubeVideo) async {
+        await self.loadNextPage(\.shorts, after: short) { token in
+            let page = try await self.client.channelShortsContinuation(token)
+            return (page.shorts, page.continuation)
+        }
+    }
+
+    /// Loads the Playlists tab's first page once; a failure offers a retry.
+    func loadPlaylists() async {
+        await self.loadFirstPage(\.playlists) {
+            let page = try await self.client.channelPlaylists(id: self.channelId, params: self.page?.tabParams[.playlists])
+            return (page.playlists, page.continuation)
+        }
+    }
+
+    /// Shows a tab, loading its first page the first time.
     func select(_ tab: YouTubeChannelTab) async {
         self.tab = tab
-        guard tab == .playlists, !self.hasLoadedPlaylists else { return }
-        self.hasLoadedPlaylists = true
-        let result = try? await self.client.channelPlaylists(id: self.channelId, params: self.page?.tabParams[.playlists])
-        self.playlists = result?.playlists ?? []
-        self.playlistsContinuation = result?.continuation
+        switch tab {
+        case .videos: break
+        case .shorts: await self.loadShorts()
+        case .playlists: await self.loadPlaylists()
+        }
     }
 
     func loadMoreVideos(after video: YouTubeVideo) async {
-        guard let token = self.videos.continuation, !self.isLoadingMore,
+        guard let token = self.videos.continuation, !self.isLoadingMoreVideos,
               self.videos.videos.last?.videoId == video.videoId
         else { return }
-        self.isLoadingMore = true
-        defer { self.isLoadingMore = false }
+        self.isLoadingMoreVideos = true
+        defer { self.isLoadingMoreVideos = false }
         if let page = try? await self.client.feedContinuation(token) { self.videos.append(page) }
     }
 
+    /// The next page of playlists once the last row appears; a failed page keeps the list and retries next time.
     func loadMorePlaylists(after playlist: YouTubePlaylist) async {
-        guard let token = self.playlistsContinuation, !self.isLoadingMore,
-              self.playlists.last?.playlistId == playlist.playlistId
+        await self.loadNextPage(\.playlists, after: playlist) { token in
+            let page = try await self.client.channelPlaylistsContinuation(token)
+            return (page.playlists, page.continuation)
+        }
+    }
+
+    private func loadFirstPage<Item>(
+        _ list: ReferenceWritableKeyPath<YouTubeChannelModel, TabList<Item>>,
+        fetch: () async throws -> (items: [Item], continuation: String?)
+    ) async {
+        switch self[keyPath: list].phase {
+        case .loading?, .loaded?: return
+        case nil, .failed?: break
+        }
+        self[keyPath: list].phase = .loading
+        do {
+            let page = try await fetch()
+            self[keyPath: list].items = page.items
+            self[keyPath: list].continuation = page.continuation
+            self[keyPath: list].phase = .loaded
+        } catch is CancellationError {
+            self[keyPath: list].phase = nil
+        } catch {
+            self[keyPath: list].phase = .failed(error.localizedDescription)
+        }
+    }
+
+    private func loadNextPage<Item>(
+        _ list: ReferenceWritableKeyPath<YouTubeChannelModel, TabList<Item>>,
+        after item: Item,
+        fetch: (String) async throws -> (items: [Item], continuation: String?)
+    ) async {
+        guard let token = self[keyPath: list].continuation, !self[keyPath: list].isLoadingMore,
+              self[keyPath: list].items.last?.id == item.id
         else { return }
-        self.isLoadingMore = true
-        defer { self.isLoadingMore = false }
-        guard let more = try? await self.client.channelPlaylistsContinuation(token) else { return }
-        let known = Set(self.playlists.map(\.playlistId))
-        self.playlists += more.playlists.filter { !known.contains($0.playlistId) }
-        self.playlistsContinuation = more.continuation
+        self[keyPath: list].isLoadingMore = true
+        defer { self[keyPath: list].isLoadingMore = false }
+        guard let more = try? await fetch(token) else { return }
+        self[keyPath: list].items += self[keyPath: list].items.unseen(in: more.items)
+        self[keyPath: list].continuation = more.continuation
     }
 }
 
-/// A channel: banner, avatar, name and counts, description, then its videos or playlists.
+/// A channel: banner, avatar, name and counts, description, then its videos, Shorts or playlists.
 struct YouTubeChannelView: View {
     @Environment(AppEnvironment.self) private var environment
     let channelId: String
@@ -118,12 +209,8 @@ struct YouTubeChannelView: View {
         }
         .navigationTitle(self.model?.page?.channel.name ?? self.fallbackName ?? "")
         .inlineNavigationTitle()
-        // Keyed on an explicit token: keying on the model itself cancelled the load the moment
-        // the model was set.
-        .task(id: self.loadAttempt) {
-            let model = YouTubeChannelModel(channelId: self.channelId, client: self.environment.youtube)
-            self.model = model
-            await model.load()
+        .loadingPageModel(self.$model, attempt: self.loadAttempt) {
+            YouTubeChannelModel(channelId: self.channelId, client: self.environment.youtube)
         }
     }
 
@@ -134,8 +221,8 @@ struct YouTubeChannelView: View {
                     self.header(page)
                 }
                 HStack(spacing: 8) {
-                    ForEach(YouTubeChannelTab.allCases) { tab in
-                        FilterChip(title: tab == .videos ? "Videos" : "Playlists", isSelected: model.tab == tab) {
+                    ForEach(YouTubeChannelTab.shown(for: model.page?.tabParams ?? [:])) { tab in
+                        FilterChip(title: tab.title, isSelected: model.tab == tab) {
                             Task { await model.select(tab) }
                         }
                     }
@@ -144,6 +231,7 @@ struct YouTubeChannelView: View {
 
                 switch model.tab {
                 case .videos: self.videos(model)
+                case .shorts: self.shorts(model)
                 case .playlists: self.playlists(model)
                 }
                 if model.isLoadingMore {
@@ -273,17 +361,51 @@ struct YouTubeChannelView: View {
         }
     }
 
-    @ViewBuilder
+    private func shorts(_ model: YouTubeChannelModel) -> some View {
+        self.tabContent(model.shorts, empty: "No Shorts yet.", systemImage: YouTubeSection.shorts.systemImage, retry: model.loadShorts) {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: AdaptiveLayout.gridMinimum), spacing: AdaptiveLayout.cardSpacing, alignment: .top)],
+                alignment: .leading, spacing: 16
+            ) {
+                ForEach(model.shorts.items) { short in
+                    NavigationLink(
+                        value: YouTubeRoute.shorts(model.shorts.items, startId: short.videoId, continuation: model.shorts.continuation)
+                    ) {
+                        ShortCard(short: short)
+                    }
+                    .buttonStyle(.plain)
+                    .task { await model.loadMoreShorts(after: short) }
+                }
+            }
+            .padding(.horizontal, AdaptiveLayout.horizontalPadding)
+        }
+    }
+
     private func playlists(_ model: YouTubeChannelModel) -> some View {
-        if !model.hasLoadedPlaylists || (model.playlists.isEmpty && model.isLoadingMore) {
-            ProgressView().frame(maxWidth: .infinity, minHeight: 160)
-        } else if model.playlists.isEmpty {
-            ContentUnavailableView("No playlists.", systemImage: "list.bullet.rectangle")
-        } else {
-            ForEach(model.playlists) { playlist in
+        self.tabContent(model.playlists, empty: "No playlists.", systemImage: "list.bullet.rectangle", retry: model.loadPlaylists) {
+            ForEach(model.playlists.items) { playlist in
                 YouTubePlaylistLink(playlist: playlist)
                     .task { await model.loadMorePlaylists(after: playlist) }
             }
+        }
+    }
+
+    /// The loading, failure (with Retry), empty and loaded states shared by the paged tabs.
+    @ViewBuilder
+    private func tabContent<Item, Content: View>(
+        _ list: YouTubeChannelModel.TabList<Item>,
+        empty: LocalizedStringKey, systemImage: String,
+        retry: @escaping () async -> Void,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        switch list.phase {
+        case nil, .loading?:
+            ProgressView().frame(maxWidth: .infinity, minHeight: 160)
+        case let .failed(message)?:
+            LoadFailureView(message: message) { Task { await retry() } }
+                .frame(minHeight: 160)
+        case .loaded?:
+            if list.items.isEmpty { ContentUnavailableView(empty, systemImage: systemImage) } else { content() }
         }
     }
 }

@@ -8,7 +8,7 @@ import Testing
 struct SearchResponseParserTests {
     @Test("Direct item-section search roots preserve server order")
     func directItemSectionRootPreservesServerOrder() throws {
-        let data = try Self.loadFixture("search_direct_item_section")
+        let data = try Fixture.json("search_direct_item_section")
 
         let response = SearchResponseParser.parse(data)
 
@@ -20,7 +20,7 @@ struct SearchResponseParserTests {
 
     @Test("Tabbed mixed search preserves order and first-occurrence identity")
     func tabbedMixedSearchPreservesOrderAndDeduplicates() throws {
-        let data = try Self.loadFixture("search_tabbed_mixed")
+        let data = try Fixture.json("search_tabbed_mixed")
 
         let response = SearchResponseParser.parse(data)
 
@@ -37,7 +37,7 @@ struct SearchResponseParserTests {
 
     @Test("Top Result browse semantics win and nested official-source video parses")
     func topResultBrowseSemanticsWinOverWatchFallbacks() throws {
-        let data = try Self.loadFixture("search_tabbed_mixed")
+        let data = try Fixture.json("search_tabbed_mixed")
 
         let response = SearchResponseParser.parse(data)
 
@@ -53,7 +53,7 @@ struct SearchResponseParserTests {
 
     @Test("Mixed search parses podcast shows and episodes")
     func mixedSearchParsesPodcastShowsAndEpisodes() throws {
-        let data = try Self.loadFixture("search_tabbed_mixed")
+        let data = try Fixture.json("search_tabbed_mixed")
 
         let response = SearchResponseParser.parse(data)
 
@@ -72,7 +72,7 @@ struct SearchResponseParserTests {
 
     @Test("First-page search reads shelf-level next continuation")
     func firstPageReadsShelfNextContinuation() throws {
-        let data = try Self.loadFixture("search_tabbed_mixed")
+        let data = try Fixture.json("search_tabbed_mixed")
 
         let response = SearchResponseParser.parse(data)
 
@@ -132,7 +132,7 @@ struct SearchResponseParserTests {
 
     @Test("Top Result watch destinations parse from title, onTap, and thumbnail overlay")
     func topResultWatchEndpointSourcesParse() throws {
-        let data = try Self.loadFixture("search_top_result_watch_endpoints")
+        let data = try Fixture.json("search_top_result_watch_endpoints")
 
         let response = SearchResponseParser.parse(data)
 
@@ -163,7 +163,7 @@ struct SearchResponseParserTests {
 
     @Test("Music shelf continuations preserve order, identity, and next token")
     func musicShelfContinuationParsesOrderedItems() throws {
-        let data = try Self.loadFixture("search_music_shelf_continuation")
+        let data = try Fixture.json("search_music_shelf_continuation")
 
         let response = SearchResponseParser.parseContinuation(data)
 
@@ -188,7 +188,7 @@ struct SearchResponseParserTests {
         envelopeKey: String,
         commandKey: String
     ) throws {
-        let fixture = try Self.loadFixture("search_music_shelf_continuation")
+        let fixture = try Fixture.json("search_music_shelf_continuation")
         let continuationContents = try #require(fixture["continuationContents"] as? [String: Any])
         let shelf = try #require(continuationContents["musicShelfContinuation"] as? [String: Any])
         let items = try #require(shelf["contents"] as? [[String: Any]])
@@ -358,7 +358,7 @@ struct SearchResponseParserTests {
 
     @Test("Playlist IDs in watch endpoints retain playlist semantics")
     func playlistWatchEndpointsPreserveSemantics() throws {
-        let data = try Self.loadFixture("search_playlist_watch_endpoints")
+        let data = try Fixture.json("search_playlist_watch_endpoints")
 
         let response = SearchResponseParser.parse(data)
 
@@ -369,7 +369,7 @@ struct SearchResponseParserTests {
 
     @Test("Later flex columns contribute ordered metadata")
     func laterFlexColumnsContributeMetadata() throws {
-        let data = try Self.loadFixture("search_later_flex_columns")
+        let data = try Fixture.json("search_later_flex_columns")
 
         let response = SearchResponseParser.parse(data)
 

@@ -12,7 +12,7 @@ struct PodcastParserTests {
 
     @Test("Show header reads the strapline author, wrapped description and saved state")
     func showHeader() throws {
-        let detail = try PodcastParser.parseShowDetail(Self.fixture("podcast_show"), showId: "MPSPPLfixture-show")
+        let detail = try PodcastParser.parseShowDetail(Fixture.json("podcast_show"), showId: "MPSPPLfixture-show")
 
         #expect(detail.show.id == "MPSPPLfixture-show")
         #expect(detail.show.title == "Fixture Show")
@@ -27,7 +27,7 @@ struct PodcastParserTests {
 
     @Test("Show episodes read date, nested duration and progress, credited to the show")
     func showEpisodes() throws {
-        let detail = try PodcastParser.parseShowDetail(Self.fixture("podcast_show"), showId: "MPSPPLfixture-show")
+        let detail = try PodcastParser.parseShowDetail(Fixture.json("podcast_show"), showId: "MPSPPLfixture-show")
 
         #expect(detail.episodes.map(\.id) == ["fixture-episode-1", "fixture-episode-2", "fixture-episode-3"])
 
@@ -69,7 +69,7 @@ struct PodcastParserTests {
 
     @Test("Episode continuation parses playable episodes and ends without a token")
     func episodesContinuation() throws {
-        let page = try PodcastParser.parseEpisodesContinuation(Self.fixture("podcast_episodes_continuation"))
+        let page = try PodcastParser.parseEpisodesContinuation(Fixture.json("podcast_episodes_continuation"))
         #expect(page.episodes.map(\.id) == ["fixture-episode-4"])
         #expect(page.episodes.first?.durationSeconds == 3900)
         #expect(page.continuationToken == nil)
@@ -78,7 +78,7 @@ struct PodcastParserTests {
 
     @Test("Response-action continuations append episodes and carry the next token")
     func responseActionContinuation() throws {
-        let show = try Self.fixture("podcast_show")
+        let show = try Fixture.json("podcast_show")
         let shelf = try #require(Self.episodeShelf(in: show))
         let firstEpisode = try #require((shelf["contents"] as? [[String: Any]])?.first)
         let data: [String: Any] = [
@@ -100,7 +100,7 @@ struct PodcastParserTests {
 
     @Test("Discovery keeps shows and episodes, drops non-podcast items and empty shelves")
     func discovery() throws {
-        let page = try PodcastParser.parseDiscovery(Self.fixture("podcast_discovery"))
+        let page = try PodcastParser.parseDiscovery(Fixture.json("podcast_discovery"))
 
         #expect(page.sections.map(\.title) == ["Popular shows", "Latest episodes"])
         #expect(page.continuationToken == "fixture-discovery-token")
@@ -125,8 +125,8 @@ struct PodcastParserTests {
 
     @Test("Section ids are stable across parses")
     func stableSectionIds() throws {
-        let first = try PodcastParser.parseDiscovery(Self.fixture("podcast_discovery"))
-        let second = try PodcastParser.parseDiscovery(Self.fixture("podcast_discovery"))
+        let first = try PodcastParser.parseDiscovery(Fixture.json("podcast_discovery"))
+        let second = try PodcastParser.parseDiscovery(Fixture.json("podcast_discovery"))
         #expect(first.sections.map(\.id) == second.sections.map(\.id))
         #expect(Set(first.sections.map(\.id)).count == first.sections.count)
     }
@@ -141,7 +141,7 @@ struct PodcastParserTests {
 
     @Test("Home and Explore keep only podcast shelves, with only podcast items")
     func mixedPageShelves() throws {
-        let sections = try PodcastParser.parsePodcastShelves(Self.fixture("podcast_mixed_shelves"))
+        let sections = try PodcastParser.parsePodcastShelves(Fixture.json("podcast_mixed_shelves"))
 
         // Music shelves (Trending, New music videos) and the shortcut grid are dropped.
         #expect(sections.map(\.title) == ["Popular episodes", "Podcasts to get you started", "Mixed picks"])
@@ -170,7 +170,7 @@ struct PodcastParserTests {
 
     @Test("Podcast items are recognised; music items never are")
     func podcastItemDetection() throws {
-        let sections = try PodcastParser.parsePodcastShelves(Self.fixture("podcast_mixed_shelves"))
+        let sections = try PodcastParser.parsePodcastShelves(Fixture.json("podcast_mixed_shelves"))
         let ids = sections.flatMap(\.items).map(\.id)
         #expect(!ids.contains("fixture-song"))
         #expect(!ids.contains("fixture-video"))
@@ -183,7 +183,7 @@ struct PodcastParserTests {
 
     @Test("Explore's Podcasts shortcut gives the discovery endpoint")
     func exploreShortcut() throws {
-        let endpoint = try PodcastParser.discoveryEndpoint(inExplore: Self.fixture("podcast_explore_shortcuts"))
+        let endpoint = try PodcastParser.discoveryEndpoint(inExplore: Fixture.json("podcast_explore_shortcuts"))
         #expect(endpoint == PodcastParser.Endpoint(browseId: "FEmusic_non_music_audio", params: nil))
         #expect(PodcastParser.discoveryEndpoint(inExplore: [:]) == nil)
     }
@@ -236,11 +236,6 @@ struct PodcastParserTests {
     }
 
     // MARK: Fixtures
-
-    static func fixture(_ name: String) throws -> [String: Any] {
-        let url = try #require(Bundle(for: FixtureBundleToken.self).url(forResource: name, withExtension: "json"))
-        return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
-    }
 
     private static func episodeShelf(in show: [String: Any]) -> [String: Any]? {
         let contents = show["contents"] as? [String: Any]

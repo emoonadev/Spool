@@ -8,7 +8,7 @@ import Testing
 struct YouTubeFeedParserTests {
     @Test("Home keeps response order: grid, shelf, grid; Shorts and duplicates set apart")
     func homeSections() throws {
-        let feed = try YouTubeFeedParser.parse(Self.fixture("youtube_home"))
+        let feed = try YouTubeFeedParser.parse(Fixture.json("youtube_home"))
 
         #expect(feed.sections.map(\.title) == [nil, "Breaking news", nil])
         #expect(feed.sections[0].videos.map(\.videoId) == ["vidHome0001", "vidHome0002"])
@@ -22,21 +22,21 @@ struct YouTubeFeedParserTests {
 
     @Test("Chips skip the selected All chip, duplicates and chips without a token")
     func chips() throws {
-        let chips = try YouTubeFeedParser.parseChips(Self.fixture("youtube_home"))
+        let chips = try YouTubeFeedParser.parseChips(Fixture.json("youtube_home"))
         #expect(chips.map(\.title) == ["Music", "Podcasts"])
         #expect(chips.first?.continuation == "fixture-chip-music")
     }
 
     @Test("A guest home is only a nudge: an empty feed")
     func guestHome() throws {
-        let data = try Self.fixture("youtube_home_guest")
+        let data = try Fixture.json("youtube_home_guest")
         #expect(YouTubeFeedParser.parse(data).isEmpty)
         #expect(YouTubeFeedParser.parseChips(data).isEmpty)
     }
 
     @Test("A destination is titled shelves with no next page")
     func destination() throws {
-        let feed = try YouTubeFeedParser.parse(Self.fixture("youtube_destination"))
+        let feed = try YouTubeFeedParser.parse(Fixture.json("youtube_destination"))
         #expect(feed.sections.map(\.title) == ["Top stories", "Live now"])
         #expect(feed.videos.count == 3)
         #expect(feed.continuation == nil)
@@ -44,8 +44,8 @@ struct YouTubeFeedParserTests {
 
     @Test("A next page appends to the last grid, without repeating known videos")
     func continuationAppends() throws {
-        var feed = try YouTubeFeedParser.parse(Self.fixture("youtube_home"))
-        let page = try YouTubeFeedParser.parseContinuation(Self.fixture("youtube_home_continuation"))
+        var feed = try YouTubeFeedParser.parse(Fixture.json("youtube_home"))
+        let page = try YouTubeFeedParser.parseContinuation(Fixture.json("youtube_home_continuation"))
         #expect(page.continuation == "fixture-home-next-2")
 
         feed.append(page)
@@ -56,7 +56,7 @@ struct YouTubeFeedParserTests {
 
     @Test("A chip's feed comes as a reload command")
     func chipFeed() throws {
-        let feed = try YouTubeFeedParser.parseContinuation(Self.fixture("youtube_chip_feed"))
+        let feed = try YouTubeFeedParser.parseContinuation(Fixture.json("youtube_chip_feed"))
         #expect(feed.videos.map(\.videoId) == ["vidMusic001"])
         #expect(feed.continuation == "fixture-music-next")
     }
@@ -75,10 +75,5 @@ struct YouTubeFeedParserTests {
         #expect(feed.sections.map(\.title) == ["Shelf", nil])
         #expect(feed.sections[1].videos.map(\.videoId) == ["b"])
         #expect(feed.continuation == nil)
-    }
-
-    private static func fixture(_ name: String) throws -> [String: Any] {
-        let url = try #require(Bundle(for: FixtureBundleToken.self).url(forResource: name, withExtension: "json"))
-        return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     }
 }

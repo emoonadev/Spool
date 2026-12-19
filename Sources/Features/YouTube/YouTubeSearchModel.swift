@@ -144,8 +144,7 @@ final class YouTubeSearchModel {
         guard query == self.submittedQuery, var latest = self.buckets[filter] else { return }
         latest.isLoadingMore = false
         if let page {
-            let known = Set(latest.results.items.map(\.id))
-            latest.results.items += page.items.filter { !known.contains($0.id) && filter.accepts($0) }
+            latest.results.items += latest.results.items.unseen(in: page.items).filter { filter.accepts($0) }
             latest.results.continuation = page.continuation
         }
         self.buckets[filter] = latest

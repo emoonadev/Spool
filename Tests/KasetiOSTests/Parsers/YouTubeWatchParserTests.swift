@@ -7,7 +7,7 @@ import Testing
 struct YouTubeWatchParserTests {
     @Test("Details read title, counts, date, description and channel")
     func details() throws {
-        let details = try YouTubeWatchParser.parse(Self.fixture(), videoId: "vidWatch000")
+        let details = try YouTubeWatchParser.parse(Fixture.json("youtube_watch_next"), videoId: "vidWatch000")
         #expect(details.title == "Sample watched video")
         #expect(details.viewCountText == "1,234,567 views")
         #expect(details.shortViewCountText == "1.2M views")
@@ -23,14 +23,9 @@ struct YouTubeWatchParserTests {
 
     @Test("Up Next drops the playing video and duplicates, and keeps the next-page token")
     func related() throws {
-        let details = try YouTubeWatchParser.parse(Self.fixture(), videoId: "vidWatch000")
+        let details = try YouTubeWatchParser.parse(Fixture.json("youtube_watch_next"), videoId: "vidWatch000")
         #expect(details.related.map(\.videoId) == ["vidRelated1", "vidRelated2"])
         #expect(details.related.first?.title == "First related video")
         #expect(details.relatedContinuation == "fixture-related-next")
-    }
-
-    private static func fixture() throws -> [String: Any] {
-        let url = try #require(Bundle(for: FixtureBundleToken.self).url(forResource: "youtube_watch_next", withExtension: "json"))
-        return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     }
 }

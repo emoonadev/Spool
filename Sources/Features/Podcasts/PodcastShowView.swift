@@ -46,10 +46,8 @@ final class PodcastShowModel {
             self.continuationToken = nil
             return
         }
-        let known = Set(self.episodes.map(\.id))
         let title = self.show?.title
-        self.episodes += more.episodes
-            .filter { !known.contains($0.id) }
+        self.episodes += self.episodes.unseen(in: more.episodes)
             .map { $0.withShow(title: title, browseId: self.id) }
         self.continuationToken = more.continuationToken
     }

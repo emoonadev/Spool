@@ -26,6 +26,19 @@ extension YouTubeClient {
         return YouTubeChannelParser.playlists(data)
     }
 
+    /// The first page of a channel's Shorts tab, and the token of the next one.
+    func channelShorts(id: String, params: String? = nil) async throws -> (shorts: [YouTubeVideo], continuation: String?) {
+        let result = try await self.channel(id: id, tab: .shorts, params: params)
+        let feed = YouTubeFeedParser.parse(result.data)
+        return (feed.shorts, feed.continuation)
+    }
+
+    /// More of a channel's Shorts (a browse continuation).
+    func channelShortsContinuation(_ token: String) async throws -> (shorts: [YouTubeVideo], continuation: String?) {
+        let page = try await self.feedContinuation(token)
+        return (page.shorts, page.continuation)
+    }
+
     func playlist(id: String) async throws -> YouTubePlaylistPage {
         let browseId = id.hasPrefix("VL") ? id : "VL\(id)"
         let data = try await self.request("browse", body: ["browseId": browseId], ttl: APICache.TTL.playlist)

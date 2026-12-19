@@ -66,8 +66,7 @@ final class YouTubeCommentsModel {
         self.isLoadingMore = true
         defer { self.isLoadingMore = false }
         guard let page = try? await self.client.comments(token), generation == self.generation else { return }
-        let known = Set(self.comments.map(\.id))
-        self.comments += page.comments.filter { !known.contains($0.id) }
+        self.comments += self.comments.unseen(in: page.comments)
         self.continuation = page.continuation
     }
 
@@ -82,8 +81,7 @@ final class YouTubeCommentsModel {
         let page = try? await self.client.comments(token)
         state.isLoading = false
         if let page {
-            let known = Set(state.comments.map(\.id))
-            state.comments += page.comments.filter { !known.contains($0.id) }
+            state.comments += state.comments.unseen(in: page.comments)
             state.continuation = page.continuation
         }
         self.replies[comment.id] = state

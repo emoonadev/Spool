@@ -94,8 +94,7 @@ final class BrowsePageModel {
         defer { self.isLoadingMore = false }
         let generation = self.generation
         guard let more = try? await self.client.continuation(for: self.type), generation == self.generation else { return }
-        let known = Set(self.sections.map(\.id))
-        self.sections += self.filtered(more.filter { !known.contains($0.id) })
+        self.sections += self.filtered(self.sections.unseen(in: more))
     }
 }
 

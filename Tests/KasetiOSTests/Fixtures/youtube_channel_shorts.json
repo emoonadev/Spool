@@ -1,0 +1,235 @@
+{
+ "metadata": {
+  "channelMetadataRenderer": {
+   "title": "Sample Channel",
+   "externalId": "UCsampleChannel000000009"
+  }
+ },
+ "contents": {
+  "twoColumnBrowseResultsRenderer": {
+   "tabs": [
+    {
+     "tabRenderer": {
+      "title": "Home",
+      "endpoint": {
+       "browseEndpoint": {
+        "browseId": "UCsampleChannel000000009",
+        "params": "EghmZWF0dXJlZPIGBAoCMgA%3D"
+       }
+      }
+     }
+    },
+    {
+     "tabRenderer": {
+      "title": "Videos",
+      "endpoint": {
+       "browseEndpoint": {
+        "browseId": "UCsampleChannel000000009",
+        "params": "EgZ2aWRlb3PyBgQKAjoA"
+       }
+      }
+     }
+    },
+    {
+     "tabRenderer": {
+      "title": "Shorts",
+      "endpoint": {
+       "browseEndpoint": {
+        "browseId": "UCsampleChannel000000009",
+        "params": "EgZzaG9ydHPyBgUKA5oBAA%3D%3D"
+       }
+      },
+      "selected": true,
+      "content": {
+       "richGridRenderer": {
+        "contents": [
+         {
+          "richItemRenderer": {
+           "content": {
+            "shortsLockupViewModel": {
+             "entityId": "shorts-shelf-item-vidChanShort1",
+             "onTap": {
+              "innertubeCommand": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/shorts/vidChanShort1"
+                }
+               },
+               "reelWatchEndpoint": {
+                "videoId": "vidChanShort1",
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "url": "https://i.ytimg.com/vi/vidChanShort1/hqdefault.jpg",
+                   "width": 1080,
+                   "height": 1920
+                  }
+                 ],
+                 "isOriginalAspectRatio": true
+                }
+               }
+              }
+             },
+             "indexInCollection": 0,
+             "overlayMetadata": {
+              "primaryText": {
+               "content": "Channel short 1"
+              },
+              "secondaryText": {
+               "content": "1.2K views"
+              }
+             },
+             "thumbnailViewModel": {
+              "thumbnailViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "https://i.ytimg.com/vi/vidChanShort1/hqdefault.jpg",
+                  "width": 405,
+                  "height": 720
+                 }
+                ]
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "richItemRenderer": {
+           "content": {
+            "shortsLockupViewModel": {
+             "entityId": "shorts-shelf-item-vidChanShort2",
+             "onTap": {
+              "innertubeCommand": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/shorts/vidChanShort2"
+                }
+               },
+               "reelWatchEndpoint": {
+                "videoId": "vidChanShort2",
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "url": "https://i.ytimg.com/vi/vidChanShort2/hqdefault.jpg",
+                   "width": 1080,
+                   "height": 1920
+                  }
+                 ],
+                 "isOriginalAspectRatio": true
+                }
+               }
+              }
+             },
+             "indexInCollection": 1,
+             "overlayMetadata": {
+              "primaryText": {
+               "content": "Channel short 2"
+              },
+              "secondaryText": {
+               "content": "1.2K views"
+              }
+             },
+             "thumbnailViewModel": {
+              "thumbnailViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "https://i.ytimg.com/vi/vidChanShort2/hqdefault.jpg",
+                  "width": 405,
+                  "height": 720
+                 }
+                ]
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "richItemRenderer": {
+           "content": {
+            "shortsLockupViewModel": {
+             "entityId": "shorts-shelf-item-vidChanShort3",
+             "onTap": {
+              "innertubeCommand": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/shorts/vidChanShort3"
+                }
+               },
+               "reelWatchEndpoint": {
+                "videoId": "vidChanShort3",
+                "thumbnail": {
+                 "thumbnails": [
+                  {
+                   "url": "https://i.ytimg.com/vi/vidChanShort3/hqdefault.jpg",
+                   "width": 1080,
+                   "height": 1920
+                  }
+                 ],
+                 "isOriginalAspectRatio": true
+                }
+               }
+              }
+             },
+             "indexInCollection": 2,
+             "overlayMetadata": {
+              "primaryText": {
+               "content": "Channel short 3"
+              },
+              "secondaryText": {
+               "content": "1.2K views"
+              }
+             },
+             "thumbnailViewModel": {
+              "thumbnailViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "https://i.ytimg.com/vi/vidChanShort3/hqdefault.jpg",
+                  "width": 405,
+                  "height": 720
+                 }
+                ]
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "continuationItemRenderer": {
+           "trigger": "CONTINUATION_TRIGGER_ON_ITEM_SHOWN",
+           "continuationEndpoint": {
+            "continuationCommand": {
+             "token": "fixture-channel-shorts-next",
+             "request": "CONTINUATION_REQUEST_TYPE_BROWSE"
+            }
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    },
+    {
+     "tabRenderer": {
+      "title": "Playlists",
+      "endpoint": {
+       "browseEndpoint": {
+        "browseId": "UCsampleChannel000000009",
+        "params": "EglwbGF5bGlzdHPyBgoKCEIGCgIQaCIA"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

@@ -4,7 +4,8 @@ import SwiftUI
 // From kaset: Views/YouTube/YouTubeShortsView.swift (vertical pager, one live surface, the
 // others as thumbnails) and the Shorts sources of Services/API/YouTubeClient.swift.
 
-/// The Shorts to swipe through: loaded once and kept, with more fetched near the end.
+/// The Shorts to swipe through: the Shorts feed (loaded once and kept) or a given list such as a
+/// channel's, with more fetched near the end.
 @MainActor
 @Observable
 final class YouTubeShortsModel {
@@ -17,15 +18,33 @@ final class YouTubeShortsModel {
     private var continuation: String?
     private var isLoadingMore = false
 
+    /// `true` for a list handed to the pager (a channel's Shorts): never replaced by the Shorts feed, paged with browse continuations.
+    let isGivenList: Bool
+    /// The short a given list opens on; `nil` for the Shorts feed.
+    let startId: String?
+
     private let client: YouTubeClient
     private var loadedScope: String?
     private var loadTask: Task<Void, Never>?
 
     init(client: YouTubeClient) {
         self.client = client
+        self.isGivenList = false
+        self.startId = nil
+    }
+
+    /// A pager over these Shorts only, opening on `startId`; `continuation` is the browse token of their next page.
+    init(client: YouTubeClient, shorts: [YouTubeVideo], startId: String, continuation: String?) {
+        self.client = client
+        self.shorts = shorts
+        self.continuation = continuation
+        self.startId = startId
+        self.isGivenList = true
+        self.phase = .loaded
     }
 
     func load(scope: String, force: Bool = false) async {
+        guard !self.isGivenList else { return }
         let accountChanged = self.loadedScope != scope
         guard force || accountChanged || self.phase == .idle || self.isFailed else {
             await self.loadTask?.value
@@ -70,9 +89,11 @@ final class YouTubeShortsModel {
         else { return }
         self.isLoadingMore = true
         defer { self.isLoadingMore = false }
-        guard let page = try? await self.client.shortsContinuation(token) else { return }
-        let known = Set(self.shorts.map(\.videoId))
-        self.shorts += page.shorts.filter { !known.contains($0.videoId) }
+        let page = self.isGivenList
+            ? try? await self.client.channelShortsContinuation(token)
+            : try? await self.client.shortsContinuation(token)
+        guard let page else { return }
+        self.shorts += self.shorts.unseen(in: page.shorts)
         self.continuation = page.continuation
     }
 
@@ -89,6 +110,11 @@ struct YouTubeShortsView: View {
 
     /// The short snapped into view; it is the one that plays.
     @State private var currentId: String?
+
+    init(model: YouTubeShortsModel) {
+        self.model = model
+        self._currentId = State(initialValue: model.startId)
+    }
 
     var body: some View {
         Group {
@@ -118,12 +144,12 @@ struct YouTubeShortsView: View {
         }
         .onChange(of: self.environment.pendingShort) { self.takePendingShort() }
         .onAppear {
-            self.environment.isShortsPagerActive = true
+            self.environment.activateShortsPager(ObjectIdentifier(self.model))
             self.playCurrent()
         }
         .onDisappear {
-            self.environment.isShortsPagerActive = false
-            self.stopIfPlayingShort()
+            // Another pager that appeared first owns playback now: leave its short alone.
+            if self.environment.deactivateShortsPager(ObjectIdentifier(self.model)) { self.stopIfPlayingShort() }
         }
         .onChange(of: self.currentId) { self.playCurrent() }
     }
@@ -153,7 +179,7 @@ struct YouTubeShortsView: View {
 
     /// Starts on the short tapped in Home's shelf, once the list is there.
     private func takePendingShort() {
-        guard let short = self.environment.pendingShort, self.model.phase == .loaded else { return }
+        guard !self.model.isGivenList, let short = self.environment.pendingShort, self.model.phase == .loaded else { return }
         self.environment.pendingShort = nil
         self.model.bringForward(short)
         self.currentId = short.videoId
@@ -161,7 +187,7 @@ struct YouTubeShortsView: View {
     }
 
     private func playCurrent() {
-        guard self.environment.isShortsPagerActive, let id = self.currentId,
+        guard self.environment.activeShortsPager == ObjectIdentifier(self.model), let id = self.currentId,
               let short = self.model.shorts.first(where: { $0.videoId == id }),
               self.environment.youtubePlayer.state.videoId != id
         else { return }

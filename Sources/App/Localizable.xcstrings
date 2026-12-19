@@ -2568,6 +2568,16 @@
         }
       }
     },
+    "No Shorts yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun Short pour l’instant."
+          }
+        }
+      }
+    },
     "No song found for %@." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4436,7 +4446,6 @@
       }
     },
     "Videos" : {
-      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {

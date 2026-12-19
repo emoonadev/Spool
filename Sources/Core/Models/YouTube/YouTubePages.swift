@@ -10,6 +10,8 @@ enum YouTubeRoute: Hashable, Sendable {
     case explore
     /// The watch history (iOS opens it from Library; the Mac has it in the sidebar).
     case history
+    /// A channel's Shorts in the vertical pager, opening on `startId`; `continuation` is the browse token of the next page.
+    case shorts([YouTubeVideo], startId: String, continuation: String?)
 }
 
 /// A channel page: its header and which tabs it has.
@@ -36,16 +38,36 @@ struct YouTubePlaylistOption: Identifiable, Hashable, Sendable {
 
 /// The channel tabs Spool shows.
 enum YouTubeChannelTab: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case videos, playlists
+    case videos, shorts, playlists
 
     var id: String { self.rawValue }
 
-    /// The `params` YouTube uses for the tab (checked November 2026), when the page does not say.
+    /// The `params` YouTube uses for the tab (checked November 2026; Shorts December 2026), when the page does not say.
     var defaultParams: String {
         switch self {
         case .videos: "EgZ2aWRlb3PyBgQKAjoA"
+        case .shorts: "EgZzaG9ydHPyBgUKA5oBAA%3D%3D"
         case .playlists: "EglwbGF5bGlzdHPyBgoKCEIGCgIQaCIA"
         }
+    }
+
+    /// The tab's chip title.
+    var title: LocalizedStringResource {
+        switch self {
+        case .videos: "Videos"
+        case .shorts: "Shorts"
+        case .playlists: "Playlists"
+        }
+    }
+
+    /// The chips a channel shows: Videos and Playlists always, Shorts only when the page has a Shorts tab.
+    static func shown(for tabParams: [YouTubeChannelTab: String]) -> [YouTubeChannelTab] {
+        self.allCases.filter { $0 != .shorts || tabParams[.shorts] != nil }
+    }
+
+    /// The chip a channel opens on: the first of Videos, Shorts and Playlists the page offers (Videos when it lists none).
+    static func initial(for tabParams: [YouTubeChannelTab: String]) -> YouTubeChannelTab {
+        self.allCases.first { tabParams[$0] != nil } ?? .videos
     }
 }
 

@@ -110,8 +110,7 @@ struct YouTubeItemParserTests {
     // MARK: - Fixture
 
     private static func item(_ name: String) throws -> [String: Any] {
-        let url = try #require(Bundle(for: FixtureBundleToken.self).url(forResource: "youtube_items", withExtension: "json"))
-        let items = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let items = try Fixture.json("youtube_items")
         return try #require(items[name] as? [String: Any])
     }
 }

@@ -34,6 +34,8 @@
 - `MediaCard` (struct) | Features/Components/MediaViews.swift | Square (or circular) artwork card used in shelves. | #component #view
 - `MediaRow` (struct) | Features/Components/MediaViews.swift | List row used by search results. | #component #view
 - `View.neutralMenuTint()` (func) | Features/Components/MediaViews.swift | Menus and context menus draw their icons with the tint; the accent colour is for the tab bar and primary actions, so menus use the neutral label colour instead. | #component #extension
+- `PageModelLoading` (protocol) | Features/Components/PageModelLoading.swift | A page model that loads once and can say its load failed, for `View.loadingPageModel`. | #component
+- `View.loadingPageModel(_:attempt:make:)` (func) | Features/Components/PageModelLoading.swift | Keeps `model` across the view reappearing (iOS runs `.task` again on Back) and creates a new one only when there is none or the last load failed; a Retry bumps `attempt` to start over. | #component #extension
 - `QueueNoticeBanner` (struct) | Features/Components/QueueNoticeBanner.swift | Short status pill for queue operations. | #component
 - `View.queueNoticeBanner()` (func) | Features/Components/QueueNoticeBanner.swift | View modifier that attaches the queue notice banner to a screen, for queue status messages. | #component #extension
 - `SourcePicker` (struct) | Features/Components/SourcePicker.swift | Music ⇄ YouTube switch. | #component
