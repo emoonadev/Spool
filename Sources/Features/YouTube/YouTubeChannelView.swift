@@ -15,6 +15,8 @@ final class YouTubeChannelModel {
         var continuation: String?
         /// `nil` until the tab is first asked for; a cancelled load goes back to `nil`.
         var phase: Phase?
+        /// A next page is being fetched; paging on another tab is not blocked by it.
+        var isLoadingMore = false
     }
 
     let channelId: String
@@ -26,7 +28,16 @@ final class YouTubeChannelModel {
     private(set) var shorts = TabList<YouTubeVideo>()
     /// The Playlists tab.
     private(set) var playlists = TabList<YouTubePlaylist>()
-    private(set) var isLoadingMore = false
+    private var isLoadingMoreVideos = false
+
+    /// A next page of the selected tab is being fetched.
+    var isLoadingMore: Bool {
+        switch self.tab {
+        case .videos: self.isLoadingMoreVideos
+        case .shorts: self.shorts.isLoadingMore
+        case .playlists: self.playlists.isLoadingMore
+        }
+    }
 
     private let client: YouTubeClient
 
@@ -105,11 +116,11 @@ final class YouTubeChannelModel {
     }
 
     func loadMoreVideos(after video: YouTubeVideo) async {
-        guard let token = self.videos.continuation, !self.isLoadingMore,
+        guard let token = self.videos.continuation, !self.isLoadingMoreVideos,
               self.videos.videos.last?.videoId == video.videoId
         else { return }
-        self.isLoadingMore = true
-        defer { self.isLoadingMore = false }
+        self.isLoadingMoreVideos = true
+        defer { self.isLoadingMoreVideos = false }
         if let page = try? await self.client.feedContinuation(token) { self.videos.append(page) }
     }
 
@@ -147,11 +158,11 @@ final class YouTubeChannelModel {
         after item: Item,
         fetch: (String) async throws -> (items: [Item], continuation: String?)
     ) async {
-        guard let token = self[keyPath: list].continuation, !self.isLoadingMore,
+        guard let token = self[keyPath: list].continuation, !self[keyPath: list].isLoadingMore,
               self[keyPath: list].items.last?.id == item.id
         else { return }
-        self.isLoadingMore = true
-        defer { self.isLoadingMore = false }
+        self[keyPath: list].isLoadingMore = true
+        defer { self[keyPath: list].isLoadingMore = false }
         guard let more = try? await fetch(token) else { return }
         self[keyPath: list].items += self[keyPath: list].items.unseen(in: more.items)
         self[keyPath: list].continuation = more.continuation
@@ -205,7 +216,7 @@ struct YouTubeChannelView: View {
                 }
                 HStack(spacing: 8) {
                     ForEach(YouTubeChannelTab.shown(for: model.page?.tabParams ?? [:])) { tab in
-                        FilterChip(title: tab.title, isSelected: model.tab == tab) {
+                        FilterChip(title: LocalizedStringKey(String(localized: tab.title)), isSelected: model.tab == tab) {
                             Task { await model.select(tab) }
                         }
                     }

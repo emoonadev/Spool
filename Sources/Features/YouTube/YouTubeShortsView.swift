@@ -144,12 +144,12 @@ struct YouTubeShortsView: View {
         }
         .onChange(of: self.environment.pendingShort) { self.takePendingShort() }
         .onAppear {
-            self.environment.isShortsPagerActive = true
+            self.environment.activateShortsPager(ObjectIdentifier(self.model))
             self.playCurrent()
         }
         .onDisappear {
-            self.environment.isShortsPagerActive = false
-            self.stopIfPlayingShort()
+            // Another pager that appeared first owns playback now: leave its short alone.
+            if self.environment.deactivateShortsPager(ObjectIdentifier(self.model)) { self.stopIfPlayingShort() }
         }
         .onChange(of: self.currentId) { self.playCurrent() }
     }
@@ -187,7 +187,7 @@ struct YouTubeShortsView: View {
     }
 
     private func playCurrent() {
-        guard self.environment.isShortsPagerActive, let id = self.currentId,
+        guard self.environment.activeShortsPager == ObjectIdentifier(self.model), let id = self.currentId,
               let short = self.model.shorts.first(where: { $0.videoId == id }),
               self.environment.youtubePlayer.state.videoId != id
         else { return }

@@ -1,5 +1,4 @@
 import Foundation
-import SwiftUI
 
 /// Where a YouTube list item leads: pushed on the current navigation stack.
 enum YouTubeRoute: Hashable, Sendable {
@@ -53,7 +52,7 @@ enum YouTubeChannelTab: String, CaseIterable, Identifiable, Hashable, Sendable {
     }
 
     /// The tab's chip title.
-    var title: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
         case .videos: "Videos"
         case .shorts: "Shorts"

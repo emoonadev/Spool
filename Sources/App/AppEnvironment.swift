@@ -134,8 +134,23 @@ final class AppEnvironment {
         }
     }
 
+    /// The pager (by its model) that is on screen and plays its short, `nil` when none is: the Shorts section's
+    /// and a channel's can both exist, and the one that appears last owns playback.
+    var activeShortsPager: ObjectIdentifier?
+
     /// The Shorts pager is on screen and plays its short: an ended short loops.
-    var isShortsPagerActive = false
+    var isShortsPagerActive: Bool { self.activeShortsPager != nil }
+
+    /// Makes `pager` the one that is on screen.
+    func activateShortsPager(_ pager: ObjectIdentifier) { self.activeShortsPager = pager }
+
+    /// Clears the active pager if it is still `pager`; `false` when another pager took over and nothing was cleared.
+    @discardableResult
+    func deactivateShortsPager(_ pager: ObjectIdentifier) -> Bool {
+        guard self.activeShortsPager == pager else { return false }
+        self.activeShortsPager = nil
+        return true
+    }
 
     /// A short tapped outside the pager (Home's Shorts shelf): the shell shows the pager, which
     /// starts on it and clears this.
