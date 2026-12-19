@@ -222,7 +222,7 @@ struct YouTubeChannelView: View {
                 }
                 HStack(spacing: 8) {
                     ForEach(YouTubeChannelTab.shown(for: model.page?.tabParams ?? [:])) { tab in
-                        FilterChip(title: LocalizedStringKey(String(localized: tab.title)), isSelected: model.tab == tab) {
+                        FilterChip(title: tab.title, isSelected: model.tab == tab) {
                             Task { await model.select(tab) }
                         }
                     }
