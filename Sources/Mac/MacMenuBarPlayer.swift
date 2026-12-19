@@ -187,6 +187,7 @@ struct MacMenuBarPlayer: View {
             Spacer()
             Menu {
                 Button("Settings…") {
+                    self.dismiss()
                     NSApp.activate()
                     self.openSettings()
                 }
