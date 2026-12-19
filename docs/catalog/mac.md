@@ -12,6 +12,12 @@
 - `MacPictureInPicture` (class) | Mac/MacPictureInPicture.swift | The Mac's Picture in Picture: a small floating window, over every app and Space, that takes the video's web view (`YouTubeVideoSurface`). | #mac-shell
 - `MacBarIconButton` (struct) | Mac/MacPlayerBar.swift | 28 pt square icon button with a hover / selected fill, like Kaset's `PlayerBarIconButton`. | #mac-shell #view
 - `MacPlayerBar` (struct) | Mac/MacPlayerBar.swift | Player bar at the bottom of the content area, as in Kaset for macOS: one Liquid Glass capsule with the track on the left, transport and progress in the middle, lyrics / queue on the right. | #mac-shell #view
+- `MacControlFill` (enum) | Mac/MacPlayerControls.swift | The fill behind Mac player controls: light on hover, lighter when selected, following the colour scheme. | #mac-shell
+- `MacPlayerFormat` (enum) | Mac/MacPlayerControls.swift | Time and volume symbols shared by the Mac player bar and the menu bar player. | #mac-shell #util
+- `MacQueueEntryMenu` (struct) | Mac/MacPlayerControls.swift | Play and Remove from Queue for one queue entry, shared by the side panel and the menu bar player. | #mac-shell
+- `MacQueueRow` (struct) | Mac/MacPlayerControls.swift | One row of an up next list as a button: an optional leading view (position or equalizer), the title and the artist or channel; used by the queue side panel and the menu bar player. | #mac-shell #view
+- `MacSeekLane` (struct) | Mac/MacPlayerControls.swift | Elapsed time, seek lane and remaining time of the item that plays: drag to seek, and the target is held for a moment while the player catches up. | #mac-shell
+- `MacTransportControls` (struct) | Mac/MacPlayerControls.swift | The five transport buttons of the engine that plays: shuffle, previous, play / pause, next and repeat for music; back 10 s, previous, play / pause, next and forward 10 s for a video. | #mac-shell
 - `MacSettingsView` (struct) | Mac/MacSettingsView.swift | The Settings window (⌘,), laid out as macOS preferences: a toolbar of tabs, each a short grouped form, instead of the single long form of the iOS sheet. | #mac-shell #view
 - `MacShell` (class) | Mac/MacShell.swift | Window state for the macOS shell: selection, per-item navigation, side panel and the now-playing extras (rating, lyrics) shared by the player bar and the lyrics panel. | #mac-shell
 - `MacSidebarItem` (enum) | Mac/MacShell.swift | Sidebar destinations, in the order of Kaset for macOS. | #mac-shell

@@ -18,7 +18,7 @@ Descriptions come from `///` doc comments; give every new non-private type one.
 | [app](app.md) | App entry, environment, platform helpers | 102 |
 | [ui](ui.md) | Shared UI components and SwiftUI extensions | 42 |
 | [features](features.md) | Feature screens | 187 |
-| [mac](mac.md) | macOS shell | 18 |
+| [mac](mac.md) | macOS shell | 24 |
 | [foundation](foundation.md) | Extensions on Foundation and other external types | 1 |
 
 ## Tags
