@@ -155,6 +155,39 @@ struct YouTubeClientTests {
             _ = try await client.request("browse", body: ["browseId": "FEwhat_to_watch"])
         }
     }
+
+    // MARK: - Channel tabs
+
+    @Test func channelPlaylistsFailureCanBeRetried() async throws {
+        StubURLProtocol.respond(status: 404, json: [:])
+        let model = YouTubeChannelModel(channelId: "UCsampleChannel000000009", client: self.makeClient(signedIn: false))
+
+        await model.select(.playlists)
+        guard case .failed? = model.playlists.phase else {
+            Issue.record("Expected a failed phase, got \(String(describing: model.playlists.phase))")
+            return
+        }
+
+        StubURLProtocol.respond(status: 200, json: try Fixture.json("youtube_channel_playlists"))
+        await model.loadPlaylists()
+        #expect(model.playlists.phase == .loaded)
+        #expect(!model.playlists.items.isEmpty)
+    }
+
+    @Test func channelPlaylistsLoadOnce() async throws {
+        let cache = APICache()
+        StubURLProtocol.respond(status: 200, json: try Fixture.json("youtube_channel_playlists"))
+        let model = YouTubeChannelModel(channelId: "UCsampleChannel000000009", client: self.makeClient(signedIn: false, cache: cache))
+        await model.select(.playlists)
+        #expect(model.playlists.phase == .loaded)
+
+        // The cache would answer a second request: empty it so any request shows up.
+        cache.invalidateAll()
+        StubURLProtocol.respond(status: 200, json: try Fixture.json("youtube_channel_playlists"))
+        await model.select(.videos)
+        await model.select(.playlists)
+        #expect(StubURLProtocol.lastRequest == nil)
+    }
 }
 
 // MARK: - Network stub

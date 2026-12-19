@@ -133,6 +133,7 @@
 - `VideoCard` (struct) | Features/YouTube/VideoCard.swift | A YouTube video in a feed: 16:9 thumbnail with its duration or live badge and the watched progress, then the title, the channel and the view count with the date. | #feature #youtube #view
 - `YouTubeChannelModel` (class) | Features/YouTube/YouTubeChannelView.swift | A channel page's data: its header, and each tab loaded the first time it is shown. | #feature #youtube #state
 - `YouTubeChannelModel.Phase` (enum) | Features/YouTube/YouTubeChannelView.swift | Load state of the YouTube channel model: loading, loaded, or failed with a message. | #feature #youtube
+- `YouTubeChannelModel.TabList` (struct) | Features/YouTube/YouTubeChannelView.swift | A tab's list: its first page loads the first time the tab is shown, then more pages as the last item appears. | #feature #youtube
 - `YouTubeChannelView` (struct) | Features/YouTube/YouTubeChannelView.swift | A channel: banner, avatar, name and counts, description, then its videos or playlists. | #feature #youtube #view
 - `YouTubePlaylistLink` (struct) | Features/YouTube/YouTubeChannelView.swift | A playlist row that opens the playlist page (a mix plays instead: it has no page). | #feature #youtube
 - `YouTubeCommentsModel` (class) | Features/YouTube/YouTubeCommentsModel.swift | The comments of one video: the first page as soon as the watch screen asks, the next pages on scroll, a sort, and each thread's replies on demand. | #feature #youtube #state
