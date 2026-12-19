@@ -3,7 +3,7 @@ import SwiftUI
 
 @MainActor
 @Observable
-final class YouTubePlaylistModel {
+final class YouTubePlaylistModel: PageModelLoading {
     enum Phase: Equatable { case loading, loaded, failed(String) }
 
     let playlistId: String
@@ -15,6 +15,11 @@ final class YouTubePlaylistModel {
     init(playlistId: String, client: YouTubeClient) {
         self.playlistId = playlistId
         self.client = client
+    }
+
+    /// The page could not be loaded: Retry starts over with a new model.
+    var hasFailed: Bool {
+        if case .failed = self.phase { true } else { false }
     }
 
     /// Runs in a task of its own, so a rebuild of the view that asked does not cancel it.
@@ -31,7 +36,12 @@ final class YouTubePlaylistModel {
             self.page = try await self.client.playlist(id: self.playlistId)
             self.phase = .loaded
         } catch {
-            if !(error is CancellationError) { self.phase = .failed(error.localizedDescription) }
+            if error is CancellationError {
+                // Let the next load try again instead of waiting on this finished task.
+                self.loadTask = nil
+            } else {
+                self.phase = .failed(error.localizedDescription)
+            }
         }
     }
 
@@ -81,12 +91,8 @@ struct YouTubePlaylistView: View {
         }
         .navigationTitle(self.model?.page?.playlist.title ?? self.fallbackTitle ?? "")
         .inlineNavigationTitle()
-        // Keyed on an explicit token: keying on the model itself cancelled the load the moment
-        // the model was set.
-        .task(id: self.loadAttempt) {
-            let model = YouTubePlaylistModel(playlistId: self.playlistId, client: self.environment.youtube)
-            self.model = model
-            await model.load()
+        .loadingPageModel(self.$model, attempt: self.loadAttempt) {
+            YouTubePlaylistModel(playlistId: self.playlistId, client: self.environment.youtube)
         }
     }
 

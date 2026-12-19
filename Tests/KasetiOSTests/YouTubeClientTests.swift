@@ -271,6 +271,51 @@ struct YouTubeClientTests {
         #expect(!model.isGivenList)
         #expect(model.startId == nil)
     }
+
+    // MARK: - Page models kept across a reappearing view
+
+    @Test func channelModelKeepsItsPageWhenLoadedAgain() async throws {
+        let cache = APICache()
+        StubURLProtocol.respond(status: 200, json: try Fixture.json("youtube_channel_shorts"))
+        let model = YouTubeChannelModel(channelId: "UCsampleChannel000000009", client: self.makeClient(signedIn: false, cache: cache))
+        await model.load()
+        #expect(model.phase == .loaded)
+        #expect(!model.hasFailed)
+
+        // The cache would answer a second request: empty it so any request shows up.
+        cache.invalidateAll()
+        StubURLProtocol.respond(status: 200, json: try Fixture.json("youtube_channel_shorts"))
+        await model.load()
+        #expect(StubURLProtocol.lastRequest == nil)
+        #expect(model.page != nil)
+    }
+
+    @Test func failedPageModelsReportItSoRetryStartsOver() async {
+        StubURLProtocol.respond(status: 404, json: [:])
+        let client = self.makeClient(signedIn: false)
+        let channel = YouTubeChannelModel(channelId: "UCsampleChannel000000009", client: client)
+        let playlist = YouTubePlaylistModel(playlistId: "PLsampleList01", client: client)
+        await channel.load()
+        await playlist.load()
+        #expect(channel.hasFailed)
+        #expect(playlist.hasFailed)
+    }
+
+    @Test func playlistModelLoadsAgainAfterACancelledLoad() async throws {
+        StubURLProtocol.respond(status: 200, json: [:])
+        let client = self.makeClient(signedIn: true)
+        StubURLProtocol.onRequest = { Task { @MainActor in client.resetSessionState() } }
+        let model = YouTubePlaylistModel(playlistId: "PLsampleList01", client: client)
+
+        await model.load()
+        #expect(!model.hasFailed)
+        #expect(model.page == nil)
+
+        StubURLProtocol.respond(status: 200, json: try Fixture.json("youtube_playlist"))
+        await model.load()
+        #expect(model.page != nil)
+        #expect(model.phase == .loaded)
+    }
 }
 
 // MARK: - Network stub

@@ -16,7 +16,7 @@ Descriptions come from `///` doc comments; give every new non-private type one.
 | [models](models.md) | Models | 77 |
 | [playback](playback.md) | Playback engines and state | 39 |
 | [app](app.md) | App entry, environment, platform helpers | 105 |
-| [ui](ui.md) | Shared UI components and SwiftUI extensions | 42 |
+| [ui](ui.md) | Shared UI components and SwiftUI extensions | 44 |
 | [features](features.md) | Feature screens | 190 |
 | [mac](mac.md) | macOS shell | 25 |
 | [foundation](foundation.md) | Extensions on Foundation and other external types | 1 |

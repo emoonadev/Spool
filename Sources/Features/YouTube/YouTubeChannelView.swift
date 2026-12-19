@@ -4,7 +4,7 @@ import SwiftUI
 /// A channel page's data: its header, and each tab loaded the first time it is shown.
 @MainActor
 @Observable
-final class YouTubeChannelModel {
+final class YouTubeChannelModel: PageModelLoading {
     enum Phase: Equatable { case loading, loaded, failed(String) }
 
     /// A tab's list: its first page loads the first time the tab is shown, then more pages as the last item appears.
@@ -46,6 +46,11 @@ final class YouTubeChannelModel {
         self.client = client
     }
 
+    /// The page could not be loaded: Retry starts over with a new model.
+    var hasFailed: Bool {
+        if case .failed = self.phase { true } else { false }
+    }
+
     /// Runs in a task of its own, so a rebuild of the view that asked does not cancel it.
     func load() async {
         guard self.page == nil else { return }
@@ -65,7 +70,12 @@ final class YouTubeChannelModel {
             let initial = YouTubeChannelTab.initial(for: result.page?.tabParams ?? [:])
             if result.page != nil, initial != .videos { await self.select(initial) }
         } catch {
-            if !(error is CancellationError) { self.phase = .failed(error.localizedDescription) }
+            if error is CancellationError {
+                // Let the next load try again instead of waiting on this finished task.
+                self.loadTask = nil
+            } else {
+                self.phase = .failed(error.localizedDescription)
+            }
         }
     }
 
@@ -199,12 +209,8 @@ struct YouTubeChannelView: View {
         }
         .navigationTitle(self.model?.page?.channel.name ?? self.fallbackName ?? "")
         .inlineNavigationTitle()
-        // Keyed on an explicit token: keying on the model itself cancelled the load the moment
-        // the model was set.
-        .task(id: self.loadAttempt) {
-            let model = YouTubeChannelModel(channelId: self.channelId, client: self.environment.youtube)
-            self.model = model
-            await model.load()
+        .loadingPageModel(self.$model, attempt: self.loadAttempt) {
+            YouTubeChannelModel(channelId: self.channelId, client: self.environment.youtube)
         }
     }
 
