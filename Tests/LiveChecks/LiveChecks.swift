@@ -233,6 +233,11 @@ struct LiveChecks {
             let found = try await youtube.channelPlaylists(id: Self.channelId).playlists
             return (!found.isEmpty, "playlists=\(found.count)")
         }
+        try await self.check("youtube.channel.shorts", report) {
+            let page = try await youtube.channelVideos(id: Self.channelId).page
+            let found = try await youtube.channelShorts(id: Self.channelId, params: page?.tabParams[.shorts]).shorts
+            return (page?.tabParams[.shorts] != nil && !found.isEmpty, "shorts=\(found.count)")
+        }
         try await self.check("youtube.handle", report) {
             let found = try await youtube.channelId(forHandle: "@RickAstleyYT") == Self.channelId
             return (found, "resolved=\(found)")
@@ -335,6 +340,10 @@ struct LiveChecks {
         try await self.checkMore("youtube.channel.videos.more", report) {
             guard let token = try await youtube.channelVideos(id: Self.channelId).videos.continuation else { return nil }
             return try await youtube.feedContinuation(token).videos.count
+        }
+        try await self.checkMore("youtube.channel.shorts.more", report) {
+            guard let token = try await youtube.channelShorts(id: Self.channelId).continuation else { return nil }
+            return try await youtube.channelShortsContinuation(token).shorts.count
         }
         try await self.check("youtube.playlist", report) {
             guard let playlist = try await youtube.channelPlaylists(id: Self.channelId).playlists.first else {
