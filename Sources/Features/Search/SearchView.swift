@@ -157,8 +157,7 @@ final class SearchViewModel {
             self.buckets[scope]?.token = nil
             return
         }
-        let known = Set(bucket.items.map(\.id))
-        self.buckets[scope]?.items += page.allItems.filter { !known.contains($0.id) }
+        self.buckets[scope]?.items += bucket.items.unseen(in: page.allItems)
         self.buckets[scope]?.token = page.continuationToken
     }
 

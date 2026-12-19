@@ -82,8 +82,7 @@ final class YouTubeChannelModel {
         self.isLoadingMore = true
         defer { self.isLoadingMore = false }
         guard let more = try? await self.client.channelPlaylistsContinuation(token) else { return }
-        let known = Set(self.playlists.map(\.playlistId))
-        self.playlists += more.playlists.filter { !known.contains($0.playlistId) }
+        self.playlists += self.playlists.unseen(in: more.playlists)
         self.playlistsContinuation = more.continuation
     }
 }

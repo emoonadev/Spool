@@ -71,8 +71,7 @@ final class YouTubeShortsModel {
         self.isLoadingMore = true
         defer { self.isLoadingMore = false }
         guard let page = try? await self.client.shortsContinuation(token) else { return }
-        let known = Set(self.shorts.map(\.videoId))
-        self.shorts += page.shorts.filter { !known.contains($0.videoId) }
+        self.shorts += self.shorts.unseen(in: page.shorts)
         self.continuation = page.continuation
     }
 

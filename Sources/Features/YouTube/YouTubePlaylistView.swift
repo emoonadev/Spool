@@ -55,8 +55,7 @@ final class YouTubePlaylistModel {
         self.isLoadingMore = true
         defer { self.isLoadingMore = false }
         guard let more = try? await self.client.feedContinuation(token) else { return }
-        let known = Set(page.videos.map(\.videoId))
-        self.page?.videos += (more.videos + more.shorts).filter { !known.contains($0.videoId) }
+        self.page?.videos += page.videos.unseen(in: more.videos + more.shorts)
         self.page?.continuation = more.continuation
     }
 }

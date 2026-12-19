@@ -6,6 +6,7 @@
 
 - `AccountsListResponse` (struct) | Core/Models/AccountsListResponse.swift | Response containing the list of available user accounts. | #model
 - `Album` (struct) | Core/Models/Album.swift | Represents an album from YouTube Music. | #model
+- `Array.unseen(in:)` (func) | Core/Models/Array+Unseen.swift | The items of `incoming` whose `id` is not in this array, in their order; repeats inside `incoming` are kept. | #model #extension
 - `Artist` (struct) | Core/Models/Artist.swift | Represents an artist from YouTube Music. | #model
 - `ArtistProfileKind` (enum) | Core/Models/Artist.swift | Whether an artist page is a music artist, a user profile or unknown, as reported by the InnerTube response. | #model
 - `ArtistDetail` (struct) | Core/Models/ArtistDetail.swift | Contains detailed artist information including their songs. | #model
