@@ -6,7 +6,8 @@
 One issue (label `live-checks`) is open while something is broken: opened at the first failure,
 commented only when the list of failures changes, closed when everything is back. A new `broken`
 check also starts the Claude workflow, which looks for a fix. A check that
-could not conclude (`unknown`) neither opens the issue nor counts as repaired.
+could not conclude (`unknown`) neither opens the issue nor counts as repaired. So does a run whose job
+GitHub never started (no runner available).
 """
 import json
 import os
@@ -22,7 +23,13 @@ STATE = re.compile(r"<!-- live-checks (\[.*?\]) -->")
 ALERTS = ("broken", "reconnect")
 
 
-def load(directory):
+def unstarted(jobs):
+    """The platforms whose job ran no step at all: GitHub never gave it a runner."""
+    names = {job["name"] for job in jobs if not job["steps"]}
+    return {platform for platform in PLATFORMS if f"Live ({platform})" in names}
+
+
+def load(directory, never_started=()):
     """`{"iOS: check id": {"status", "detail"}}`, with an entry for a run that proved nothing."""
     checks = {}
     for platform in PLATFORMS:
@@ -31,7 +38,10 @@ def load(directory):
         try:
             report = json.loads(path.read_text())
         except (OSError, ValueError):
-            checks[run] = {"status": "broken", "detail": "no report: the build or the checks crashed"}
+            if platform in never_started:
+                checks[run] = {"status": "unknown", "detail": "the job never started: no runner"}
+            else:
+                checks[run] = {"status": "broken", "detail": "no report: the build or the checks crashed"}
             continue
         results = report["results"]
         for result in results:
@@ -115,11 +125,22 @@ def gh(*arguments, stdin=None):
     return subprocess.run(["gh", *arguments], input=stdin, text=True, check=True, capture_output=True).stdout
 
 
+def run_jobs():
+    """This workflow run's jobs, or none when GitHub cannot say: a missing report then stays `broken`."""
+    run_id = os.environ.get("GITHUB_RUN_ID")
+    if not run_id:
+        return []
+    try:
+        return json.loads(gh("api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/jobs"))["jobs"]
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
+        return []
+
+
 def main():
     directory = sys.argv[1]
     dry_run = "--dry-run" in sys.argv
     run_url = os.environ.get("RUN_URL", "https://github.com")
-    checks = load(directory)
+    checks = load(directory, unstarted(run_jobs()))
 
     shown = sorted(name for name, check in checks.items() if check["status"] != "ok")
     ok = len(checks) - len(shown)
