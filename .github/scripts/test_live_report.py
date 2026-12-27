@@ -11,11 +11,11 @@ def report(platform, finished=True, **statuses):
     return {"platform": platform, "finished": finished, "results": results}
 
 
-def load(*reports):
+def load(*reports, never_started=()):
     with tempfile.TemporaryDirectory() as directory:
         for item in reports:
             (Path(directory) / f"{item['platform']}.json").write_text(json.dumps(item))
-        return live.load(directory)
+        return live.load(directory, never_started)
 
 
 def issue(*failing):
@@ -45,6 +45,14 @@ class LiveReportTests(unittest.TestCase):
     def test_missing_and_unfinished_reports_alert(self):
         checks = load(report("iOS", finished=False, a="ok"))
         self.assertEqual(live.failures(checks, []), ["iOS: run", "macOS: run"])
+
+    def test_job_without_a_runner_does_not_alert(self):
+        jobs = [{"name": "Live (iOS)", "steps": []}, {"name": "Live (macOS)", "steps": [{"name": "Build"}]}]
+        self.assertEqual(live.unstarted(jobs), {"iOS"})
+        checks = load(self.good, never_started=live.unstarted(jobs))
+        self.assertEqual(live.plan(checks, None, "url")[0], "none")
+        self.assertFalse(live.needs_fix(checks, None))
+        self.assertIn("iOS: a", live.failures(checks, ["iOS: a"]))
 
     def test_same_failure_updates_without_a_comment(self):
         checks = load(report("iOS", a="broken", b="ok"), self.good)
